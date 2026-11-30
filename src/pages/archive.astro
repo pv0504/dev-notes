@@ -1,0 +1,130 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { url } from '@/lib/url';
+import { getPosts, postHref, categoryHref, formatShort, readingMinutes, type Post } from '@/lib/posts';
+
+const posts = await getPosts();
+const years = new Map<number, Post[]>();
+for (const p of posts) {
+  const y = p.data.date.getUTCFullYear();
+  years.set(y, [...(years.get(y) ?? []), p]);
+}
+---
+<BaseLayout title="Archive" description="A chronological index of every article.">
+  <header class="container page-head narrow">
+    <span class="eyebrow reveal"><span class="dot"></span>Chronological</span>
+    <h1 class="page-title reveal" style="--i:1">The <em>archive</em></h1>
+    <p class="page-lede reveal" style="--i:2">{posts.length} entries in the journal, grouped by year.</p>
+  </header>
+
+  <div class="container narrow">
+    {
+      [...years].map(([year, list], yi) => (
+        <section class="year reveal" style={`--i:${yi + 3}`}>
+          <h2>
+            <span>{year}</span>
+            <small>{list.length} articles</small>
+          </h2>
+          <ol>
+            {list.map((p) => (
+              <li>
+                <a href={url(postHref(p))} class="row">
+                  <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
+                  <span class="t">{p.data.title}</span>
+                  <span class="m">{readingMinutes(p)} min</span>
+                </a>
+                <a class="c" href={url(categoryHref(p.data.category))}>{p.data.category}</a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .narrow {
+    max-width: calc(860px + var(--gutter) * 2);
+  }
+  .year + .year {
+    margin-top: 3rem;
+  }
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 0 0 0.75rem;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 2.6rem;
+    letter-spacing: -0.03em;
+  }
+  h2 small {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  li {
+    position: relative;
+    border-bottom: 1px solid var(--border);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 0.75rem 2.1rem;
+    border-radius: 10px;
+    transition: background 0.2s;
+  }
+  .row:hover {
+    background: var(--surface);
+  }
+  time,
+  .m {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--faint);
+  }
+  .t {
+    font-weight: 560;
+    font-size: 1.02rem;
+    letter-spacing: -0.01em;
+    transition: color 0.2s;
+  }
+  .row:hover .t {
+    color: var(--accent-text);
+  }
+  .c {
+    position: absolute;
+    left: calc(5rem + 1.75rem);
+    bottom: 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .c:hover {
+    color: var(--accent-text);
+  }
+  @media (max-width: 560px) {
+    .row {
+      grid-template-columns: 1fr auto;
+      gap: 0.25rem 1rem;
+    }
+    time {
+      grid-column: 1 / -1;
+    }
+    .c {
+      left: 0.75rem;
+    }
+  }
+</style>

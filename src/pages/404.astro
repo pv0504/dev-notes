@@ -1,0 +1,48 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { url } from '@/lib/url';
+---
+<BaseLayout title="Page not found">
+  <section class="container nf">
+    <div class="grid-bg"></div>
+    <p class="term reveal"><span class="p">$</span> ./journal --page={Astro.url.pathname}<br /><span class="err">Segmentation fault (core dumped)</span></p>
+    <h1 class="page-title reveal" style="--i:1">This page is <em>undefined behaviour.</em></h1>
+    <p class="page-lede reveal" style="--i:2">It may have moved, or it was never written. Try searching instead.</p>
+    <div class="cta reveal" style="--i:3">
+      <a href={url('/')} class="btn btn-primary">Back home <Icon name="arrow-right" size={15} /></a>
+      <button class="btn" type="button" data-search-open><Icon name="search" size={15} /> Search</button>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(4rem, 12vw, 8rem);
+    max-width: calc(760px + var(--gutter) * 2);
+  }
+  .term {
+    display: inline-block;
+    margin: 0 0 1rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--code-bg);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--text-2);
+  }
+  .p {
+    color: var(--accent);
+  }
+  .err {
+    color: #ef4444;
+  }
+  .cta {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+</style>

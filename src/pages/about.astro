@@ -1,0 +1,43 @@
+---
+import '@/styles/prose.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/site.config';
+import { url } from '@/lib/url';
+---
+<BaseLayout title="About" description={`About ${SITE.title} and ${SITE.author}.`}>
+  <header class="container page-head narrow">
+    <span class="eyebrow reveal"><span class="dot"></span>About</span>
+    <h1 class="page-title reveal" style="--i:1">A public <em>notebook</em> for C++.</h1>
+    <p class="page-lede reveal" style="--i:2">Hi, I'm {SITE.author}. This is where I write down what I learn, one topic at a time.</p>
+  </header>
+  <div class="container narrow prose reveal" style="--i:3">
+    <p>
+      In C++, a <strong>translation unit</strong> is one source file after the preprocessor has done its work: the
+      smallest piece the compiler looks at on its own. Each article here is meant to be the same thing for an idea.
+      Self-contained, small enough to read in one sitting, and linked to the others when it needs to be.
+    </p>
+    <h2>What you'll find</h2>
+    <ul>
+      <li>Notes on modern C++ (C++17, C++20, C++23): ownership, value categories, templates, constexpr.</li>
+      <li>How the standard library behaves under the hood, with the guarantees spelled out.</li>
+      <li>Tooling: compilers, sanitizers, debuggers and build systems.</li>
+      <li>Small experiments with real compiler output instead of hand-waving.</li>
+    </ul>
+    <h2>How it is written</h2>
+    <p>
+      Every article starts as a Markdown file in the repository. Pushing it to GitHub rebuilds the site and it shows up
+      on the <a href={url('/')}>home page</a>, in the <a href={url('/archive/')}>archive</a> and in search. If you spot
+      a mistake, every article has a "Suggest an edit" link at the bottom.
+    </p>
+    <h2>Elsewhere</h2>
+    <p>
+      Code lives on <a href={SITE.social.github}>GitHub</a>. You can also follow along with the <a href={url('/rss.xml')}>RSS feed</a>.
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .narrow {
+    max-width: calc(720px + var(--gutter) * 2);
+  }
+</style>

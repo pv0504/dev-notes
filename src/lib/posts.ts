@@ -1,0 +1,77 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { slug } from 'github-slugger';
+import readingTime from 'reading-time';
+
+export type Post = CollectionEntry<'posts'>;
+
+export const slugify = (s: string) => slug(s).replace(/-{2,}/g, '-');
+
+export async function getPosts(): Promise<Post[]> {
+  const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
+  return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+}
+
+export const postHref = (post: Post) => `/posts/${post.id}/`;
+export const categoryHref = (name: string) => `/categories/${slugify(name)}/`;
+export const tagHref = (name: string) => `/tags/${slugify(name)}/`;
+
+export function readingMinutes(post: Post): number {
+  return Math.max(1, Math.round(readingTime(post.body ?? '').minutes));
+}
+
+export interface Group {
+  name: string;
+  slug: string;
+  posts: Post[];
+}
+
+function groupBy(posts: Post[], keys: (p: Post) => string[]): Group[] {
+  const map = new Map<string, Group>();
+  for (const post of posts) {
+    for (const name of keys(post)) {
+      const s = slugify(name);
+      if (!map.has(s)) map.set(s, { name, slug: s, posts: [] });
+      map.get(s)!.posts.push(post);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name));
+}
+
+export const groupByCategory = (posts: Post[]) => groupBy(posts, (p) => [p.data.category]);
+export const groupByTag = (posts: Post[]) => groupBy(posts, (p) => p.data.tags);
+
+/** Posts sharing the most tags (category counts as a weaker match). */
+export function relatedPosts(post: Post, all: Post[], limit = 3): Post[] {
+  const tags = new Set(post.data.tags.map((t) => slugify(t)));
+  return all
+    .filter((p) => p.id !== post.id)
+    .map((p) => {
+      const shared = p.data.tags.filter((t) => tags.has(slugify(t))).length;
+      const sameCat = p.data.category === post.data.category ? 0.5 : 0;
+      return { p, score: shared + sameCat };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.p.data.date.valueOf() - a.p.data.date.valueOf())
+    .slice(0, limit)
+    .map((x) => x.p);
+}
+
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortFmt = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+
+export const formatDate = (d: Date) => dateFmt.format(d);
+export const formatShort = (d: Date) => shortFmt.format(d);
+export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Consecutive days with at least one post, ending today or yesterday. */
+export function currentStreak(posts: Post[], today = new Date()): number {
+  const days = new Set(posts.map((p) => isoDay(p.data.date)));
+  const cursor = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  if (!days.has(isoDay(cursor))) cursor.setUTCDate(cursor.getUTCDate() - 1);
+  let streak = 0;
+  while (days.has(isoDay(cursor))) {
+    streak++;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return streak;
+}

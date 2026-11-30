@@ -1,0 +1,189 @@
+---
+import { Code } from 'astro-expressive-code/components';
+import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
+import { url } from '@/lib/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  post: Post;
+}
+const { post } = Astro.props;
+const { title, description, date, category, tags } = post.data;
+
+// Preview the first C++ snippet of the article.
+const match = (post.body ?? '').match(/```(cpp|c\+\+|cc|hpp)[^\n]*\n([\s\S]*?)```/);
+const snippet = match ? match[2].split('\n').slice(0, 11).join('\n').trimEnd() : '';
+---
+<article class="featured reveal" data-spotlight>
+  <div class="content">
+    <div class="meta">
+      <span class="badge"><span class="dot"></span>Latest</span>
+      <a class="cat" href={url(categoryHref(category))}>{category}</a>
+      <span class="sep">/</span>
+      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+      <span class="sep">/</span>
+      <span>{readingMinutes(post)} min read</span>
+    </div>
+    <h2 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h2>
+    <p class="desc">{description}</p>
+    <div class="row">
+      <ul class="tag-list">{tags.map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
+      <span class="go">Read article <Icon name="arrow-right" size={15} /></span>
+    </div>
+  </div>
+  {
+    snippet && (
+      <div class="preview" aria-hidden="true">
+        <Code code={snippet} lang="cpp" frame="none" showLineNumbers={false} />
+      </div>
+    )
+  }
+</article>
+
+<style>
+  .featured {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 2rem;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.4s var(--ease);
+  }
+  .featured:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow);
+  }
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.15rem 0.6rem 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.68rem;
+  }
+  .badge .dot {
+    width: 6px;
+    height: 6px;
+    box-shadow: none;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .cat {
+    position: relative;
+    z-index: 2;
+    color: var(--text-2);
+  }
+  .cat:hover {
+    color: var(--accent-text);
+  }
+  .title {
+    margin: 0.25rem 0 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .desc {
+    margin: 0;
+    color: var(--muted);
+    font-size: 1.02rem;
+    max-width: 52ch;
+  }
+  .row {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+  .go :global(svg) {
+    transition: transform 0.3s var(--ease);
+  }
+  .featured:hover .go :global(svg) {
+    transform: translateX(4px);
+  }
+  .preview {
+    position: relative;
+    min-width: 0;
+    align-self: stretch;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--code-bg);
+    overflow: hidden;
+    pointer-events: none;
+    transform: rotate(0.6deg) translateY(4px);
+    transition: transform 0.6s var(--ease);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
+  .preview::before {
+    content: '';
+    display: block;
+    height: 2.1rem;
+    border-bottom: 1px solid var(--border);
+    background:
+      radial-gradient(circle at 1rem 50%, var(--border-strong) 4px, transparent 5px),
+      radial-gradient(circle at 1.75rem 50%, var(--border-strong) 4px, transparent 5px),
+      radial-gradient(circle at 2.5rem 50%, var(--border-strong) 4px, transparent 5px),
+      var(--code-chrome);
+  }
+  .featured:hover .preview {
+    transform: rotate(0deg) translateY(0);
+  }
+  .preview :global(.expressive-code) {
+    margin: 0;
+  }
+  .preview :global(.expressive-code .frame) {
+    border: 0;
+    box-shadow: none;
+  }
+  .preview :global(pre) {
+    border: 0 !important;
+    font-size: 0.8rem !important;
+  }
+  .preview :global(.copy) {
+    display: none !important;
+  }
+  @media (max-width: 900px) {
+    .featured {
+      grid-template-columns: 1fr;
+    }
+    .preview {
+      max-height: 220px;
+    }
+  }
+</style>

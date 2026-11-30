@@ -1,0 +1,123 @@
+---
+import { type Group, categoryHref, postHref } from '@/lib/posts';
+import { CATEGORY_INFO } from '@/site.config';
+import { url } from '@/lib/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  groups: Group[];
+  showPosts?: boolean;
+}
+const { groups, showPosts = false } = Astro.props;
+---
+<div class="tiles">
+  {
+    groups.map((g, i) => (
+      <article class="tile reveal" data-spotlight style={`--i:${i}`}>
+        <div class="head">
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <span class="count">
+            {g.posts.length} article{g.posts.length === 1 ? '' : 's'}
+          </span>
+        </div>
+        <h3>
+          <a href={url(categoryHref(g.name))} class="stretched">
+            {g.name}
+          </a>
+        </h3>
+        {CATEGORY_INFO[g.name] && <p>{CATEGORY_INFO[g.name]}</p>}
+        {showPosts && (
+          <ul>
+            {g.posts.slice(0, 3).map((p) => (
+              <li>
+                <a href={url(postHref(p))}>{p.data.title}</a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <span class="go">
+          <Icon name="arrow-right" size={15} />
+        </span>
+      </article>
+    ))
+  }
+</div>
+
+<style>
+  .tiles {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.3rem 1.3rem 1.1rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: transform 0.35s var(--ease), border-color 0.3s;
+  }
+  .tile:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--faint);
+  }
+  .num {
+    color: var(--accent-text);
+  }
+  h3 {
+    margin: 0.4rem 0 0;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 1.55rem;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  ul {
+    margin: 0.4rem 0 0;
+    padding: 0.75rem 0 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 0.4rem;
+  }
+  li a {
+    position: relative;
+    z-index: 2;
+    font-size: 0.86rem;
+    color: var(--text-2);
+    transition: color 0.2s;
+  }
+  li a:hover {
+    color: var(--accent-text);
+  }
+  .go {
+    margin-top: auto;
+    align-self: flex-end;
+    color: var(--faint);
+    transition: transform 0.3s var(--ease), color 0.2s;
+  }
+  .tile:hover .go {
+    color: var(--accent);
+    transform: translateX(3px);
+  }
+</style>

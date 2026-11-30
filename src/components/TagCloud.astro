@@ -1,0 +1,73 @@
+---
+import { type Group, tagHref } from '@/lib/posts';
+import { url } from '@/lib/url';
+
+interface Props {
+  groups: Group[];
+  limit?: number;
+}
+const { groups, limit } = Astro.props;
+const shown = limit ? groups.slice(0, limit) : groups;
+---
+<ul class="cloud">
+  {
+    shown.map((g) => (
+      <li>
+        <a href={url(tagHref(g.name))} class="pill">
+          <span class="hash">#</span>
+          {g.name}
+          <span class="n">{g.posts.length}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 2.2rem;
+    padding: 0 0.5rem 0 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-2);
+    transition: all 0.25s var(--ease);
+  }
+  .hash {
+    color: var(--faint);
+  }
+  .n {
+    margin-left: 0.25rem;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    display: grid;
+    place-items: center;
+    padding-inline: 0.3rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+  .pill:hover {
+    border-color: var(--accent-line);
+    color: var(--accent-text);
+    transform: translateY(-2px);
+  }
+  .pill:hover .n {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+</style>

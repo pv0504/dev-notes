@@ -1,0 +1,381 @@
+---
+import type { MarkdownHeading } from 'astro';
+import '@/styles/prose.css';
+import BaseLayout from './BaseLayout.astro';
+import Toc from '@/components/Toc.astro';
+import Icon from '@/components/Icon.astro';
+import PostCard from '@/components/PostCard.astro';
+import { SITE } from '@/site.config';
+import { url } from '@/lib/url';
+import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
+
+interface Props {
+  post: Post;
+  headings: MarkdownHeading[];
+  prev?: Post;
+  next?: Post;
+  related: Post[];
+}
+const { post, headings, prev, next, related } = Astro.props;
+const { title, description, date, updated, category, tags } = post.data;
+const editUrl = `${SITE.repo}/edit/${SITE.branch}/src/content/posts/${post.filePath?.split('/').pop() ?? `${post.id}.md`}`;
+const initials = SITE.author
+  .split(' ')
+  .map((w) => w[0])
+  .join('')
+  .slice(0, 2);
+const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+---
+<BaseLayout title={title} description={description} type="article" published={date} tags={tags}>
+  <div class="progress" aria-hidden="true"><span data-progress></span></div>
+
+  <article class="post">
+    <header class="post-head container">
+      <div class="glow-bg"></div>
+      <div class="grid-bg"></div>
+      <nav class="crumbs meta reveal" aria-label="Breadcrumb">
+        <a href={url('/articles/')}>Articles</a>
+        <span class="sep">/</span>
+        <a href={url(categoryHref(category))}>{category}</a>
+      </nav>
+      <h1 class="title reveal" style="--i:1">{title}</h1>
+      <p class="lede reveal" style="--i:2">{description}</p>
+      <div class="byline reveal" style="--i:3">
+        <span class="avatar" aria-hidden="true">{initials}</span>
+        <div class="who">
+          <span class="name">{SITE.author}</span>
+          <span class="meta">
+            <time datetime={date.toISOString()}>{formatDate(date)}</time>
+            <span class="sep">·</span>
+            <span>{readingMinutes(post)} min read</span>
+            {
+              updated && (
+                <>
+                  <span class="sep">·</span>
+                  <span>updated {formatDate(updated)}</span>
+                </>
+              )
+            }
+          </span>
+        </div>
+        <ul class="tag-list tags">{tags.map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
+      </div>
+    </header>
+
+    <div class:list={['container', 'layout', { 'no-toc': !hasToc }]}>
+      <div class="main">
+        {
+          hasToc && (
+            <details class="toc-mobile">
+              <summary>
+                <Icon name="list" size={15} /> On this page
+              </summary>
+              <Toc headings={headings} />
+            </details>
+          )
+        }
+        <div class="prose" data-prose>
+          <slot />
+        </div>
+
+        <footer class="post-foot">
+          <div class="foot-row">
+            <ul class="tag-list">{tags.map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
+            <a class="edit" href={editUrl}>
+              <Icon name="edit" size={14} /> Suggest an edit
+            </a>
+          </div>
+
+          {
+            (prev || next) && (
+              <nav class="pager" aria-label="More articles">
+                {prev ? (
+                  <a href={url(postHref(prev))} class="pg prev" data-spotlight>
+                    <span class="meta">
+                      <Icon name="arrow-left" size={13} /> Older
+                    </span>
+                    <span class="pg-title">{prev.data.title}</span>
+                  </a>
+                ) : (
+                  <span />
+                )}
+                {next && (
+                  <a href={url(postHref(next))} class="pg next" data-spotlight>
+                    <span class="meta">
+                      Newer <Icon name="arrow-right" size={13} />
+                    </span>
+                    <span class="pg-title">{next.data.title}</span>
+                  </a>
+                )}
+              </nav>
+            )
+          }
+        </footer>
+      </div>
+
+      {
+        hasToc && (
+          <aside class="side">
+            <div class="sticky">
+              <Toc headings={headings} />
+            </div>
+          </aside>
+        )
+      }
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="container related">
+          <div class="section-head">
+            <h2 class="section-title">Keep reading</h2>
+          </div>
+          <div class="post-grid">
+            {related.map((p, i) => (
+              <PostCard post={p} index={i} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-progress]');
+  const prose = document.querySelector<HTMLElement>('[data-prose]');
+  if (bar && prose) {
+    const update = () => {
+      const r = prose.getBoundingClientRect();
+      const total = r.height - window.innerHeight * 0.6;
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(total, 1)));
+      bar.style.transform = `scaleX(${p})`;
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+  }
+</script>
+
+<style>
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    height: 2px;
+    pointer-events: none;
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--heat-2));
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+  }
+  .post-head {
+    position: relative;
+    isolation: isolate;
+    max-width: calc(760px + var(--gutter) * 2);
+    padding-block: clamp(3rem, 8vw, 5.5rem) clamp(2rem, 4vw, 2.75rem);
+    text-align: center;
+  }
+  .crumbs {
+    justify-content: center;
+  }
+  .crumbs a {
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .crumbs a:hover {
+    color: var(--accent-text);
+  }
+  .title {
+    margin: 1.1rem 0 1rem;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.3rem, 6vw, 3.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+  .lede {
+    max-width: 58ch;
+    margin: 0 auto;
+    color: var(--muted);
+    font-size: clamp(1.02rem, 2vw, 1.15rem);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem 1.25rem;
+    margin-top: 2rem;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--heat-2));
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+  }
+  .who {
+    display: grid;
+    text-align: left;
+    gap: 0.05rem;
+  }
+  .name {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .tags {
+    justify-content: center;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) 220px;
+    justify-content: center;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--border);
+    max-width: calc(1060px + var(--gutter) * 2);
+  }
+  .layout.no-toc {
+    grid-template-columns: minmax(0, 720px);
+  }
+  .main {
+    min-width: 0;
+  }
+  .sticky {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+    max-height: calc(100vh - var(--header-h) - 4rem);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .toc-mobile {
+    display: none;
+  }
+
+  .post-foot {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    transition: color 0.2s;
+  }
+  .edit:hover {
+    color: var(--accent-text);
+  }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .pg {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transition: border-color 0.25s, transform 0.3s var(--ease);
+  }
+  .pg:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+  .pg.next {
+    text-align: right;
+  }
+  .pg.next .meta {
+    justify-content: flex-end;
+  }
+  .pg .meta {
+    gap: 0.35rem;
+  }
+  .pg-title {
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .related {
+    margin-top: clamp(3.5rem, 8vw, 5rem);
+    max-width: calc(1060px + var(--gutter) * 2);
+  }
+
+  @media (max-width: 1100px) {
+    .layout {
+      grid-template-columns: minmax(0, 720px);
+    }
+    .side {
+      display: none;
+    }
+    .toc-mobile {
+      display: block;
+      margin-bottom: 2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .toc-mobile summary {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.1rem;
+      cursor: pointer;
+      list-style: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-2);
+    }
+    .toc-mobile summary::-webkit-details-marker {
+      display: none;
+    }
+    .toc-mobile[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+    .toc-mobile :global(.toc) {
+      padding: 1rem 1.1rem;
+    }
+    .toc-mobile :global(.toc-title),
+    .toc-mobile :global(.top) {
+      display: none;
+    }
+  }
+  @media (max-width: 600px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+    .byline {
+      flex-direction: column;
+    }
+    .who {
+      text-align: center;
+    }
+  }
+</style>

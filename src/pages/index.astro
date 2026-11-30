@@ -1,0 +1,136 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ActivityGraph from '@/components/ActivityGraph.astro';
+import FeaturedPost from '@/components/FeaturedPost.astro';
+import PostCard from '@/components/PostCard.astro';
+import CategoryTiles from '@/components/CategoryTiles.astro';
+import TagCloud from '@/components/TagCloud.astro';
+import Icon from '@/components/Icon.astro';
+import { SITE } from '@/site.config';
+import { url } from '@/lib/url';
+import { getPosts, groupByCategory, groupByTag } from '@/lib/posts';
+
+const posts = await getPosts();
+const featured = posts.find((p) => p.data.featured) ?? posts[0];
+const recent = posts.filter((p) => p !== featured).slice(0, SITE.homeRecentCount);
+const categories = groupByCategory(posts);
+const tags = groupByTag(posts);
+---
+<BaseLayout>
+  <section class="hero">
+    <div class="grid-bg"></div>
+    <div class="glow-bg"></div>
+    <div class="container hero-inner">
+      <div class="intro">
+        <span class="eyebrow reveal"><span class="dot"></span>{SITE.tagline}</span>
+        <h1 class="headline reveal" style="--i:1">
+          Learning modern C++, <em>one note a day.</em>
+        </h1>
+        <p class="sub reveal" style="--i:2">{SITE.description}</p>
+        <div class="cta reveal" style="--i:3">
+          {featured && (
+            <a class="btn btn-primary" href={url(`/posts/${featured.id}/`)}>
+              Read the latest <Icon name="arrow-right" size={15} />
+            </a>
+          )}
+          <button class="btn" type="button" data-search-open>
+            <Icon name="search" size={15} /> Search the journal
+          </button>
+        </div>
+      </div>
+      <div class="reveal" style="--i:2">
+        <ActivityGraph posts={posts} />
+      </div>
+    </div>
+  </section>
+
+  {
+    featured && (
+      <section class="container section">
+        <FeaturedPost post={featured} />
+      </section>
+    )
+  }
+
+  {
+    recent.length > 0 && (
+      <section class="container section">
+        <div class="section-head">
+          <h2 class="section-title">Recent writing</h2>
+          <a href={url('/articles/')} class="link-arrow">
+            All articles <Icon name="arrow-right" size={14} />
+          </a>
+        </div>
+        <div class="post-grid">
+          {recent.map((post, i) => (
+            <PostCard post={post} index={i} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="container section">
+    <div class="section-head">
+      <h2 class="section-title">Topics</h2>
+      <a href={url('/categories/')} class="link-arrow">Browse topics <Icon name="arrow-right" size={14} /></a>
+    </div>
+    <CategoryTiles groups={categories} />
+  </section>
+
+  <section class="container section">
+    <div class="section-head">
+      <h2 class="section-title">Tags</h2>
+      <a href={url('/tags/')} class="link-arrow">All tags <Icon name="arrow-right" size={14} /></a>
+    </div>
+    <TagCloud groups={tags} limit={18} />
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .hero-inner {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    padding-block: clamp(3.5rem, 9vw, 6.5rem) clamp(2rem, 5vw, 3rem);
+  }
+  .headline {
+    margin: 1.2rem 0 1.25rem;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.6rem, 5vw, 4.1rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .headline em {
+    font-style: italic;
+    color: var(--accent-text);
+  }
+  .sub {
+    max-width: 50ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: 1.08rem;
+    line-height: 1.65;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  .hero-inner > * {
+    min-width: 0;
+  }
+  @media (max-width: 960px) {
+    .hero-inner {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

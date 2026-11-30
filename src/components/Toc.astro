@@ -1,0 +1,106 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const items = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+{
+  items.length > 1 && (
+    <nav class="toc" aria-label="Table of contents" data-toc>
+      <p class="toc-title">
+        <Icon name="list" size={14} /> On this page
+      </p>
+      <ol>
+        {items.map((h) => (
+          <li class={`d${h.depth}`}>
+            <a href={`#${h.slug}`} data-toc-link={h.slug}>
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <button type="button" class="top" data-to-top>
+        <Icon name="arrow-up" size={14} /> Back to top
+      </button>
+    </nav>
+  )
+}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-toc]').forEach((toc) => {
+    const links = new Map<string, HTMLAnchorElement>();
+    toc.querySelectorAll<HTMLAnchorElement>('[data-toc-link]').forEach((a) => links.set(a.dataset.tocLink!, a));
+    const targets = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+
+    const update = () => {
+      let current = targets[0]?.id;
+      for (const t of targets) if (t.getBoundingClientRect().top - 120 <= 0) current = t.id;
+      links.forEach((a, id) => a.classList.toggle('active', id === current));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    toc.querySelector('[data-to-top]')?.addEventListener('click', () => window.scrollTo({ top: 0 }));
+  });
+</script>
+
+<style>
+  .toc {
+    font-size: 0.84rem;
+  }
+  .toc-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--border);
+  }
+  li a {
+    display: block;
+    margin-left: -1px;
+    padding: 0.32rem 0 0.32rem 0.95rem;
+    border-left: 1px solid transparent;
+    color: var(--muted);
+    line-height: 1.45;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  li.d3 a {
+    padding-left: 1.75rem;
+    font-size: 0.8rem;
+  }
+  li a:hover {
+    color: var(--text);
+  }
+  li a.active {
+    color: var(--accent-text);
+    border-left-color: var(--accent);
+  }
+  .top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--faint);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .top:hover {
+    color: var(--text);
+  }
+</style>

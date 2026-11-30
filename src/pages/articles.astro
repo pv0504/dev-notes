@@ -1,0 +1,110 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import Icon from '@/components/Icon.astro';
+import { getPosts, groupByCategory } from '@/lib/posts';
+
+const posts = await getPosts();
+const categories = groupByCategory(posts);
+---
+<BaseLayout title="Articles" description="Every article in the journal.">
+  <header class="container page-head">
+    <span class="eyebrow reveal"><span class="dot"></span>{posts.length} articles</span>
+    <h1 class="page-title reveal" style="--i:1">All <em>articles</em></h1>
+    <p class="page-lede reveal" style="--i:2">Everything written so far, newest first. Filter by topic or type to narrow it down.</p>
+  </header>
+
+  <section class="container">
+    <div class="toolbar reveal" style="--i:3">
+      <label class="filter">
+        <Icon name="search" size={16} />
+        <span class="sr-only">Filter articles</span>
+        <input type="text" placeholder="Filter by title, tag or keyword…" data-filter-input />
+      </label>
+      <div class="chip-row" role="group" aria-label="Topic">
+        <button class="chip" type="button" aria-pressed="true" data-filter-cat="">All <span class="count">{posts.length}</span></button>
+        {
+          categories.map((c) => (
+            <button class="chip" type="button" aria-pressed="false" data-filter-cat={c.name}>
+              {c.name} <span class="count">{c.posts.length}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="post-grid" data-filter-list>
+      {posts.map((post, i) => <PostCard post={post} index={i} />)}
+    </div>
+    <p class="empty" data-filter-empty hidden>Nothing matches that filter yet. Maybe that is tomorrow's article.</p>
+  </section>
+</BaseLayout>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('[data-filter-input]')!;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter-cat]')];
+  const items = [...document.querySelectorAll<HTMLElement>('[data-filter-item]')];
+  const empty = document.querySelector<HTMLElement>('[data-filter-empty]')!;
+  let cat = '';
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('q')) input.value = params.get('q')!;
+
+  function apply() {
+    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const el of items) {
+      const ok = (!cat || el.dataset.category === cat) && terms.every((t) => el.dataset.text!.includes(t));
+      el.hidden = !ok;
+      if (ok) shown++;
+    }
+    empty.hidden = shown > 0;
+  }
+
+  input.addEventListener('input', apply);
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      cat = chip.dataset.filterCat!;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      apply();
+    }),
+  );
+  apply();
+</script>
+
+<style>
+  .toolbar {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    max-width: 460px;
+    height: 3rem;
+    padding-inline: 1.1rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .filter:focus-within {
+    border-color: var(--accent-line);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .filter input {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.95rem;
+  }
+  :global([data-filter-item][hidden]) {
+    display: none !important;
+  }
+</style>

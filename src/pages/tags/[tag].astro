@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import Icon from '@/components/Icon.astro';
+import { url } from '@/lib/url';
+import { getPosts, groupByTag, type Group } from '@/lib/posts';
+
+export async function getStaticPaths() {
+  return groupByTag(await getPosts()).map((group) => ({ params: { tag: group.slug }, props: { group } }));
+}
+const { group } = Astro.props as { group: Group };
+---
+<BaseLayout title={`#${group.name}`} description={`Articles tagged ${group.name}.`}>
+  <header class="container page-head">
+    <a href={url('/tags/')} class="link-arrow reveal"><Icon name="arrow-left" size={14} /> All tags</a>
+    <h1 class="page-title reveal" style="--i:1"><em>#</em>{group.name}</h1>
+    <p class="page-lede reveal" style="--i:2">{group.posts.length} article{group.posts.length === 1 ? '' : 's'} tagged with this.</p>
+  </header>
+  <section class="container">
+    <div class="post-grid">{group.posts.map((post, i) => <PostCard post={post} index={i} />)}</div>
+  </section>
+</BaseLayout>

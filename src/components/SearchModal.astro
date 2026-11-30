@@ -1,0 +1,313 @@
+---
+import { url } from '@/lib/url';
+import Icon from './Icon.astro';
+---
+<dialog class="search" data-search data-index={url('/search.json')} aria-label="Search articles">
+  <div class="panel">
+    <div class="field">
+      <Icon name="search" size={18} />
+      <input type="search" placeholder="Search articles, tags, topics…" autocomplete="off" spellcheck="false" data-search-input aria-controls="search-results" />
+      <button type="button" class="esc" data-search-close aria-label="Close search">Esc</button>
+    </div>
+    <div class="body">
+      <p class="hint" data-search-hint>Recent articles</p>
+      <ul id="search-results" class="results" role="listbox" data-search-results></ul>
+    </div>
+    <div class="foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>esc</kbd> close</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import Fuse from 'fuse.js';
+
+  type Doc = { title: string; description: string; href: string; category: string; tags: string[]; date: string; headings: string[]; body: string };
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-search]')!;
+  const input = dialog.querySelector<HTMLInputElement>('[data-search-input]')!;
+  const list = dialog.querySelector<HTMLUListElement>('[data-search-results]')!;
+  const hint = dialog.querySelector<HTMLElement>('[data-search-hint]')!;
+
+  let fuse: Fuse<Doc> | null = null;
+  let docs: Doc[] = [];
+  let active = 0;
+
+  async function load() {
+    if (fuse) return;
+    docs = await fetch(dialog.dataset.index!).then((r) => r.json());
+    fuse = new Fuse(docs, {
+      includeMatches: true,
+      ignoreLocation: true,
+      threshold: 0.34,
+      minMatchCharLength: 2,
+      keys: [
+        { name: 'title', weight: 3 },
+        { name: 'tags', weight: 2 },
+        { name: 'category', weight: 1.5 },
+        { name: 'description', weight: 1.5 },
+        { name: 'headings', weight: 1 },
+        { name: 'body', weight: 0.4 },
+      ],
+    });
+  }
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  function highlight(text: string, ranges: readonly [number, number][] = []) {
+    let out = '';
+    let last = 0;
+    for (const [a, b] of [...ranges].sort((x, y) => x[0] - y[0])) {
+      if (b - a < 1 || a < last) continue;
+      out += esc(text.slice(last, a)) + '<mark>' + esc(text.slice(a, b + 1)) + '</mark>';
+      last = b + 1;
+    }
+    return out + esc(text.slice(last));
+  }
+
+  function render(items: { doc: Doc; titleHtml: string; snippet: string }[]) {
+    active = 0;
+    if (!items.length) {
+      list.innerHTML = `<li class="none">No articles match “${esc(input.value)}”.</li>`;
+      return;
+    }
+    list.innerHTML = items
+      .map(
+        ({ doc, titleHtml, snippet }, i) => `
+        <li role="option" aria-selected="${i === 0}">
+          <a href="${doc.href}" class="result">
+            <span class="r-meta">${esc(doc.category)} · ${esc(doc.date)}</span>
+            <span class="r-title">${titleHtml}</span>
+            <span class="r-snippet">${snippet}</span>
+          </a>
+        </li>`,
+      )
+      .join('');
+  }
+
+  function snippetFor(text: string, ranges?: readonly [number, number][]) {
+    if (!ranges?.length) return esc(text.slice(0, 140));
+    const [a] = ranges[0];
+    const start = Math.max(0, a - 50);
+    const piece = text.slice(start, start + 160);
+    const shifted = ranges.map(([x, y]) => [x - start, y - start] as [number, number]).filter(([x, y]) => x >= 0 && y < piece.length);
+    return (start > 0 ? '…' : '') + highlight(piece, shifted) + '…';
+  }
+
+  function search() {
+    const q = input.value.trim();
+    if (!q) {
+      hint.textContent = 'Recent articles';
+      render(docs.slice(0, 6).map((doc) => ({ doc, titleHtml: esc(doc.title), snippet: esc(doc.description) })));
+      return;
+    }
+    const results = fuse!.search(q, { limit: 8 });
+    hint.textContent = `${results.length} result${results.length === 1 ? '' : 's'}`;
+    render(
+      results.map(({ item, matches = [] }) => {
+        const t = matches.find((m) => m.key === 'title');
+        const d = matches.find((m) => m.key === 'description');
+        const b = matches.find((m) => m.key === 'body');
+        const snippet = d ? highlight(item.description, d.indices) : b ? snippetFor(item.body, b.indices) : esc(item.description);
+        return { doc: item, titleHtml: highlight(item.title, t?.indices), snippet };
+      }),
+    );
+  }
+
+  function move(delta: number) {
+    const options = [...list.querySelectorAll<HTMLLIElement>('[role="option"]')];
+    if (!options.length) return;
+    active = (active + delta + options.length) % options.length;
+    options.forEach((o, i) => o.setAttribute('aria-selected', String(i === active)));
+    options[active].scrollIntoView({ block: 'nearest' });
+  }
+
+  async function open() {
+    if (dialog.open) return;
+    dialog.showModal();
+    document.documentElement.classList.add('no-scroll');
+    input.select();
+    await load();
+    search();
+  }
+
+  function close() {
+    dialog.close();
+  }
+
+  dialog.addEventListener('close', () => document.documentElement.classList.remove('no-scroll'));
+  dialog.addEventListener('click', (e) => e.target === dialog && close());
+  dialog.querySelector('[data-search-close]')!.addEventListener('click', close);
+  input.addEventListener('input', search);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') (e.preventDefault(), move(1));
+    else if (e.key === 'ArrowUp') (e.preventDefault(), move(-1));
+    else if (e.key === 'Enter') {
+      const link = list.querySelectorAll<HTMLAnchorElement>('.result')[active];
+      if (link) window.location.href = link.href;
+    }
+  });
+
+  document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', open));
+  window.addEventListener('keydown', (e) => {
+    const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName));
+    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+      e.preventDefault();
+      dialog.open ? close() : open();
+    }
+  });
+</script>
+
+<style>
+  .search {
+    width: min(640px, calc(100vw - 2rem));
+    max-height: min(560px, calc(100vh - 6rem));
+    margin: 12vh auto auto;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .search[open] {
+    animation: pop 0.22s var(--ease);
+  }
+  .search::backdrop {
+    background: rgba(8, 8, 10, 0.45);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1rem 0 1.15rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+  }
+  input {
+    flex: 1;
+    height: 3.6rem;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 1.05rem;
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .esc {
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+  .body {
+    overflow-y: auto;
+    padding: 0.6rem;
+  }
+  .hint {
+    margin: 0.35rem 0.6rem 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .results :global(.result) {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+  }
+  .results :global([aria-selected='true'] .result),
+  .results :global(.result:hover) {
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+  .results :global([aria-selected='true'] .r-title) {
+    color: var(--accent-text);
+  }
+  .results :global(.r-meta) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .results :global(.r-title) {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .results :global(.r-snippet) {
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .results :global(mark) {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  .results :global(.none) {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--muted);
+  }
+  .foot {
+    display: flex;
+    gap: 1.2rem;
+    padding: 0.7rem 1.15rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--faint);
+    font-size: 0.74rem;
+  }
+  .foot kbd {
+    margin-right: 0.2rem;
+    padding: 0 0.35rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+  }
+  @media (max-width: 640px) {
+    .search {
+      margin-top: 1rem;
+    }
+    .foot {
+      display: none;
+    }
+  }
+</style>
