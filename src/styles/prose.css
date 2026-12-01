@@ -1,10 +1,15 @@
 /* Typography for rendered Markdown articles. */
 .prose {
-  --prose-size: 1.0625rem;
+  --prose-size: 1.05rem;
   font-size: var(--prose-size);
   line-height: 1.78;
   color: var(--text-2);
   overflow-wrap: break-word;
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
 }
 
 .prose > :first-child {

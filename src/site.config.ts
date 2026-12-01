@@ -4,7 +4,7 @@ export const SITE = {
   tagline: 'A C++ engineering journal',
   description:
     'Daily notes on modern C++: ownership, templates, the standard library, performance and the tooling around it.',
-  author: 'Sarthak Panda',
+  author: 'Revanth',
   locale: 'en-IN',
   // Used for "Edit this page" links. Point it at your repo once it exists.
   repo: 'https://github.com/your-username/translation-unit',
