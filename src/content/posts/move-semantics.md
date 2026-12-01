@@ -2,7 +2,7 @@
 title: "Move semantics without the hand-waving"
 description: "Value categories, what std::move really does (it casts), and how the compiler picks a move constructor over a copy."
 date: 2026-11-29
-category: "Language"
+category: "C++"
 tags: ["move-semantics", "value-categories", "performance", "ownership"]
 ---
 

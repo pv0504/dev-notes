@@ -33,7 +33,7 @@ if (!title || !category) {
   if (!title) title = (await rl.question('Title: ')).trim();
   if (!category) {
     if (existingCategories.length) console.log(`Existing categories: ${existingCategories.join(', ')}`);
-    category = (await rl.question('Category: ')).trim() || 'Language';
+    category = (await rl.question('Category: ')).trim() || 'C++';
   }
   if (tags === undefined) tags = (await rl.question('Tags (comma separated): ')).trim();
   rl.close();

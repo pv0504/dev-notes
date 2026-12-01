@@ -1,6 +1,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { slug } from 'github-slugger';
 import readingTime from 'reading-time';
+import { SUBJECTS, type Subject } from '@/site.config';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -12,7 +13,9 @@ export async function getPosts(): Promise<Post[]> {
 }
 
 export const postHref = (post: Post) => `/posts/${post.id}/`;
-export const categoryHref = (name: string) => `/categories/${slugify(name)}/`;
+export const subjectFor = (name: string): Subject =>
+  SUBJECTS.find((s) => s.name === name) ?? { name, slug: slugify(name), code: name.slice(0, 4).toUpperCase(), description: '' };
+export const categoryHref = (name: string) => `/categories/${subjectFor(name).slug}/`;
 export const tagHref = (name: string) => `/tags/${slugify(name)}/`;
 
 export function readingMinutes(post: Post): number {
@@ -37,7 +40,15 @@ function groupBy(posts: Post[], keys: (p: Post) => string[]): Group[] {
   return [...map.values()].sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name));
 }
 
-export const groupByCategory = (posts: Post[]) => groupBy(posts, (p) => [p.data.category]);
+/** Categories with posts, in the order of SUBJECTS, then any unlisted ones by size. */
+export function groupByCategory(posts: Post[]): Group[] {
+  const groups = groupBy(posts, (p) => [p.data.category]).map((g) => ({ ...g, slug: subjectFor(g.name).slug }));
+  const rank = (g: Group) => {
+    const i = SUBJECTS.findIndex((s) => s.name === g.name);
+    return i === -1 ? SUBJECTS.length : i;
+  };
+  return groups.sort((a, b) => rank(a) - rank(b));
+}
 export const groupByTag = (posts: Post[]) => groupBy(posts, (p) => p.data.tags);
 
 /** Posts sharing the most tags (category counts as a weaker match). */

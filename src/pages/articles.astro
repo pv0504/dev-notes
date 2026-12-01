@@ -2,31 +2,31 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PostCard from '@/components/PostCard.astro';
 import Icon from '@/components/Icon.astro';
-import { getPosts, groupByCategory } from '@/lib/posts';
+import { getPosts, groupByCategory, subjectFor } from '@/lib/posts';
 
 const posts = await getPosts();
 const categories = groupByCategory(posts);
 ---
 <BaseLayout title="Articles" description="Every article in the journal.">
   <header class="container page-head">
-    <span class="eyebrow reveal"><span class="dot"></span>{posts.length} articles</span>
-    <h1 class="page-title reveal" style="--i:1">All <em>articles</em></h1>
-    <p class="page-lede reveal" style="--i:2">Everything written so far, newest first. Filter by topic or type to narrow it down.</p>
+    <span class="eyebrow">{posts.length} articles</span>
+    <h1 class="page-title">All articles</h1>
+    <p class="page-lede">Everything written so far, newest first. Filter by subject or keyword.</p>
   </header>
 
   <section class="container">
-    <div class="toolbar reveal" style="--i:3">
+    <div class="toolbar">
       <label class="filter">
         <Icon name="search" size={16} />
         <span class="sr-only">Filter articles</span>
         <input type="text" placeholder="Filter by title, tag or keyword…" data-filter-input />
       </label>
-      <div class="chip-row" role="group" aria-label="Topic">
+      <div class="chip-row" role="group" aria-label="Subject">
         <button class="chip" type="button" aria-pressed="true" data-filter-cat="">All <span class="count">{posts.length}</span></button>
         {
           categories.map((c) => (
             <button class="chip" type="button" aria-pressed="false" data-filter-cat={c.name}>
-              {c.name} <span class="count">{c.posts.length}</span>
+              {subjectFor(c.name).name} <span class="count">{c.posts.length}</span>
             </button>
           ))
         }
@@ -34,7 +34,7 @@ const categories = groupByCategory(posts);
     </div>
 
     <div class="post-grid" data-filter-list>
-      {posts.map((post, i) => <PostCard post={post} index={i} />)}
+      {posts.map((post) => <PostCard post={post} />)}
     </div>
     <p class="empty" data-filter-empty hidden>Nothing matches that filter yet. Maybe that is tomorrow's article.</p>
   </section>
@@ -83,9 +83,9 @@ const categories = groupByCategory(posts);
     align-items: center;
     gap: 0.7rem;
     max-width: 460px;
-    height: 3rem;
-    padding-inline: 1.1rem;
-    border-radius: 999px;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--muted);

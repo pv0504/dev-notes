@@ -2,7 +2,7 @@
 title: "How std::vector grows, and when your iterators die"
 description: "Capacity vs size, geometric growth, the exact rules for iterator invalidation, and why reserve() is the cheapest optimisation you'll ever write."
 date: 2026-11-25
-category: "Standard Library"
+category: "C++"
 tags: ["containers", "iterators", "performance"]
 ---
 

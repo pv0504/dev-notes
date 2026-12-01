@@ -7,7 +7,7 @@ import Icon from '@/components/Icon.astro';
 import PostCard from '@/components/PostCard.astro';
 import { SITE } from '@/site.config';
 import { url } from '@/lib/url';
-import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
+import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
 
 interface Props {
   post: Post;
@@ -31,16 +31,14 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
 
   <article class="post">
     <header class="post-head container">
-      <div class="glow-bg"></div>
-      <div class="grid-bg"></div>
-      <nav class="crumbs meta reveal" aria-label="Breadcrumb">
-        <a href={url('/articles/')}>Articles</a>
+      <nav class="crumbs meta" aria-label="Breadcrumb">
+        <a href={url('/categories/')}>Subjects</a>
         <span class="sep">/</span>
-        <a href={url(categoryHref(category))}>{category}</a>
+        <a href={url(categoryHref(category))}>{subjectFor(category).name}</a>
       </nav>
-      <h1 class="title reveal" style="--i:1">{title}</h1>
-      <p class="lede reveal" style="--i:2">{description}</p>
-      <div class="byline reveal" style="--i:3">
+      <h1 class="title">{title}</h1>
+      <p class="lede">{description}</p>
+      <div class="byline">
         <span class="avatar" aria-hidden="true">{initials}</span>
         <div class="who">
           <span class="name">{SITE.author}</span>
@@ -90,7 +88,7 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
             (prev || next) && (
               <nav class="pager" aria-label="More articles">
                 {prev ? (
-                  <a href={url(postHref(prev))} class="pg prev" data-spotlight>
+                  <a href={url(postHref(prev))} class="pg prev">
                     <span class="meta">
                       <Icon name="arrow-left" size={13} /> Older
                     </span>
@@ -100,7 +98,7 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
                   <span />
                 )}
                 {next && (
-                  <a href={url(postHref(next))} class="pg next" data-spotlight>
+                  <a href={url(postHref(next))} class="pg next">
                     <span class="meta">
                       Newer <Icon name="arrow-right" size={13} />
                     </span>
@@ -131,8 +129,8 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
             <h2 class="section-title">Keep reading</h2>
           </div>
           <div class="post-grid">
-            {related.map((p, i) => (
-              <PostCard post={p} index={i} />
+            {related.map((p) => (
+              <PostCard post={p} />
             ))}
           </div>
         </section>
@@ -170,19 +168,16 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
   .progress span {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--heat-2));
+    background: var(--accent);
     transform-origin: 0 50%;
     transform: scaleX(0);
   }
   .post-head {
-    position: relative;
-    isolation: isolate;
-    max-width: calc(760px + var(--gutter) * 2);
-    padding-block: clamp(3rem, 8vw, 5.5rem) clamp(2rem, 4vw, 2.75rem);
-    text-align: center;
+    max-width: calc(1060px + var(--gutter) * 2);
+    padding-block: clamp(2.5rem, 6vw, 4rem) clamp(1.75rem, 3vw, 2.25rem);
   }
-  .crumbs {
-    justify-content: center;
+  .post-head > * {
+    max-width: 720px;
   }
   .crumbs a {
     color: var(--muted);
@@ -192,29 +187,27 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
     color: var(--accent-text);
   }
   .title {
-    margin: 1.1rem 0 1rem;
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(2.3rem, 6vw, 3.75rem);
-    line-height: 1.04;
-    letter-spacing: -0.028em;
+    margin: 0.9rem 0 0.85rem;
+    font-weight: 600;
+    font-size: clamp(1.9rem, 4.4vw, 2.7rem);
+    line-height: 1.15;
+    letter-spacing: -0.022em;
     text-wrap: balance;
   }
   .lede {
-    max-width: 58ch;
-    margin: 0 auto;
+    margin: 0;
     color: var(--muted);
-    font-size: clamp(1.02rem, 2vw, 1.15rem);
-    line-height: 1.6;
+    font-family: var(--font-serif);
+    font-size: clamp(1.08rem, 2vw, 1.22rem);
+    line-height: 1.55;
     text-wrap: pretty;
   }
   .byline {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 0.9rem 1.25rem;
-    margin-top: 2rem;
+    margin-top: 1.6rem;
   }
   .avatar {
     display: grid;
@@ -222,8 +215,9 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
     width: 2.4rem;
     height: 2.4rem;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--heat-2));
-    color: #fff;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
     font-size: 0.8rem;
     font-weight: 650;
     letter-spacing: 0.02em;
@@ -238,13 +232,13 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
     font-weight: 600;
   }
   .tags {
-    justify-content: center;
+    margin-left: auto;
   }
 
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 720px) 220px;
-    justify-content: center;
+    justify-content: start;
     gap: clamp(2.5rem, 6vw, 5rem);
     padding-top: 2.5rem;
     border-top: 1px solid var(--border);
@@ -371,11 +365,8 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
     .pager {
       grid-template-columns: 1fr;
     }
-    .byline {
-      flex-direction: column;
-    }
-    .who {
-      text-align: center;
+    .tags {
+      margin-left: 0;
     }
   }
 </style>

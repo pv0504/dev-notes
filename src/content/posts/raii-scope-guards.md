@@ -2,7 +2,7 @@
 title: "RAII and scope guards: cleanup that can't be forgotten"
 description: "Tie every resource to an object's lifetime, and the cleanup runs on every exit path, including exceptions. Plus a tiny scope_exit you can write in ten lines."
 date: 2026-11-28
-category: "Memory & Ownership"
+category: "C++"
 tags: ["raii", "exceptions", "ownership"]
 ---
 

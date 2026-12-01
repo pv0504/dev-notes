@@ -2,7 +2,7 @@
 title: "std::unique_ptr: ownership you can see in the type"
 description: "What unique_ptr actually guarantees, why it costs nothing over a raw pointer, and the handful of rules that make ownership explicit in an API."
 date: 2026-11-30
-category: "Memory & Ownership"
+category: "C++"
 tags: ["smart-pointers", "raii", "ownership", "cpp14"]
 featured: true
 ---

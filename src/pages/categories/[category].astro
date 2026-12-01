@@ -2,24 +2,36 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PostCard from '@/components/PostCard.astro';
 import Icon from '@/components/Icon.astro';
-import { CATEGORY_INFO } from '@/site.config';
 import { url } from '@/lib/url';
-import { getPosts, groupByCategory, type Group } from '@/lib/posts';
+import { getPosts, groupByCategory, subjectFor, type Group } from '@/lib/posts';
 
 export async function getStaticPaths() {
   return groupByCategory(await getPosts()).map((group) => ({ params: { category: group.slug }, props: { group } }));
 }
 const { group } = Astro.props as { group: Group };
+const subject = subjectFor(group.name);
 ---
-<BaseLayout title={group.name} description={CATEGORY_INFO[group.name] ?? `Articles about ${group.name}.`}>
+<BaseLayout title={subject.name} description={subject.description || `Articles about ${subject.name}.`}>
   <header class="container page-head">
-    <a href={url('/categories/')} class="link-arrow reveal"><Icon name="arrow-left" size={14} /> All topics</a>
-    <h1 class="page-title reveal" style="--i:1">{group.name}</h1>
-    <p class="page-lede reveal" style="--i:2">
-      {CATEGORY_INFO[group.name] ?? 'Everything filed under this topic.'} <span class="count">{group.posts.length} article{group.posts.length === 1 ? '' : 's'}.</span>
-    </p>
+    <a href={url('/categories/')} class="link-arrow"><Icon name="arrow-left" size={14} /> All subjects</a>
+    <h1 class="page-title"><span class="subject-code">{subject.code}</span> {subject.name}</h1>
+    <p class="page-lede">{subject.description || 'Everything filed under this subject.'}</p>
+    <p class="count">{group.posts.length} article{group.posts.length === 1 ? '' : 's'}</p>
   </header>
   <section class="container">
-    <div class="post-grid">{group.posts.map((post, i) => <PostCard post={post} index={i} showCategory={false} />)}</div>
+    <div class="post-grid">{group.posts.map((post) => <PostCard post={post} showCategory={false} />)}</div>
   </section>
 </BaseLayout>
+
+<style>
+  .page-title .subject-code {
+    vertical-align: 0.4em;
+    margin-right: 0.35rem;
+    font-size: 0.8rem;
+  }
+  .count {
+    margin: 0.75rem 0 0;
+    color: var(--faint);
+    font-size: 0.88rem;
+  }
+</style>

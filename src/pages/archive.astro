@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { url } from '@/lib/url';
-import { getPosts, postHref, categoryHref, formatShort, readingMinutes, type Post } from '@/lib/posts';
+import { getPosts, postHref, categoryHref, formatShort, readingMinutes, subjectFor, type Post } from '@/lib/posts';
 
 const posts = await getPosts();
 const years = new Map<number, Post[]>();
@@ -12,15 +12,15 @@ for (const p of posts) {
 ---
 <BaseLayout title="Archive" description="A chronological index of every article.">
   <header class="container page-head narrow">
-    <span class="eyebrow reveal"><span class="dot"></span>Chronological</span>
-    <h1 class="page-title reveal" style="--i:1">The <em>archive</em></h1>
-    <p class="page-lede reveal" style="--i:2">{posts.length} entries in the journal, grouped by year.</p>
+    <span class="eyebrow">Chronological</span>
+    <h1 class="page-title">The archive</h1>
+    <p class="page-lede">{posts.length} entries in the journal, grouped by year.</p>
   </header>
 
   <div class="container narrow">
     {
       [...years].map(([year, list], yi) => (
-        <section class="year reveal" style={`--i:${yi + 3}`}>
+        <section class="year">
           <h2>
             <span>{year}</span>
             <small>{list.length} articles</small>
@@ -33,7 +33,7 @@ for (const p of posts) {
                   <span class="t">{p.data.title}</span>
                   <span class="m">{readingMinutes(p)} min</span>
                 </a>
-                <a class="c" href={url(categoryHref(p.data.category))}>{p.data.category}</a>
+                <a class="c" href={url(categoryHref(p.data.category))}>{subjectFor(p.data.category).name}</a>
               </li>
             ))}
           </ol>
@@ -55,10 +55,10 @@ for (const p of posts) {
     align-items: baseline;
     gap: 1rem;
     margin: 0 0 0.75rem;
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: 2.6rem;
-    letter-spacing: -0.03em;
+    font-weight: 600;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
   h2 small {
     font-family: var(--font-mono);

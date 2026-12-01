@@ -1,0 +1,3211 @@
+diff --git a/README.md b/README.md
+index bb8cee0..e8fbe8a 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+-# Translation Unit
++# Dev Notes
+ 
+-A personal C++ engineering journal built with [Astro](https://astro.build). Articles are Markdown files; pushing to `main` rebuilds and deploys the site to GitHub Pages.
++A personal computer science and software engineering journal built with [Astro](https://astro.build). Articles are Markdown files; pushing to `main` rebuilds and deploys the site to GitHub Pages.
+ 
+ ## Stack
+ 
+@@ -9,7 +9,7 @@ A personal C++ engineering journal built with [Astro](https://astro.build). Arti
+ | Framework | Astro 7 (static output) | Ships zero JS by default, Markdown content collections with typed frontmatter |
+ | Code blocks | Expressive Code (Shiki) | VS Code quality highlighting, copy button, file titles, terminal frames, line highlights |
+ | Search | Fuse.js over a build-time `search.json` | Fully static, fuzzy, no third-party service |
+-| Fonts | Inter, Newsreader, JetBrains Mono (self-hosted via Fontsource) | No Google Fonts request, consistent rendering |
++| Fonts | IBM Plex Sans (UI, headings), Source Serif 4 (article body), IBM Plex Mono (code), self-hosted via Fontsource | No Google Fonts request, consistent rendering |
+ | Styling | Plain CSS with custom properties | No build-time CSS framework, easy theming |
+ | Hosting | GitHub Pages via GitHub Actions | Free, deploys on every push |
+ 
+@@ -22,10 +22,10 @@ ec.config.mjs                  code block themes and styling
+ scripts/new-post.mjs           `npm run new` article scaffolder
+ public/                        static files copied as-is (favicon, images)
+ src/
+-  site.config.ts               title, author, nav, social links, category blurbs
++  site.config.ts               title, author, nav, social links, SUBJECTS (categories)
+   content.config.ts            frontmatter schema for articles
+   content/posts/*.md           THE ARTICLES
+-  components/                  Header, Footer, PostCard, SearchModal, Toc, ActivityGraph, ...
++  components/                  Header, Footer, PostCard, SubjectIndex, FeaturedPost, SearchModal, Toc, ...
+   layouts/                     BaseLayout (shell) and PostLayout (article page)
+   lib/                         post helpers (sorting, grouping, related posts), url helper
+   pages/                       routes: /, /articles, /posts/[slug], /categories, /tags, /archive, /about
+@@ -47,7 +47,7 @@ npm run preview    # serve dist/
+ ## Writing an article
+ 
+ ```bash
+-npm run new -- "Understanding std::optional" --category "Standard Library" --tags "optional,cpp17"
++npm run new -- "Understanding std::optional" --category "C++" --tags "optional,cpp17"
+ # or just: npm run new   (asks for title, category, tags)
+ ```
+ 
+@@ -69,14 +69,24 @@ title: "Understanding std::optional"        # required
+ description: "One or two sentences."        # required, used on cards, search and link previews
+ date: 2026-12-01                            # required, YYYY-MM-DD
+ updated: 2026-12-05                         # optional
+-category: "Standard Library"                # required, one per article
++category: "C++"                             # required, one subject per article
+ tags: ["optional", "cpp17"]                 # optional
+ draft: false                                # true = visible in `npm run dev` only
+ featured: false                             # true = pinned as the big card on the home page
+ ---
+ ```
+ 
+-The file name becomes the URL: `understanding-optional.md` → `/posts/understanding-optional/`. Files starting with `_` are ignored. New categories and tags are picked up automatically; add a blurb for a category in `CATEGORY_INFO` in `src/site.config.ts` if you want one on the topics page.
++The file name becomes the URL: `understanding-optional.md` → `/posts/understanding-optional/`. Files starting with `_` are ignored. Tags are free-form and picked up automatically.
++
++### Subjects (categories)
++
++`category` must match a `name` in `SUBJECTS` in `src/site.config.ts`. Each subject has a URL slug, a short code shown as a badge, and a one-line description. To add a new subject, add one line:
++
++```ts
++{ name: 'Compilers', slug: 'compilers', code: 'COMP', description: 'Parsing, IRs, optimisation passes and code generation.' },
++```
++
++The order of `SUBJECTS` is the order on the home and subjects pages. Subjects with no articles yet are shown greyed out as "soon". A category used in an article but missing from `SUBJECTS` still works; it gets an automatic slug and is listed after the configured ones.
+ 
+ ### Markdown features
+ 
+diff --git a/ec.config.mjs b/ec.config.mjs
+index 5ba769f..b9ffe79 100644
+--- a/ec.config.mjs
++++ b/ec.config.mjs
+@@ -4,7 +4,7 @@ import { defineEcConfig } from 'astro-expressive-code';
+ import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
+ 
+ export default defineEcConfig({
+-      themes: ['vitesse-dark', 'vitesse-light'],
++      themes: ['github-dark-dimmed', 'github-light'],
+       themeCssSelector: (theme) => `[data-theme='${theme.type}']`,
+       useDarkModeMediaQuery: false,
+       plugins: [pluginLineNumbers()],
+@@ -16,15 +16,15 @@ export default defineEcConfig({
+         },
+       },
+       styleOverrides: {
+-        borderRadius: '14px',
++        borderRadius: '6px',
+         borderColor: 'var(--border)',
+         codeBackground: 'var(--code-bg)',
+-        codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+-        codeFontSize: '0.86rem',
+-        codeLineHeight: '1.7',
++        codeFontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
++        codeFontSize: '0.85rem',
++        codeLineHeight: '1.65',
+         codePaddingBlock: '1.1rem',
+         codePaddingInline: '1.25rem',
+-        uiFontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
++        uiFontFamily: "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif",
+         uiFontSize: '0.78rem',
+         frames: {
+           editorTabBarBackground: 'var(--code-chrome)',
+diff --git a/package-lock.json b/package-lock.json
+index 236d61c..3270633 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -12,9 +12,9 @@
+         "@astrojs/rss": "^4.0.19",
+         "@astrojs/sitemap": "^3.7.6",
+         "@expressive-code/plugin-line-numbers": "^0.44.4",
+-        "@fontsource-variable/inter": "^5.3.0",
+-        "@fontsource-variable/jetbrains-mono": "^5.3.0",
+-        "@fontsource-variable/newsreader": "^5.3.0",
++        "@fontsource-variable/source-serif-4": "^5.3.1",
++        "@fontsource/ibm-plex-mono": "^5.3.0",
++        "@fontsource/ibm-plex-sans": "^5.3.0",
+         "astro": "^7.4.13",
+         "astro-expressive-code": "^0.44.4",
+         "fuse.js": "^7.5.0",
+@@ -1241,28 +1241,28 @@
+         "@expressive-code/core": "^0.44.4"
+       }
+     },
+-    "node_modules/@fontsource-variable/inter": {
+-      "version": "5.3.0",
+-      "resolved": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.0.tgz",
+-      "integrity": "sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==",
++    "node_modules/@fontsource-variable/source-serif-4": {
++      "version": "5.3.1",
++      "resolved": "https://registry.npmjs.org/@fontsource-variable/source-serif-4/-/source-serif-4-5.3.1.tgz",
++      "integrity": "sha512-4Rtay22SC4lMvw11r/+9kxANB6P3M0X8s1NudBC2v0J1KU2y3DcMoNcT3lBoZ/CqLirzf+StlO6UlJilyrvaUg==",
+       "license": "OFL-1.1",
+       "funding": {
+         "url": "https://github.com/sponsors/ayuhito"
+       }
+     },
+-    "node_modules/@fontsource-variable/jetbrains-mono": {
++    "node_modules/@fontsource/ibm-plex-mono": {
+       "version": "5.3.0",
+-      "resolved": "https://registry.npmjs.org/@fontsource-variable/jetbrains-mono/-/jetbrains-mono-5.3.0.tgz",
+-      "integrity": "sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==",
++      "resolved": "https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.0.tgz",
++      "integrity": "sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q==",
+       "license": "OFL-1.1",
+       "funding": {
+         "url": "https://github.com/sponsors/ayuhito"
+       }
+     },
+-    "node_modules/@fontsource-variable/newsreader": {
++    "node_modules/@fontsource/ibm-plex-sans": {
+       "version": "5.3.0",
+-      "resolved": "https://registry.npmjs.org/@fontsource-variable/newsreader/-/newsreader-5.3.0.tgz",
+-      "integrity": "sha512-rrzYi43qMpbzwuFtf9OkWH8sxAPVPcQQQEwXpPtwaKYeJ8yVg5aLs5kawmo1f2Q1t1M38TLmEKCkGVDsYwgdFw==",
++      "resolved": "https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.3.0.tgz",
++      "integrity": "sha512-CbE4CbbEEZJX860XyUiRpsksXIQR8Rp2XDva2VO53NJox9tVNtusrysd2x5YkUEY3ErQ66W1IiiQL8/wihhw5w==",
+       "license": "OFL-1.1",
+       "funding": {
+         "url": "https://github.com/sponsors/ayuhito"
+diff --git a/package.json b/package.json
+index cc7f279..0088164 100644
+--- a/package.json
++++ b/package.json
+@@ -15,9 +15,9 @@
+     "@astrojs/rss": "^4.0.19",
+     "@astrojs/sitemap": "^3.7.6",
+     "@expressive-code/plugin-line-numbers": "^0.44.4",
+-    "@fontsource-variable/inter": "^5.3.0",
+-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+-    "@fontsource-variable/newsreader": "^5.3.0",
++    "@fontsource-variable/source-serif-4": "^5.3.1",
++    "@fontsource/ibm-plex-mono": "^5.3.0",
++    "@fontsource/ibm-plex-sans": "^5.3.0",
+     "astro": "^7.4.13",
+     "astro-expressive-code": "^0.44.4",
+     "fuse.js": "^7.5.0",
+diff --git a/public/favicon.svg b/public/favicon.svg
+index 482f68c..da305c5 100644
+--- a/public/favicon.svg
++++ b/public/favicon.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#111114"/><path d="M11 10 6.5 16 11 22M21 10l4.5 6-4.5 6" fill="none" stroke="#f4f4f5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="2.2" fill="#ff8a57"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#111114"/><path d="M11 10 6.5 16 11 22M21 10l4.5 6-4.5 6" fill="none" stroke="#f4f4f5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="2.2" fill="#82a8f4"/></svg>
+diff --git a/scripts/new-post.mjs b/scripts/new-post.mjs
+index a0eb12a..0b456c7 100644
+--- a/scripts/new-post.mjs
++++ b/scripts/new-post.mjs
+@@ -33,7 +33,7 @@ if (!title || !category) {
+   if (!title) title = (await rl.question('Title: ')).trim();
+   if (!category) {
+     if (existingCategories.length) console.log(`Existing categories: ${existingCategories.join(', ')}`);
+-    category = (await rl.question('Category: ')).trim() || 'Language';
++    category = (await rl.question('Category: ')).trim() || 'C++';
+   }
+   if (tags === undefined) tags = (await rl.question('Tags (comma separated): ')).trim();
+   rl.close();
+diff --git a/src/components/ActivityGraph.astro b/src/components/ActivityGraph.astro
+deleted file mode 100644
+index 42f7e0d..0000000
+--- a/src/components/ActivityGraph.astro
++++ /dev/null
+@@ -1,206 +0,0 @@
+----
+-import { type Post, isoDay, currentStreak, groupByCategory } from '@/lib/posts';
+-
+-interface Props {
+-  posts: Post[];
+-  weeks?: number;
+-}
+-const { posts, weeks = 26 } = Astro.props;
+-
+-const counts = new Map<string, number>();
+-for (const p of posts) counts.set(isoDay(p.data.date), (counts.get(isoDay(p.data.date)) ?? 0) + 1);
+-
+-const now = new Date();
+-const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+-const start = new Date(today);
+-start.setUTCDate(start.getUTCDate() - (weeks - 1) * 7 - today.getUTCDay());
+-
+-const days: { iso: string; count: number; future: boolean }[] = [];
+-for (let d = new Date(start); days.length < weeks * 7; d.setUTCDate(d.getUTCDate() + 1)) {
+-  const iso = isoDay(d);
+-  days.push({ iso, count: counts.get(iso) ?? 0, future: d > today });
+-}
+-
+-const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+-const months: { label: string; col: number }[] = [];
+-for (let w = 0; w < weeks; w++) {
+-  const d = new Date(days[w * 7].iso);
+-  const label = monthFmt.format(d);
+-  if (!months.length || months[months.length - 1].label !== label) months.push({ label, col: w + 1 });
+-}
+-if (months.length > 1 && months[1].col - months[0].col < 3) months.shift();
+-
+-const inRange = days.filter((d) => d.count > 0).length;
+-const streak = currentStreak(posts, now);
+-const words = posts.reduce((n, p) => n + (p.body ?? '').split(/\s+/).length, 0);
+-const topics = groupByCategory(posts).length;
+-const level = (n: number) => Math.min(n, 4);
+-const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+----
+-<section class="activity" data-spotlight aria-label="Writing activity">
+-  <header>
+-    <span class="eyebrow"><span class="dot"></span>Learning log</span>
+-    <span class="range">last {weeks} weeks</span>
+-  </header>
+-
+-  <div class="graph-wrap" data-graph-scroll>
+-    <div class="months" style={`grid-template-columns: repeat(${weeks}, var(--cell))`}>
+-      {months.map((m) => <span style={`grid-column:${m.col}`}>{m.label}</span>)}
+-    </div>
+-    <div class="graph" style={`grid-template-columns: repeat(${weeks}, var(--cell))`}>
+-      {
+-        days.map((d) => (
+-          <span
+-            class:list={['cell', `l${level(d.count)}`, { future: d.future, today: d.iso === isoDay(today) }]}
+-            title={d.future ? undefined : `${d.count} article${d.count === 1 ? '' : 's'} on ${dayFmt.format(new Date(d.iso))}`}
+-          />
+-        ))
+-      }
+-    </div>
+-  </div>
+-
+-  <dl class="stats">
+-    <div><dt>Articles</dt><dd>{posts.length}</dd></div>
+-    <div><dt>Streak</dt><dd>{streak}<small>d</small></dd></div>
+-    <div><dt>Topics</dt><dd>{topics}</dd></div>
+-    <div><dt>Words</dt><dd>{words >= 1000 ? `${(words / 1000).toFixed(1)}k` : words}</dd></div>
+-  </dl>
+-  <p class="foot">
+-    <span>{inRange} active day{inRange === 1 ? '' : 's'}</span>
+-    <span class="legend">less <i class="cell l0"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> more</span>
+-  </p>
+-</section>
+-
+-<script>
+-  document.querySelectorAll<HTMLElement>('[data-graph-scroll]').forEach((el) => (el.scrollLeft = el.scrollWidth));
+-</script>
+-
+-<style>
+-  .activity {
+-    --cell: 11px;
+-    --gap: 3px;
+-    padding: 1.4rem 1.5rem 1.15rem;
+-    border-radius: 22px;
+-    border: 1px solid var(--border);
+-    background: var(--surface);
+-    box-shadow: var(--shadow);
+-  }
+-  header {
+-    display: flex;
+-    justify-content: space-between;
+-    align-items: center;
+-    margin-bottom: 1.1rem;
+-  }
+-  .range {
+-    font-family: var(--font-mono);
+-    font-size: 0.7rem;
+-    color: var(--faint);
+-  }
+-  .graph-wrap {
+-    overflow-x: auto;
+-    padding-bottom: 0.25rem;
+-    scrollbar-width: none;
+-  }
+-  .months,
+-  .graph {
+-    display: grid;
+-    gap: var(--gap);
+-    width: max-content;
+-  }
+-  .months {
+-    margin-bottom: 0.4rem;
+-    font-family: var(--font-mono);
+-    font-size: 0.62rem;
+-    color: var(--faint);
+-  }
+-  .months span {
+-    white-space: nowrap;
+-  }
+-  .graph {
+-    grid-template-rows: repeat(7, var(--cell));
+-    grid-auto-flow: column;
+-  }
+-  .cell {
+-    display: inline-block;
+-    width: var(--cell);
+-    height: var(--cell);
+-    border-radius: 3px;
+-    background: var(--heat-0);
+-    transition: transform 0.2s var(--ease);
+-  }
+-  .graph .cell:not(.future):hover {
+-    transform: scale(1.35);
+-  }
+-  .cell.l1 { background: var(--heat-1); }
+-  .cell.l2 { background: var(--heat-2); }
+-  .cell.l3 { background: var(--heat-3); }
+-  .cell.l4 { background: var(--heat-4); }
+-  .cell.future {
+-    background: transparent;
+-    outline: 1px dashed var(--border);
+-    outline-offset: -1px;
+-  }
+-  .cell.today {
+-    box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--accent-line);
+-  }
+-  .stats {
+-    display: grid;
+-    grid-template-columns: repeat(4, 1fr);
+-    margin: 1.25rem 0 0;
+-    padding-top: 1.1rem;
+-    border-top: 1px solid var(--border);
+-  }
+-  .stats div + div {
+-    padding-left: 1rem;
+-    border-left: 1px solid var(--border);
+-  }
+-  dt {
+-    font-family: var(--font-mono);
+-    font-size: 0.66rem;
+-    letter-spacing: 0.06em;
+-    text-transform: uppercase;
+-    color: var(--faint);
+-  }
+-  dd {
+-    margin: 0.15rem 0 0;
+-    font-family: var(--font-serif);
+-    font-size: 1.85rem;
+-    line-height: 1.1;
+-    letter-spacing: -0.02em;
+-  }
+-  dd small {
+-    font-size: 0.55em;
+-    color: var(--muted);
+-    margin-left: 0.1rem;
+-  }
+-  .foot {
+-    display: flex;
+-    justify-content: space-between;
+-    align-items: center;
+-    margin: 1rem 0 0;
+-    font-family: var(--font-mono);
+-    font-size: 0.66rem;
+-    color: var(--faint);
+-  }
+-  .legend {
+-    display: inline-flex;
+-    align-items: center;
+-    gap: 3px;
+-  }
+-  .legend .cell {
+-    --cell: 9px;
+-  }
+-  @media (max-width: 480px) {
+-    .activity {
+-      --cell: 8px;
+-      --gap: 2.5px;
+-      padding: 1.15rem;
+-    }
+-    dd {
+-      font-size: 1.5rem;
+-    }
+-    .stats div + div {
+-      padding-left: 0.65rem;
+-    }
+-  }
+-</style>
+diff --git a/src/components/CategoryTiles.astro b/src/components/CategoryTiles.astro
+deleted file mode 100644
+index 91e76c7..0000000
+--- a/src/components/CategoryTiles.astro
++++ /dev/null
+@@ -1,123 +0,0 @@
+----
+-import { type Group, categoryHref, postHref } from '@/lib/posts';
+-import { CATEGORY_INFO } from '@/site.config';
+-import { url } from '@/lib/url';
+-import Icon from './Icon.astro';
+-
+-interface Props {
+-  groups: Group[];
+-  showPosts?: boolean;
+-}
+-const { groups, showPosts = false } = Astro.props;
+----
+-<div class="tiles">
+-  {
+-    groups.map((g, i) => (
+-      <article class="tile reveal" data-spotlight style={`--i:${i}`}>
+-        <div class="head">
+-          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+-          <span class="count">
+-            {g.posts.length} article{g.posts.length === 1 ? '' : 's'}
+-          </span>
+-        </div>
+-        <h3>
+-          <a href={url(categoryHref(g.name))} class="stretched">
+-            {g.name}
+-          </a>
+-        </h3>
+-        {CATEGORY_INFO[g.name] && <p>{CATEGORY_INFO[g.name]}</p>}
+-        {showPosts && (
+-          <ul>
+-            {g.posts.slice(0, 3).map((p) => (
+-              <li>
+-                <a href={url(postHref(p))}>{p.data.title}</a>
+-              </li>
+-            ))}
+-          </ul>
+-        )}
+-        <span class="go">
+-          <Icon name="arrow-right" size={15} />
+-        </span>
+-      </article>
+-    ))
+-  }
+-</div>
+-
+-<style>
+-  .tiles {
+-    display: grid;
+-    gap: 1rem;
+-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+-  }
+-  .tile {
+-    display: flex;
+-    flex-direction: column;
+-    gap: 0.6rem;
+-    padding: 1.3rem 1.3rem 1.1rem;
+-    border-radius: var(--radius-lg);
+-    border: 1px solid var(--border);
+-    background: var(--surface);
+-    transition: transform 0.35s var(--ease), border-color 0.3s;
+-  }
+-  .tile:hover {
+-    transform: translateY(-3px);
+-    border-color: var(--border-strong);
+-  }
+-  .head {
+-    display: flex;
+-    justify-content: space-between;
+-    font-family: var(--font-mono);
+-    font-size: 0.72rem;
+-    color: var(--faint);
+-  }
+-  .num {
+-    color: var(--accent-text);
+-  }
+-  h3 {
+-    margin: 0.4rem 0 0;
+-    font-family: var(--font-serif);
+-    font-weight: 400;
+-    font-size: 1.55rem;
+-    line-height: 1.15;
+-    letter-spacing: -0.015em;
+-  }
+-  .stretched::after {
+-    content: '';
+-    position: absolute;
+-    inset: 0;
+-    z-index: 1;
+-  }
+-  p {
+-    margin: 0;
+-    color: var(--muted);
+-    font-size: 0.9rem;
+-  }
+-  ul {
+-    margin: 0.4rem 0 0;
+-    padding: 0.75rem 0 0;
+-    list-style: none;
+-    border-top: 1px solid var(--border);
+-    display: grid;
+-    gap: 0.4rem;
+-  }
+-  li a {
+-    position: relative;
+-    z-index: 2;
+-    font-size: 0.86rem;
+-    color: var(--text-2);
+-    transition: color 0.2s;
+-  }
+-  li a:hover {
+-    color: var(--accent-text);
+-  }
+-  .go {
+-    margin-top: auto;
+-    align-self: flex-end;
+-    color: var(--faint);
+-    transition: transform 0.3s var(--ease), color 0.2s;
+-  }
+-  .tile:hover .go {
+-    color: var(--accent);
+-    transform: translateX(3px);
+-  }
+-</style>
+diff --git a/src/components/FeaturedPost.astro b/src/components/FeaturedPost.astro
+index 075cc1c..e0e60cb 100644
+--- a/src/components/FeaturedPost.astro
++++ b/src/components/FeaturedPost.astro
+@@ -1,6 +1,5 @@
+ ---
+-import { Code } from 'astro-expressive-code/components';
+-import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
++import { type Post, postHref, categoryHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+ import { url } from '@/lib/url';
+ import Icon from './Icon.astro';
+ 
+@@ -8,100 +7,58 @@ interface Props {
+   post: Post;
+ }
+ const { post } = Astro.props;
+-const { title, description, date, category, tags } = post.data;
+-
+-// Preview the first C++ snippet of the article.
+-const match = (post.body ?? '').match(/```(cpp|c\+\+|cc|hpp)[^\n]*\n([\s\S]*?)```/);
+-const snippet = match ? match[2].split('\n').slice(0, 11).join('\n').trimEnd() : '';
++const { title, description, date, category } = post.data;
++const subject = subjectFor(category);
+ ---
+-<article class="featured reveal" data-spotlight>
+-  <div class="content">
+-    <div class="meta">
+-      <span class="badge"><span class="dot"></span>Latest</span>
+-      <a class="cat" href={url(categoryHref(category))}>{category}</a>
+-      <span class="sep">/</span>
+-      <time datetime={date.toISOString()}>{formatDate(date)}</time>
+-      <span class="sep">/</span>
+-      <span>{readingMinutes(post)} min read</span>
+-    </div>
+-    <h2 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h2>
+-    <p class="desc">{description}</p>
+-    <div class="row">
+-      <ul class="tag-list">{tags.map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
+-      <span class="go">Read article <Icon name="arrow-right" size={15} /></span>
+-    </div>
++<article class="featured">
++  <div class="meta">
++    <a class="subject-code" href={url(categoryHref(category))}>{subject.code}</a>
++    <a class="cat" href={url(categoryHref(category))}>{subject.name}</a>
++    <span class="sep">·</span>
++    <time datetime={date.toISOString()}>{formatDate(date)}</time>
++    <span class="sep">·</span>
++    <span>{readingMinutes(post)} min read</span>
+   </div>
+-  {
+-    snippet && (
+-      <div class="preview" aria-hidden="true">
+-        <Code code={snippet} lang="cpp" frame="none" showLineNumbers={false} />
+-      </div>
+-    )
+-  }
++  <h2 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h2>
++  <p class="desc">{description}</p>
++  <span class="go">Read the article <Icon name="arrow-right" size={14} /></span>
+ </article>
+ 
+ <style>
+   .featured {
+-    display: grid;
+-    grid-template-columns: 1.05fr 1fr;
+-    gap: 2rem;
+-    padding: clamp(1.5rem, 3vw, 2.25rem);
+-    border-radius: 24px;
+-    border: 1px solid var(--border);
+-    background: var(--surface);
+-    overflow: hidden;
+-    transition: border-color 0.3s, box-shadow 0.4s var(--ease);
+-  }
+-  .featured:hover {
+-    border-color: var(--border-strong);
+-    box-shadow: var(--shadow);
+-  }
+-  .content {
++    position: relative;
+     display: flex;
+     flex-direction: column;
+-    gap: 1rem;
+-    min-width: 0;
+-  }
+-  .badge {
+-    display: inline-flex;
+-    align-items: center;
+-    gap: 0.45rem;
+-    padding: 0.15rem 0.6rem 0.15rem 0.5rem;
+-    border-radius: 999px;
+-    background: var(--accent-soft);
+-    color: var(--accent-text);
+-    text-transform: uppercase;
+-    letter-spacing: 0.06em;
+-    font-size: 0.68rem;
+-  }
+-  .badge .dot {
+-    width: 6px;
+-    height: 6px;
+-    box-shadow: none;
+-    animation: pulse 2.4s ease-in-out infinite;
+-  }
+-  @keyframes pulse {
+-    50% {
+-      opacity: 0.35;
+-    }
++    gap: 0.85rem;
+   }
+   .cat {
+     position: relative;
+     z-index: 2;
+     color: var(--text-2);
++    font-weight: 500;
++  }
++  .subject-code {
++    position: relative;
++    z-index: 2;
+   }
+-  .cat:hover {
++  .cat:hover,
++  .subject-code:hover {
+     color: var(--accent-text);
+   }
+   .title {
+-    margin: 0.25rem 0 0;
+-    font-family: var(--font-serif);
+-    font-weight: 400;
+-    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+-    line-height: 1.08;
++    margin: 0.2rem 0 0;
++    font-size: clamp(1.6rem, 3.2vw, 2.15rem);
++    font-weight: 600;
++    line-height: 1.2;
+     letter-spacing: -0.02em;
+     text-wrap: balance;
+   }
++  .title a {
++    transition: color 0.15s;
++  }
++  .featured:hover .title a {
++    color: var(--accent-text);
++  }
+   .stretched::after {
+     content: '';
+     position: absolute;
+@@ -110,80 +67,19 @@ const snippet = match ? match[2].split('\n').slice(0, 11).join('\n').trimEnd() :
+   }
+   .desc {
+     margin: 0;
+-    color: var(--muted);
+-    font-size: 1.02rem;
+-    max-width: 52ch;
+-  }
+-  .row {
+-    margin-top: auto;
+-    padding-top: 0.75rem;
+-    display: flex;
+-    flex-wrap: wrap;
+-    align-items: center;
+-    justify-content: space-between;
+-    gap: 1rem;
++    max-width: 60ch;
++    color: var(--text-2);
++    font-family: var(--font-serif);
++    font-size: 1.12rem;
++    line-height: 1.6;
+   }
+   .go {
+     display: inline-flex;
+     align-items: center;
+-    gap: 0.4rem;
+-    font-size: 0.88rem;
++    gap: 0.35rem;
++    margin-top: 0.25rem;
++    color: var(--accent-text);
++    font-size: 0.9rem;
+     font-weight: 500;
+   }
+-  .go :global(svg) {
+-    transition: transform 0.3s var(--ease);
+-  }
+-  .featured:hover .go :global(svg) {
+-    transform: translateX(4px);
+-  }
+-  .preview {
+-    position: relative;
+-    min-width: 0;
+-    align-self: stretch;
+-    border-radius: 16px;
+-    border: 1px solid var(--border);
+-    background: var(--code-bg);
+-    overflow: hidden;
+-    pointer-events: none;
+-    transform: rotate(0.6deg) translateY(4px);
+-    transition: transform 0.6s var(--ease);
+-    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+-    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+-  }
+-  .preview::before {
+-    content: '';
+-    display: block;
+-    height: 2.1rem;
+-    border-bottom: 1px solid var(--border);
+-    background:
+-      radial-gradient(circle at 1rem 50%, var(--border-strong) 4px, transparent 5px),
+-      radial-gradient(circle at 1.75rem 50%, var(--border-strong) 4px, transparent 5px),
+-      radial-gradient(circle at 2.5rem 50%, var(--border-strong) 4px, transparent 5px),
+-      var(--code-chrome);
+-  }
+-  .featured:hover .preview {
+-    transform: rotate(0deg) translateY(0);
+-  }
+-  .preview :global(.expressive-code) {
+-    margin: 0;
+-  }
+-  .preview :global(.expressive-code .frame) {
+-    border: 0;
+-    box-shadow: none;
+-  }
+-  .preview :global(pre) {
+-    border: 0 !important;
+-    font-size: 0.8rem !important;
+-  }
+-  .preview :global(.copy) {
+-    display: none !important;
+-  }
+-  @media (max-width: 900px) {
+-    .featured {
+-      grid-template-columns: 1fr;
+-    }
+-    .preview {
+-      max-height: 220px;
+-    }
+-  }
+ </style>
+diff --git a/src/components/Footer.astro b/src/components/Footer.astro
+index e83c98e..6906be3 100644
+--- a/src/components/Footer.astro
++++ b/src/components/Footer.astro
+@@ -34,7 +34,7 @@ const year = new Date().getFullYear();
+   </div>
+   <div class="container legal">
+     <span>&copy; {year} {SITE.author}</span>
+-    <span class="mono">return 0;</span>
++    <span>Built with Astro</span>
+   </div>
+ </footer>
+ 
+@@ -42,10 +42,6 @@ const year = new Date().getFullYear();
+   .site-footer {
+     margin-top: clamp(4rem, 10vw, 7rem);
+     border-top: 1px solid var(--border);
+-    background: linear-gradient(to bottom, var(--surface-2), transparent 70%);
+-  }
+-  [data-theme='dark'] .site-footer {
+-    background: linear-gradient(to bottom, var(--surface), transparent 70%);
+   }
+   .inner {
+     display: grid;
+@@ -68,15 +64,14 @@ const year = new Date().getFullYear();
+     place-items: center;
+     width: 2.2rem;
+     height: 2.2rem;
+-    border-radius: 999px;
++    border-radius: var(--radius);
+     border: 1px solid var(--border);
+     color: var(--muted);
+-    transition: all 0.2s var(--ease);
++    transition: color 0.15s, border-color 0.15s;
+   }
+   .s-link:hover {
+     color: var(--text);
+     border-color: var(--border-strong);
+-    transform: translateY(-2px);
+   }
+   .cols {
+     display: grid;
+@@ -85,9 +80,8 @@ const year = new Date().getFullYear();
+   }
+   h2 {
+     margin: 0 0 0.9rem;
+-    font-family: var(--font-mono);
+-    font-size: 0.72rem;
+-    font-weight: 500;
++    font-size: 0.74rem;
++    font-weight: 600;
+     letter-spacing: 0.08em;
+     text-transform: uppercase;
+     color: var(--faint);
+diff --git a/src/components/Header.astro b/src/components/Header.astro
+index 5dbae28..3068b23 100644
+--- a/src/components/Header.astro
++++ b/src/components/Header.astro
+@@ -42,7 +42,7 @@ const isActive = (href: string) => current === href || current.startsWith(href);
+     <div class="container">
+       {
+         NAV.map((item, i) => (
+-          <a href={url(item.href)} class:list={['m-link', { active: isActive(item.href) }]} style={`--i:${i}`}>
++          <a href={url(item.href)} class:list={['m-link', { active: isActive(item.href) }]}>
+             <span>{item.label}</span>
+             <Icon name="arrow-right" size={15} />
+           </a>
+@@ -112,8 +112,8 @@ const isActive = (href: string) => current === href || current.startsWith(href);
+   .nav-link {
+     position: relative;
+     padding: 0.4rem 0.8rem;
+-    border-radius: 999px;
+-    font-size: 0.875rem;
++    border-radius: var(--radius);
++    font-size: 0.9rem;
+     color: var(--muted);
+     transition: color 0.2s, background 0.2s;
+   }
+@@ -147,7 +147,7 @@ const isActive = (href: string) => current === href || current.startsWith(href);
+     height: 2.3rem;
+     padding: 0 0.45rem 0 0.8rem;
+     min-width: 12.5rem;
+-    border-radius: 999px;
++    border-radius: var(--radius);
+     border: 1px solid var(--border);
+     background: var(--surface);
+     color: var(--muted);
+@@ -158,15 +158,14 @@ const isActive = (href: string) => current === href || current.startsWith(href);
+   .search-trigger:hover {
+     border-color: var(--border-strong);
+     color: var(--text);
+-    box-shadow: var(--shadow);
+   }
+   .search-trigger .label {
+     flex: 1;
+     text-align: left;
+   }
+   .kbd {
+-    padding: 0.1rem 0.45rem;
+-    border-radius: 999px;
++    padding: 0.1rem 0.4rem;
++    border-radius: var(--radius-sm);
+     border: 1px solid var(--border);
+     background: var(--surface-2);
+     font-family: var(--font-mono);
+@@ -178,7 +177,7 @@ const isActive = (href: string) => current === href || current.startsWith(href);
+     place-items: center;
+     width: 2.3rem;
+     height: 2.3rem;
+-    border-radius: 999px;
++    border-radius: var(--radius);
+     border: 1px solid var(--border);
+     background: var(--surface);
+     color: var(--muted);
+@@ -253,8 +252,8 @@ const isActive = (href: string) => current === href || current.startsWith(href);
+       justify-content: space-between;
+       padding: 1.05rem 0.25rem;
+       border-bottom: 1px solid var(--border);
+-      font-family: var(--font-serif);
+-      font-size: 1.6rem;
++      font-size: 1.25rem;
++      font-weight: 500;
+       color: var(--text-2);
+     }
+     .m-link.active {
+diff --git a/src/components/Logo.astro b/src/components/Logo.astro
+index 29493ec..b176b62 100644
+--- a/src/components/Logo.astro
++++ b/src/components/Logo.astro
+@@ -4,8 +4,8 @@ import { url } from '@/lib/url';
+ ---
+ <a href={url('/')} class="logo" aria-label={`${SITE.title} home`}>
+   <span class="mark" aria-hidden="true">
+-    <svg viewBox="0 0 32 32" width="30" height="30">
+-      <rect x="0.5" y="0.5" width="31" height="31" rx="9" class="mark-bg" />
++    <svg viewBox="0 0 32 32" width="26" height="26">
++      <rect x="0.5" y="0.5" width="31" height="31" rx="6" class="mark-bg" />
+       <path d="M11 10 6.5 16 11 22" class="mark-stroke" />
+       <path d="M21 10l4.5 6-4.5 6" class="mark-stroke" />
+       <circle cx="16" cy="16" r="2.2" class="mark-dot" />
+@@ -24,10 +24,6 @@ import { url } from '@/lib/url';
+   }
+   .mark svg {
+     display: block;
+-    transition: transform 0.5s var(--ease);
+-  }
+-  .logo:hover .mark svg {
+-    transform: rotate(-8deg) scale(1.04);
+   }
+   .mark-bg {
+     fill: var(--text);
+@@ -43,9 +39,8 @@ import { url } from '@/lib/url';
+     fill: var(--accent);
+   }
+   .word {
+-    font-family: var(--font-serif);
+-    font-size: 1.2rem;
+-    font-weight: 500;
++    font-size: 1.02rem;
++    font-weight: 600;
+     letter-spacing: -0.01em;
+   }
+ </style>
+diff --git a/src/components/PostCard.astro b/src/components/PostCard.astro
+index eeefea1..2268f62 100644
+--- a/src/components/PostCard.astro
++++ b/src/components/PostCard.astro
+@@ -1,102 +1,83 @@
+ ---
+-import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
++import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+ import { url } from '@/lib/url';
+ 
+ interface Props {
+   post: Post;
+-  index?: number;
+   showCategory?: boolean;
+ }
+-const { post, index = 0, showCategory = true } = Astro.props;
++const { post, showCategory = true } = Astro.props;
+ const { title, description, date, category, tags } = post.data;
+ ---
+-<article class="card reveal" data-spotlight style={`--i:${index}`} data-filter-item data-category={category} data-text={`${title} ${description} ${tags.join(' ')} ${category}`.toLowerCase()}>
+-  <div class="top meta">
+-    {showCategory && <a class="cat" href={url(categoryHref(category))}>{category}</a>}
+-    {showCategory && <span class="sep">/</span>}
+-    <time datetime={date.toISOString()}>{formatDate(date)}</time>
+-  </div>
+-  <h3 class="title">
+-    <a href={url(postHref(post))} class="stretched">{title}</a>
+-  </h3>
+-  <p class="desc">{description}</p>
+-  <div class="bottom">
+-    <ul class="tag-list">
+-      {tags.slice(0, 3).map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}
+-    </ul>
+-    <span class="read meta">{readingMinutes(post)} min</span>
++<article class="row" data-filter-item data-category={category} data-text={`${title} ${description} ${tags.join(' ')} ${category}`.toLowerCase()}>
++  <time class="date" datetime={date.toISOString()}>{formatDate(date)}</time>
++  <div class="body">
++    <h3 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h3>
++    <p class="desc">{description}</p>
++    <div class="meta">
++      {showCategory && <a class="cat" href={url(categoryHref(category))}>{subjectFor(category).name}</a>}
++      {showCategory && <span class="sep">·</span>}
++      <span>{readingMinutes(post)} min read</span>
++      {tags.length > 0 && <span class="sep">·</span>}
++      <ul class="tag-list">{tags.slice(0, 4).map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
++    </div>
+   </div>
+ </article>
+ 
+ <style>
+-  .card {
+-    display: flex;
+-    flex-direction: column;
+-    gap: 0.75rem;
+-    padding: 1.4rem 1.4rem 1.25rem;
+-    border-radius: var(--radius-lg);
+-    border: 1px solid var(--border);
+-    background: var(--surface);
+-    transition: transform 0.35s var(--ease), border-color 0.3s, box-shadow 0.35s var(--ease);
+-  }
+-  .card:hover {
+-    transform: translateY(-3px);
+-    border-color: var(--border-strong);
+-    box-shadow: var(--shadow);
+-  }
+-  .cat {
++  .row {
+     position: relative;
+-    z-index: 2;
+-    color: var(--accent-text);
+-    transition: opacity 0.2s;
++    display: grid;
++    grid-template-columns: 7.5rem minmax(0, 1fr);
++    gap: 1.5rem;
++    padding: 1.35rem 0;
++    border-bottom: 1px solid var(--border);
+   }
+-  .cat:hover {
+-    opacity: 0.75;
++  .date {
++    padding-top: 0.2rem;
++    color: var(--faint);
++    font-size: 0.82rem;
++    font-variant-numeric: tabular-nums;
+   }
+   .title {
+     margin: 0;
+-    font-size: 1.14rem;
+-    font-weight: 620;
++    font-size: 1.15rem;
++    font-weight: 600;
+     line-height: 1.35;
+-    letter-spacing: -0.015em;
+-    text-wrap: balance;
++    letter-spacing: -0.01em;
+   }
+   .title a {
+-    background-image: linear-gradient(var(--accent-line), var(--accent-line));
+-    background-size: 0 1px;
+-    background-repeat: no-repeat;
+-    background-position: 0 100%;
+-    transition: background-size 0.4s var(--ease);
++    transition: color 0.15s;
+   }
+-  .card:hover .title a {
+-    background-size: 100% 1px;
++  .row:hover .title a {
++    color: var(--accent-text);
+   }
+   .stretched::after {
+     content: '';
+     position: absolute;
+     inset: 0;
+     z-index: 1;
+-    border-radius: inherit;
+   }
+   .desc {
+-    margin: 0;
++    margin: 0.35rem 0 0.6rem;
++    max-width: 68ch;
+     color: var(--muted);
+-    font-size: 0.93rem;
++    font-size: 0.95rem;
+     line-height: 1.6;
+-    display: -webkit-box;
+-    -webkit-line-clamp: 3;
+-    -webkit-box-orient: vertical;
+-    overflow: hidden;
+   }
+-  .bottom {
+-    margin-top: auto;
+-    padding-top: 0.5rem;
+-    display: flex;
+-    align-items: center;
+-    justify-content: space-between;
+-    gap: 1rem;
++  .cat {
++    position: relative;
++    z-index: 2;
++    color: var(--text-2);
++    font-weight: 500;
++  }
++  .cat:hover {
++    color: var(--accent-text);
+   }
+-  .read {
+-    flex: none;
++  @media (max-width: 640px) {
++    .row {
++      grid-template-columns: 1fr;
++      gap: 0.25rem;
++    }
+   }
+ </style>
+diff --git a/src/components/SearchModal.astro b/src/components/SearchModal.astro
+index ccc23c9..9d5329b 100644
+--- a/src/components/SearchModal.astro
++++ b/src/components/SearchModal.astro
+@@ -6,7 +6,7 @@ import Icon from './Icon.astro';
+   <div class="panel">
+     <div class="field">
+       <Icon name="search" size={18} />
+-      <input type="search" placeholder="Search articles, tags, topics…" autocomplete="off" spellcheck="false" data-search-input aria-controls="search-results" />
++      <input type="search" placeholder="Search articles, subjects, tags…" autocomplete="off" spellcheck="false" data-search-input aria-controls="search-results" />
+       <button type="button" class="esc" data-search-close aria-label="Close search">Esc</button>
+     </div>
+     <div class="body">
+diff --git a/src/components/SubjectIndex.astro b/src/components/SubjectIndex.astro
+new file mode 100644
+index 0000000..5449184
+--- /dev/null
++++ b/src/components/SubjectIndex.astro
+@@ -0,0 +1,138 @@
++---
++import { SUBJECTS } from '@/site.config';
++import { type Post, type Group, postHref, formatShort, subjectFor } from '@/lib/posts';
++import { url } from '@/lib/url';
++
++interface Props {
++  groups: Group[];
++  /** "compact": one line per subject. "full": blurb and latest articles. */
++  variant?: 'compact' | 'full';
++  /** Also list configured subjects that have no articles yet. */
++  showEmpty?: boolean;
++}
++const { groups, variant = 'compact', showEmpty = true } = Astro.props;
++
++const byName = new Map(groups.map((g) => [g.name, g]));
++const names = [...SUBJECTS.map((s) => s.name), ...groups.map((g) => g.name).filter((n) => !SUBJECTS.some((s) => s.name === n))];
++const items = names
++  .map((name) => ({ subject: subjectFor(name), posts: byName.get(name)?.posts ?? ([] as Post[]) }))
++  .filter((i) => showEmpty || i.posts.length > 0);
++---
++<ul class:list={['subjects', variant]}>
++  {
++    items.map(({ subject, posts }) => {
++      const empty = posts.length === 0;
++      return (
++        <li class:list={{ 'is-empty': empty }}>
++          {empty ? (
++            <span class="head">
++              <span class="subject-code">{subject.code}</span>
++              <span class="name">{subject.name}</span>
++              <span class="count">soon</span>
++            </span>
++          ) : (
++            <a class="head" href={url(`/categories/${subject.slug}/`)}>
++              <span class="subject-code">{subject.code}</span>
++              <span class="name">{subject.name}</span>
++              <span class="count">{posts.length}</span>
++            </a>
++          )}
++          {variant === 'full' && subject.description && <p class="blurb">{subject.description}</p>}
++          {variant === 'full' && !empty && (
++            <ol class="latest">
++              {posts.slice(0, 3).map((p) => (
++                <li>
++                  <a href={url(postHref(p))}>
++                    <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
++                    <span>{p.data.title}</span>
++                  </a>
++                </li>
++              ))}
++            </ol>
++          )}
++        </li>
++      );
++    })
++  }
++</ul>
++
++<style>
++  .subjects {
++    list-style: none;
++    margin: 0;
++    padding: 0;
++    display: grid;
++  }
++  .compact {
++    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
++    column-gap: 2rem;
++  }
++  .compact > li {
++    border-bottom: 1px solid var(--border);
++  }
++  .head {
++    display: flex;
++    align-items: center;
++    gap: 0.7rem;
++    padding: 0.8rem 0;
++  }
++  .name {
++    flex: 1;
++    font-weight: 500;
++    transition: color 0.15s;
++  }
++  a.head:hover .name {
++    color: var(--accent-text);
++  }
++  .count {
++    color: var(--faint);
++    font-family: var(--font-mono);
++    font-size: 0.78rem;
++    font-variant-numeric: tabular-nums;
++  }
++  .is-empty .name,
++  .is-empty .subject-code {
++    color: var(--faint);
++    border-color: var(--border);
++  }
++
++  .full {
++    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
++    gap: 0 2.5rem;
++  }
++  .full > li {
++    padding: 0.4rem 0 1.6rem;
++    border-top: 1px solid var(--border);
++  }
++  .full .name {
++    font-size: 1.15rem;
++    font-weight: 600;
++  }
++  .blurb {
++    margin: 0 0 0.8rem;
++    color: var(--muted);
++    font-size: 0.93rem;
++  }
++  .latest {
++    list-style: none;
++    margin: 0;
++    padding: 0;
++    display: grid;
++    gap: 0.45rem;
++  }
++  .latest a {
++    display: grid;
++    grid-template-columns: 4.2rem 1fr;
++    gap: 0.75rem;
++    font-size: 0.93rem;
++    color: var(--text-2);
++  }
++  .latest a:hover span {
++    color: var(--accent-text);
++  }
++  .latest time {
++    color: var(--faint);
++    font-size: 0.82rem;
++    font-variant-numeric: tabular-nums;
++  }
++</style>
+diff --git a/src/components/TagCloud.astro b/src/components/TagCloud.astro
+index ebfbddd..8d42ef1 100644
+--- a/src/components/TagCloud.astro
++++ b/src/components/TagCloud.astro
+@@ -35,39 +35,27 @@ const shown = limit ? groups.slice(0, limit) : groups;
+   .pill {
+     display: inline-flex;
+     align-items: center;
+-    gap: 0.3rem;
+-    height: 2.2rem;
+-    padding: 0 0.5rem 0 0.85rem;
+-    border-radius: 999px;
++    gap: 0.25rem;
++    height: 2rem;
++    padding: 0 0.6rem 0 0.7rem;
++    border-radius: var(--radius);
+     border: 1px solid var(--border);
+     background: var(--surface);
+     font-family: var(--font-mono);
+     font-size: 0.8rem;
+     color: var(--text-2);
+-    transition: all 0.25s var(--ease);
++    transition: border-color 0.15s, color 0.15s;
+   }
+   .hash {
+     color: var(--faint);
+   }
+   .n {
+-    margin-left: 0.25rem;
+-    min-width: 1.4rem;
+-    height: 1.4rem;
+-    display: grid;
+-    place-items: center;
+-    padding-inline: 0.3rem;
+-    border-radius: 999px;
+-    background: var(--surface-2);
+-    color: var(--muted);
+-    font-size: 0.68rem;
++    margin-left: 0.35rem;
++    color: var(--faint);
++    font-size: 0.72rem;
+   }
+   .pill:hover {
+     border-color: var(--accent-line);
+     color: var(--accent-text);
+-    transform: translateY(-2px);
+-  }
+-  .pill:hover .n {
+-    background: var(--accent-soft);
+-    color: var(--accent-text);
+   }
+ </style>
+diff --git a/src/content/posts/constexpr-consteval.md b/src/content/posts/constexpr-consteval.md
+index e9f1b68..8e3d96c 100644
+--- a/src/content/posts/constexpr-consteval.md
++++ b/src/content/posts/constexpr-consteval.md
+@@ -2,7 +2,7 @@
+ title: "constexpr, consteval and constinit: who runs when"
+ description: "Three keywords that all sound like 'compile time' but promise different things. A practical guide with examples that compile."
+ date: 2026-11-27
+-category: "Language"
++category: "C++"
+ tags: ["constexpr", "cpp20", "compile-time"]
+ ---
+ 
+diff --git a/src/content/posts/fork-copy-on-write.md b/src/content/posts/fork-copy-on-write.md
+new file mode 100644
+index 0000000..815a72a
+--- /dev/null
++++ b/src/content/posts/fork-copy-on-write.md
+@@ -0,0 +1,87 @@
++---
++title: "fork() and copy-on-write: why duplicating a process is cheap"
++description: "fork() appears to copy a whole address space, but the kernel copies almost nothing up front. How copy-on-write pages work, and when the copies actually happen."
++date: 2026-12-01
++category: "Operating Systems"
++tags: ["processes", "virtual-memory", "linux"]
++---
++
++`fork()` creates a new process that is a copy of the caller: same code, same heap, same stack, same open file descriptors. Read that literally and it sounds expensive. A process with a 2 GB heap would need 2 GB copied before the child could run.
++
++In practice `fork()` on Linux takes well under a millisecond for most processes. The kernel copies the *page tables*, not the pages, and only copies a page when one of the two processes writes to it.
++
++## What fork() returns
++
++```c title="fork.c"
++#include <stdio.h>
++#include <unistd.h>
++#include <sys/wait.h>
++
++int main(void) {
++    int x = 10;
++    pid_t pid = fork();
++
++    if (pid == 0) {            /* child */
++        x += 1;
++        printf("child:  x = %d\n", x);
++        return 0;
++    }
++    waitpid(pid, NULL, 0);     /* parent */
++    printf("parent: x = %d\n", x);
++}
++```
++
++```shell
++$ gcc fork.c -o fork && ./fork
++child:  x = 11
++parent: x = 10
++```
++
++`fork()` returns twice: `0` in the child and the child's PID in the parent. After the call each process has its own `x`. Changing one does not change the other, which is exactly the behaviour a full copy would give.
++
++## Copy-on-write
++
++Instead of copying memory, the kernel does three things:
++
++1. Duplicates the parent's page tables for the child, so both point at the same physical pages.
++2. Marks every writable private page **read-only** in both sets of page tables.
++3. Increments a reference count on each shared physical page.
++
++Reads work at full speed in both processes. The first *write* to a shared page causes a page fault. The fault handler sees a copy-on-write page, allocates a fresh physical page, copies the 4 KB, points the writing process at the copy with write permission restored, and resumes the instruction.
++
++| Event | Physical memory used |
++| --- | --- |
++| Just after `fork()` | Parent's pages, shared. Plus page tables for the child. |
++| Child writes to one heap page | One extra 4 KB page |
++| Child calls `exec()` | Child's mappings are dropped. Shared pages go back to parent-only. |
++
++> [!NOTE]
++> The page tables themselves still have to be copied, and for very large processes that becomes the dominant cost. This is one reason `vfork()` and `posix_spawn()` exist.
++
++## fork() + exec()
++
++Most `fork()` calls are followed almost immediately by `exec()`, which replaces the child's address space with a new program. Without copy-on-write, all the copying would be thrown away a few microseconds later. With it, the child touches only a handful of pages (its stack, a few variables) before `exec()` discards everything.
++
++```c
++pid_t pid = fork();
++if (pid == 0) {
++    execlp("ls", "ls", "-l", (char *)NULL);
++    _exit(127);                /* only reached if exec fails */
++}
++```
++
++> [!TIP]
++> Use `_exit()` rather than `exit()` in a child that failed to `exec`. `exit()` flushes stdio buffers that were copied from the parent, so buffered output can be printed twice.
++
++## Where copy-on-write still costs you
++
++- **Write-heavy children.** If the child writes to most of its memory, every page eventually gets copied, one page fault at a time. That is slower than one bulk copy.
++- **Redis-style snapshots.** Redis forks to write a snapshot while the parent keeps serving writes. Every page the parent modifies during the snapshot is duplicated, so memory use can briefly approach 2x.
++- **Transparent huge pages.** With 2 MB pages, a single byte written triggers a 2 MB copy. This is why databases often recommend disabling THP.
++
++## Takeaways
++
++- `fork()` copies page tables, not memory. Pages are shared read-only until someone writes.
++- The first write to a shared page faults, and the kernel copies just that page.
++- `fork()` followed by `exec()` is cheap because almost nothing is ever copied.
++- Large, write-heavy processes still pay for copy-on-write, one page fault per page.
+diff --git a/src/content/posts/lamport-clocks.md b/src/content/posts/lamport-clocks.md
+new file mode 100644
+index 0000000..443117a
+--- /dev/null
++++ b/src/content/posts/lamport-clocks.md
+@@ -0,0 +1,79 @@
++---
++title: "Lamport clocks: ordering events without synchronised time"
++description: "Physical clocks drift, so distributed systems order events logically. How Lamport timestamps work, what the happens-before relation guarantees, and what it does not."
++date: 2026-11-26
++category: "Distributed Systems"
++tags: ["time", "ordering", "consistency"]
++---
++
++On a single machine, "which event happened first?" has an easy answer: read the clock. Across machines it does not. Clocks drift by milliseconds, NTP corrections can make a clock jump backwards, and a message can arrive before the receiver's clock says it was sent.
++
++Leslie Lamport's 1978 paper *Time, Clocks, and the Ordering of Events in a Distributed System* gave up on physical time and defined an ordering based on causality instead.
++
++## Happens-before
++
++Event *a* **happens before** event *b* (written *a → b*) if:
++
++1. *a* and *b* are on the same process and *a* comes first, or
++2. *a* is sending a message and *b* is receiving that same message, or
++3. there is some *c* with *a → c* and *c → b* (transitivity).
++
++If neither *a → b* nor *b → a*, the events are **concurrent**. Neither could have influenced the other.
++
++## The algorithm
++
++Each process keeps a single integer counter `C`.
++
++- Before every local event, increment: `C = C + 1`.
++- When sending a message, increment and attach `C` to the message.
++- When receiving a message with timestamp `t`: `C = max(C, t) + 1`.
++
++```cpp title="lamport.hpp"
++#include <algorithm>
++#include <cstdint>
++
++class LamportClock {
++public:
++    std::uint64_t tick() { return ++time_; }                // local event or send
++    std::uint64_t receive(std::uint64_t remote) {
++        time_ = std::max(time_, remote) + 1;
++        return time_;
++    }
++    std::uint64_t now() const { return time_; }
++
++private:
++    std::uint64_t time_ = 0;
++};
++```
++
++## What it guarantees
++
++**If *a → b* then *C(a) < C(b)*.** Causally related events always get increasing timestamps.
++
++The converse is **not** true. *C(a) < C(b)* does not mean *a* happened before *b*. The two events may be concurrent and just happen to have different counters.
++
++> [!IMPORTANT]
++> Lamport timestamps can give you *a* total order consistent with causality, but they cannot tell you whether two events were concurrent. For that you need vector clocks, which keep one counter per process.
++
++## A total order
++
++Ties are possible: two processes can both produce timestamp 5. Break ties with the process ID, comparing `(timestamp, process_id)` pairs. Every node then sorts events the same way, and the order never contradicts causality.
++
++That is enough to build useful things. Lamport's paper uses it for a distributed mutual exclusion algorithm: every node queues requests ordered by `(timestamp, id)` and the request at the head of every queue holds the lock.
++
++## Lamport vs vector clocks
++
++| | Lamport clock | Vector clock |
++| --- | --- | --- |
++| State per process | one integer | one integer per process |
++| Message overhead | 8 bytes | grows with cluster size |
++| *a → b* implies *C(a) < C(b)* | yes | yes |
++| *C(a) < C(b)* implies *a → b* | no | yes |
++| Detects concurrency | no | yes |
++
++## Takeaways
++
++- Distributed systems order events by causality, not by wall-clock time.
++- A Lamport clock is one counter: increment on each event, take the max plus one on receive.
++- Timestamps respect happens-before, but a smaller timestamp does not prove an earlier event.
++- Add the process ID for a total order. Use vector clocks when you need to detect concurrency.
+diff --git a/src/content/posts/move-semantics.md b/src/content/posts/move-semantics.md
+index c95652a..b4ca292 100644
+--- a/src/content/posts/move-semantics.md
++++ b/src/content/posts/move-semantics.md
+@@ -2,7 +2,7 @@
+ title: "Move semantics without the hand-waving"
+ description: "Value categories, what std::move really does (it casts), and how the compiler picks a move constructor over a copy."
+ date: 2026-11-29
+-category: "Language"
++category: "C++"
+ tags: ["move-semantics", "value-categories", "performance", "ownership"]
+ ---
+ 
+diff --git a/src/content/posts/raii-scope-guards.md b/src/content/posts/raii-scope-guards.md
+index 3ca353c..b0efbf0 100644
+--- a/src/content/posts/raii-scope-guards.md
++++ b/src/content/posts/raii-scope-guards.md
+@@ -2,7 +2,7 @@
+ title: "RAII and scope guards: cleanup that can't be forgotten"
+ description: "Tie every resource to an object's lifetime, and the cleanup runs on every exit path, including exceptions. Plus a tiny scope_exit you can write in ten lines."
+ date: 2026-11-28
+-category: "Memory & Ownership"
++category: "C++"
+ tags: ["raii", "exceptions", "ownership"]
+ ---
+ 
+diff --git a/src/content/posts/sanitizers.md b/src/content/posts/sanitizers.md
+index 835e48f..6e3c806 100644
+--- a/src/content/posts/sanitizers.md
++++ b/src/content/posts/sanitizers.md
+@@ -2,7 +2,7 @@
+ title: "Catching memory bugs with AddressSanitizer and UBSan"
+ description: "Two compiler flags that find use-after-free, buffer overflows and undefined behaviour in seconds. How to enable them, read the reports and wire them into CMake."
+ date: 2026-11-24
+-category: "Tooling"
++category: "C++"
+ tags: ["debugging", "sanitizers", "gcc", "clang"]
+ ---
+ 
+diff --git a/src/content/posts/unique-ptr.md b/src/content/posts/unique-ptr.md
+index 6964601..93349f7 100644
+--- a/src/content/posts/unique-ptr.md
++++ b/src/content/posts/unique-ptr.md
+@@ -2,7 +2,7 @@
+ title: "std::unique_ptr: ownership you can see in the type"
+ description: "What unique_ptr actually guarantees, why it costs nothing over a raw pointer, and the handful of rules that make ownership explicit in an API."
+ date: 2026-11-30
+-category: "Memory & Ownership"
++category: "C++"
+ tags: ["smart-pointers", "raii", "ownership", "cpp14"]
+ featured: true
+ ---
+diff --git a/src/content/posts/vector-growth.md b/src/content/posts/vector-growth.md
+index 823a073..90a267b 100644
+--- a/src/content/posts/vector-growth.md
++++ b/src/content/posts/vector-growth.md
+@@ -2,7 +2,7 @@
+ title: "How std::vector grows, and when your iterators die"
+ description: "Capacity vs size, geometric growth, the exact rules for iterator invalidation, and why reserve() is the cheapest optimisation you'll ever write."
+ date: 2026-11-25
+-category: "Standard Library"
++category: "C++"
+ tags: ["containers", "iterators", "performance"]
+ ---
+ 
+diff --git a/src/layouts/BaseLayout.astro b/src/layouts/BaseLayout.astro
+index 5a51fbb..48ed9f2 100644
+--- a/src/layouts/BaseLayout.astro
++++ b/src/layouts/BaseLayout.astro
+@@ -1,8 +1,12 @@
+ ---
+-import '@fontsource-variable/inter';
+-import '@fontsource-variable/newsreader';
+-import '@fontsource-variable/newsreader/wght-italic.css';
+-import '@fontsource-variable/jetbrains-mono';
++import '@fontsource/ibm-plex-sans/400.css';
++import '@fontsource/ibm-plex-sans/400-italic.css';
++import '@fontsource/ibm-plex-sans/500.css';
++import '@fontsource/ibm-plex-sans/600.css';
++import '@fontsource/ibm-plex-mono/400.css';
++import '@fontsource/ibm-plex-mono/500.css';
++import '@fontsource-variable/source-serif-4/opsz.css';
++import '@fontsource-variable/source-serif-4/opsz-italic.css';
+ import '@/styles/global.css';
+ import { SITE } from '@/site.config';
+ import { url } from '@/lib/url';
+@@ -26,12 +30,6 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
+   <head>
+     <meta charset="utf-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+-    <link
+-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+-      rel="stylesheet"
+-    />
+     <title>{fullTitle}</title>
+     <meta name="description" content={description} />
+     <meta name="author" content={SITE.author} />
+@@ -48,8 +46,8 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
+     {published && <meta property="article:published_time" content={published.toISOString()} />}
+     {tags.map((t) => <meta property="article:tag" content={t} />)}
+     <meta name="twitter:card" content="summary" />
+-    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+-    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
++    <meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)" />
++    <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)" />
+     <script is:inline>
+       (() => {
+         const stored = localStorage.getItem('theme');
+@@ -67,19 +65,5 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
+     </main>
+     <Footer />
+     <SearchModal />
+-    <script>
+-      // Cursor-following glow on [data-spotlight] elements.
+-      document.addEventListener(
+-        'pointermove',
+-        (e) => {
+-          const el = (e.target as Element | null)?.closest?.<HTMLElement>('[data-spotlight]');
+-          if (!el) return;
+-          const r = el.getBoundingClientRect();
+-          el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+-          el.style.setProperty('--my', `${e.clientY - r.top}px`);
+-        },
+-        { passive: true },
+-      );
+-    </script>
+   </body>
+ </html>
+diff --git a/src/layouts/PostLayout.astro b/src/layouts/PostLayout.astro
+index b509ce6..841135d 100644
+--- a/src/layouts/PostLayout.astro
++++ b/src/layouts/PostLayout.astro
+@@ -7,7 +7,7 @@ import Icon from '@/components/Icon.astro';
+ import PostCard from '@/components/PostCard.astro';
+ import { SITE } from '@/site.config';
+ import { url } from '@/lib/url';
+-import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
++import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+ 
+ interface Props {
+   post: Post;
+@@ -31,16 +31,14 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+ 
+   <article class="post">
+     <header class="post-head container">
+-      <div class="glow-bg"></div>
+-      <div class="grid-bg"></div>
+-      <nav class="crumbs meta reveal" aria-label="Breadcrumb">
+-        <a href={url('/articles/')}>Articles</a>
++      <nav class="crumbs meta" aria-label="Breadcrumb">
++        <a href={url('/categories/')}>Subjects</a>
+         <span class="sep">/</span>
+-        <a href={url(categoryHref(category))}>{category}</a>
++        <a href={url(categoryHref(category))}>{subjectFor(category).name}</a>
+       </nav>
+-      <h1 class="title reveal" style="--i:1">{title}</h1>
+-      <p class="lede reveal" style="--i:2">{description}</p>
+-      <div class="byline reveal" style="--i:3">
++      <h1 class="title">{title}</h1>
++      <p class="lede">{description}</p>
++      <div class="byline">
+         <span class="avatar" aria-hidden="true">{initials}</span>
+         <div class="who">
+           <span class="name">{SITE.author}</span>
+@@ -90,7 +88,7 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+             (prev || next) && (
+               <nav class="pager" aria-label="More articles">
+                 {prev ? (
+-                  <a href={url(postHref(prev))} class="pg prev" data-spotlight>
++                  <a href={url(postHref(prev))} class="pg prev">
+                     <span class="meta">
+                       <Icon name="arrow-left" size={13} /> Older
+                     </span>
+@@ -100,7 +98,7 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+                   <span />
+                 )}
+                 {next && (
+-                  <a href={url(postHref(next))} class="pg next" data-spotlight>
++                  <a href={url(postHref(next))} class="pg next">
+                     <span class="meta">
+                       Newer <Icon name="arrow-right" size={13} />
+                     </span>
+@@ -131,8 +129,8 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+             <h2 class="section-title">Keep reading</h2>
+           </div>
+           <div class="post-grid">
+-            {related.map((p, i) => (
+-              <PostCard post={p} index={i} />
++            {related.map((p) => (
++              <PostCard post={p} />
+             ))}
+           </div>
+         </section>
+@@ -170,19 +168,16 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+   .progress span {
+     display: block;
+     height: 100%;
+-    background: linear-gradient(90deg, var(--accent), var(--heat-2));
++    background: var(--accent);
+     transform-origin: 0 50%;
+     transform: scaleX(0);
+   }
+   .post-head {
+-    position: relative;
+-    isolation: isolate;
+-    max-width: calc(760px + var(--gutter) * 2);
+-    padding-block: clamp(3rem, 8vw, 5.5rem) clamp(2rem, 4vw, 2.75rem);
+-    text-align: center;
++    max-width: calc(1060px + var(--gutter) * 2);
++    padding-block: clamp(2.5rem, 6vw, 4rem) clamp(1.75rem, 3vw, 2.25rem);
+   }
+-  .crumbs {
+-    justify-content: center;
++  .post-head > * {
++    max-width: 720px;
+   }
+   .crumbs a {
+     color: var(--muted);
+@@ -192,29 +187,27 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+     color: var(--accent-text);
+   }
+   .title {
+-    margin: 1.1rem 0 1rem;
+-    font-family: var(--font-serif);
+-    font-weight: 400;
+-    font-size: clamp(2.3rem, 6vw, 3.75rem);
+-    line-height: 1.04;
+-    letter-spacing: -0.028em;
++    margin: 0.9rem 0 0.85rem;
++    font-weight: 600;
++    font-size: clamp(1.9rem, 4.4vw, 2.7rem);
++    line-height: 1.15;
++    letter-spacing: -0.022em;
+     text-wrap: balance;
+   }
+   .lede {
+-    max-width: 58ch;
+-    margin: 0 auto;
++    margin: 0;
+     color: var(--muted);
+-    font-size: clamp(1.02rem, 2vw, 1.15rem);
+-    line-height: 1.6;
++    font-family: var(--font-serif);
++    font-size: clamp(1.08rem, 2vw, 1.22rem);
++    line-height: 1.55;
+     text-wrap: pretty;
+   }
+   .byline {
+     display: flex;
+     flex-wrap: wrap;
+     align-items: center;
+-    justify-content: center;
+     gap: 0.9rem 1.25rem;
+-    margin-top: 2rem;
++    margin-top: 1.6rem;
+   }
+   .avatar {
+     display: grid;
+@@ -222,8 +215,9 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+     width: 2.4rem;
+     height: 2.4rem;
+     border-radius: 50%;
+-    background: linear-gradient(135deg, var(--accent), var(--heat-2));
+-    color: #fff;
++    background: var(--surface-2);
++    border: 1px solid var(--border);
++    color: var(--text-2);
+     font-size: 0.8rem;
+     font-weight: 650;
+     letter-spacing: 0.02em;
+@@ -238,13 +232,13 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+     font-weight: 600;
+   }
+   .tags {
+-    justify-content: center;
++    margin-left: auto;
+   }
+ 
+   .layout {
+     display: grid;
+     grid-template-columns: minmax(0, 720px) 220px;
+-    justify-content: center;
++    justify-content: start;
+     gap: clamp(2.5rem, 6vw, 5rem);
+     padding-top: 2.5rem;
+     border-top: 1px solid var(--border);
+@@ -371,11 +365,8 @@ const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+     .pager {
+       grid-template-columns: 1fr;
+     }
+-    .byline {
+-      flex-direction: column;
+-    }
+-    .who {
+-      text-align: center;
++    .tags {
++      margin-left: 0;
+     }
+   }
+ </style>
+diff --git a/src/lib/posts.ts b/src/lib/posts.ts
+index 21afad3..ae69241 100644
+--- a/src/lib/posts.ts
++++ b/src/lib/posts.ts
+@@ -1,6 +1,7 @@
+ import { getCollection, type CollectionEntry } from 'astro:content';
+ import { slug } from 'github-slugger';
+ import readingTime from 'reading-time';
++import { SUBJECTS, type Subject } from '@/site.config';
+ 
+ export type Post = CollectionEntry<'posts'>;
+ 
+@@ -12,7 +13,9 @@ export async function getPosts(): Promise<Post[]> {
+ }
+ 
+ export const postHref = (post: Post) => `/posts/${post.id}/`;
+-export const categoryHref = (name: string) => `/categories/${slugify(name)}/`;
++export const subjectFor = (name: string): Subject =>
++  SUBJECTS.find((s) => s.name === name) ?? { name, slug: slugify(name), code: name.slice(0, 4).toUpperCase(), description: '' };
++export const categoryHref = (name: string) => `/categories/${subjectFor(name).slug}/`;
+ export const tagHref = (name: string) => `/tags/${slugify(name)}/`;
+ 
+ export function readingMinutes(post: Post): number {
+@@ -37,7 +40,15 @@ function groupBy(posts: Post[], keys: (p: Post) => string[]): Group[] {
+   return [...map.values()].sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name));
+ }
+ 
+-export const groupByCategory = (posts: Post[]) => groupBy(posts, (p) => [p.data.category]);
++/** Categories with posts, in the order of SUBJECTS, then any unlisted ones by size. */
++export function groupByCategory(posts: Post[]): Group[] {
++  const groups = groupBy(posts, (p) => [p.data.category]).map((g) => ({ ...g, slug: subjectFor(g.name).slug }));
++  const rank = (g: Group) => {
++    const i = SUBJECTS.findIndex((s) => s.name === g.name);
++    return i === -1 ? SUBJECTS.length : i;
++  };
++  return groups.sort((a, b) => rank(a) - rank(b));
++}
+ export const groupByTag = (posts: Post[]) => groupBy(posts, (p) => p.data.tags);
+ 
+ /** Posts sharing the most tags (category counts as a weaker match). */
+diff --git a/src/pages/404.astro b/src/pages/404.astro
+index c91d719..9990dbe 100644
+--- a/src/pages/404.astro
++++ b/src/pages/404.astro
+@@ -5,11 +5,10 @@ import { url } from '@/lib/url';
+ ---
+ <BaseLayout title="Page not found">
+   <section class="container nf">
+-    <div class="grid-bg"></div>
+-    <p class="term reveal"><span class="p">$</span> ./journal --page={Astro.url.pathname}<br /><span class="err">Segmentation fault (core dumped)</span></p>
+-    <h1 class="page-title reveal" style="--i:1">This page is <em>undefined behaviour.</em></h1>
+-    <p class="page-lede reveal" style="--i:2">It may have moved, or it was never written. Try searching instead.</p>
+-    <div class="cta reveal" style="--i:3">
++    <p class="term"><span class="p">$</span> ./journal --page={Astro.url.pathname}<br /><span class="err">error: no such page</span></p>
++    <h1 class="page-title">Page not found.</h1>
++    <p class="page-lede">It may have moved, or it was never written. Try searching instead.</p>
++    <div class="cta">
+       <a href={url('/')} class="btn btn-primary">Back home <Icon name="arrow-right" size={15} /></a>
+       <button class="btn" type="button" data-search-open><Icon name="search" size={15} /> Search</button>
+     </div>
+@@ -18,8 +17,6 @@ import { url } from '@/lib/url';
+ 
+ <style>
+   .nf {
+-    position: relative;
+-    isolation: isolate;
+     padding-block: clamp(4rem, 12vw, 8rem);
+     max-width: calc(760px + var(--gutter) * 2);
+   }
+@@ -38,7 +35,7 @@ import { url } from '@/lib/url';
+     color: var(--accent);
+   }
+   .err {
+-    color: #ef4444;
++    color: var(--muted);
+   }
+   .cta {
+     display: flex;
+diff --git a/src/pages/about.astro b/src/pages/about.astro
+index 32371cd..3e621e0 100644
+--- a/src/pages/about.astro
++++ b/src/pages/about.astro
+@@ -6,22 +6,22 @@ import { url } from '@/lib/url';
+ ---
+ <BaseLayout title="About" description={`About ${SITE.title} and ${SITE.author}.`}>
+   <header class="container page-head narrow">
+-    <span class="eyebrow reveal"><span class="dot"></span>About</span>
+-    <h1 class="page-title reveal" style="--i:1">A public <em>notebook</em> for C++.</h1>
+-    <p class="page-lede reveal" style="--i:2">Hi, I'm {SITE.author}. This is where I write down what I learn, one topic at a time.</p>
++    <span class="eyebrow">About</span>
++    <h1 class="page-title">A public notebook for engineering.</h1>
++    <p class="page-lede">Hi, I'm {SITE.author}. This is where I write down what I learn, one subject at a time.</p>
+   </header>
+-  <div class="container narrow prose reveal" style="--i:3">
++  <div class="container narrow prose">
+     <p>
+-      In C++, a <strong>translation unit</strong> is one source file after the preprocessor has done its work: the
+-      smallest piece the compiler looks at on its own. Each article here is meant to be the same thing for an idea.
+-      Self-contained, small enough to read in one sitting, and linked to the others when it needs to be.
++      This is a working notebook. When I study something properly, whether it is a C++ feature, a kernel mechanism or a
++      distributed protocol, I write it up here: what the idea is, why it works, and the details that only show up when you
++      try it yourself.
+     </p>
+     <h2>What you'll find</h2>
+     <ul>
+-      <li>Notes on modern C++ (C++17, C++20, C++23): ownership, value categories, templates, constexpr.</li>
+-      <li>How the standard library behaves under the hood, with the guarantees spelled out.</li>
+-      <li>Tooling: compilers, sanitizers, debuggers and build systems.</li>
+-      <li>Small experiments with real compiler output instead of hand-waving.</li>
++      <li>C++: ownership, value categories, templates, concurrency and the standard library.</li>
++      <li>Operating systems: processes, virtual memory, scheduling and file systems.</li>
++      <li>Distributed systems, networks and databases: ordering, replication, transport and storage.</li>
++      <li>System design and algorithms, with the trade-offs written down.</li>
+     </ul>
+     <h2>How it is written</h2>
+     <p>
+diff --git a/src/pages/archive.astro b/src/pages/archive.astro
+index d597d54..0f27ff7 100644
+--- a/src/pages/archive.astro
++++ b/src/pages/archive.astro
+@@ -1,7 +1,7 @@
+ ---
+ import BaseLayout from '@/layouts/BaseLayout.astro';
+ import { url } from '@/lib/url';
+-import { getPosts, postHref, categoryHref, formatShort, readingMinutes, type Post } from '@/lib/posts';
++import { getPosts, postHref, categoryHref, formatShort, readingMinutes, subjectFor, type Post } from '@/lib/posts';
+ 
+ const posts = await getPosts();
+ const years = new Map<number, Post[]>();
+@@ -12,15 +12,15 @@ for (const p of posts) {
+ ---
+ <BaseLayout title="Archive" description="A chronological index of every article.">
+   <header class="container page-head narrow">
+-    <span class="eyebrow reveal"><span class="dot"></span>Chronological</span>
+-    <h1 class="page-title reveal" style="--i:1">The <em>archive</em></h1>
+-    <p class="page-lede reveal" style="--i:2">{posts.length} entries in the journal, grouped by year.</p>
++    <span class="eyebrow">Chronological</span>
++    <h1 class="page-title">The archive</h1>
++    <p class="page-lede">{posts.length} entries in the journal, grouped by year.</p>
+   </header>
+ 
+   <div class="container narrow">
+     {
+       [...years].map(([year, list], yi) => (
+-        <section class="year reveal" style={`--i:${yi + 3}`}>
++        <section class="year">
+           <h2>
+             <span>{year}</span>
+             <small>{list.length} articles</small>
+@@ -33,7 +33,7 @@ for (const p of posts) {
+                   <span class="t">{p.data.title}</span>
+                   <span class="m">{readingMinutes(p)} min</span>
+                 </a>
+-                <a class="c" href={url(categoryHref(p.data.category))}>{p.data.category}</a>
++                <a class="c" href={url(categoryHref(p.data.category))}>{subjectFor(p.data.category).name}</a>
+               </li>
+             ))}
+           </ol>
+@@ -55,10 +55,10 @@ for (const p of posts) {
+     align-items: baseline;
+     gap: 1rem;
+     margin: 0 0 0.75rem;
+-    font-family: var(--font-serif);
+-    font-weight: 400;
+-    font-size: 2.6rem;
+-    letter-spacing: -0.03em;
++    font-weight: 600;
++    font-size: 1.6rem;
++    letter-spacing: -0.02em;
++    font-variant-numeric: tabular-nums;
+   }
+   h2 small {
+     font-family: var(--font-mono);
+diff --git a/src/pages/articles.astro b/src/pages/articles.astro
+index 7f47286..ba7d4c6 100644
+--- a/src/pages/articles.astro
++++ b/src/pages/articles.astro
+@@ -2,31 +2,31 @@
+ import BaseLayout from '@/layouts/BaseLayout.astro';
+ import PostCard from '@/components/PostCard.astro';
+ import Icon from '@/components/Icon.astro';
+-import { getPosts, groupByCategory } from '@/lib/posts';
++import { getPosts, groupByCategory, subjectFor } from '@/lib/posts';
+ 
+ const posts = await getPosts();
+ const categories = groupByCategory(posts);
+ ---
+ <BaseLayout title="Articles" description="Every article in the journal.">
+   <header class="container page-head">
+-    <span class="eyebrow reveal"><span class="dot"></span>{posts.length} articles</span>
+-    <h1 class="page-title reveal" style="--i:1">All <em>articles</em></h1>
+-    <p class="page-lede reveal" style="--i:2">Everything written so far, newest first. Filter by topic or type to narrow it down.</p>
++    <span class="eyebrow">{posts.length} articles</span>
++    <h1 class="page-title">All articles</h1>
++    <p class="page-lede">Everything written so far, newest first. Filter by subject or keyword.</p>
+   </header>
+ 
+   <section class="container">
+-    <div class="toolbar reveal" style="--i:3">
++    <div class="toolbar">
+       <label class="filter">
+         <Icon name="search" size={16} />
+         <span class="sr-only">Filter articles</span>
+         <input type="text" placeholder="Filter by title, tag or keyword…" data-filter-input />
+       </label>
+-      <div class="chip-row" role="group" aria-label="Topic">
++      <div class="chip-row" role="group" aria-label="Subject">
+         <button class="chip" type="button" aria-pressed="true" data-filter-cat="">All <span class="count">{posts.length}</span></button>
+         {
+           categories.map((c) => (
+             <button class="chip" type="button" aria-pressed="false" data-filter-cat={c.name}>
+-              {c.name} <span class="count">{c.posts.length}</span>
++              {subjectFor(c.name).name} <span class="count">{c.posts.length}</span>
+             </button>
+           ))
+         }
+@@ -34,7 +34,7 @@ const categories = groupByCategory(posts);
+     </div>
+ 
+     <div class="post-grid" data-filter-list>
+-      {posts.map((post, i) => <PostCard post={post} index={i} />)}
++      {posts.map((post) => <PostCard post={post} />)}
+     </div>
+     <p class="empty" data-filter-empty hidden>Nothing matches that filter yet. Maybe that is tomorrow's article.</p>
+   </section>
+@@ -83,9 +83,9 @@ const categories = groupByCategory(posts);
+     align-items: center;
+     gap: 0.7rem;
+     max-width: 460px;
+-    height: 3rem;
+-    padding-inline: 1.1rem;
+-    border-radius: 999px;
++    height: 2.75rem;
++    padding-inline: 1rem;
++    border-radius: var(--radius);
+     border: 1px solid var(--border);
+     background: var(--surface);
+     color: var(--muted);
+diff --git a/src/pages/categories/[category].astro b/src/pages/categories/[category].astro
+index 89099ab..48ba6e6 100644
+--- a/src/pages/categories/[category].astro
++++ b/src/pages/categories/[category].astro
+@@ -2,24 +2,36 @@
+ import BaseLayout from '@/layouts/BaseLayout.astro';
+ import PostCard from '@/components/PostCard.astro';
+ import Icon from '@/components/Icon.astro';
+-import { CATEGORY_INFO } from '@/site.config';
+ import { url } from '@/lib/url';
+-import { getPosts, groupByCategory, type Group } from '@/lib/posts';
++import { getPosts, groupByCategory, subjectFor, type Group } from '@/lib/posts';
+ 
+ export async function getStaticPaths() {
+   return groupByCategory(await getPosts()).map((group) => ({ params: { category: group.slug }, props: { group } }));
+ }
+ const { group } = Astro.props as { group: Group };
++const subject = subjectFor(group.name);
+ ---
+-<BaseLayout title={group.name} description={CATEGORY_INFO[group.name] ?? `Articles about ${group.name}.`}>
++<BaseLayout title={subject.name} description={subject.description || `Articles about ${subject.name}.`}>
+   <header class="container page-head">
+-    <a href={url('/categories/')} class="link-arrow reveal"><Icon name="arrow-left" size={14} /> All topics</a>
+-    <h1 class="page-title reveal" style="--i:1">{group.name}</h1>
+-    <p class="page-lede reveal" style="--i:2">
+-      {CATEGORY_INFO[group.name] ?? 'Everything filed under this topic.'} <span class="count">{group.posts.length} article{group.posts.length === 1 ? '' : 's'}.</span>
+-    </p>
++    <a href={url('/categories/')} class="link-arrow"><Icon name="arrow-left" size={14} /> All subjects</a>
++    <h1 class="page-title"><span class="subject-code">{subject.code}</span> {subject.name}</h1>
++    <p class="page-lede">{subject.description || 'Everything filed under this subject.'}</p>
++    <p class="count">{group.posts.length} article{group.posts.length === 1 ? '' : 's'}</p>
+   </header>
+   <section class="container">
+-    <div class="post-grid">{group.posts.map((post, i) => <PostCard post={post} index={i} showCategory={false} />)}</div>
++    <div class="post-grid">{group.posts.map((post) => <PostCard post={post} showCategory={false} />)}</div>
+   </section>
+ </BaseLayout>
++
++<style>
++  .page-title .subject-code {
++    vertical-align: 0.4em;
++    margin-right: 0.35rem;
++    font-size: 0.8rem;
++  }
++  .count {
++    margin: 0.75rem 0 0;
++    color: var(--faint);
++    font-size: 0.88rem;
++  }
++</style>
+diff --git a/src/pages/categories/index.astro b/src/pages/categories/index.astro
+index 3874fc1..99df0a9 100644
+--- a/src/pages/categories/index.astro
++++ b/src/pages/categories/index.astro
+@@ -1,17 +1,17 @@
+ ---
+ import BaseLayout from '@/layouts/BaseLayout.astro';
+-import CategoryTiles from '@/components/CategoryTiles.astro';
++import SubjectIndex from '@/components/SubjectIndex.astro';
+ import { getPosts, groupByCategory } from '@/lib/posts';
+ 
+ const groups = groupByCategory(await getPosts());
+ ---
+-<BaseLayout title="Topics" description="Articles grouped by topic.">
++<BaseLayout title="Subjects" description="Articles grouped by subject.">
+   <header class="container page-head">
+-    <span class="eyebrow reveal"><span class="dot"></span>{groups.length} topics</span>
+-    <h1 class="page-title reveal" style="--i:1">Browse by <em>topic</em></h1>
+-    <p class="page-lede reveal" style="--i:2">Each article lives in exactly one topic. Tags cut across them.</p>
++    <span class="eyebrow">Subjects</span>
++    <h1 class="page-title">Browse by subject</h1>
++    <p class="page-lede">Every article belongs to one subject. Tags connect related ideas across subjects.</p>
+   </header>
+   <section class="container">
+-    <CategoryTiles groups={groups} showPosts />
++    <SubjectIndex groups={groups} variant="full" />
+   </section>
+ </BaseLayout>
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+index 7b91906..14cc35f 100644
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -1,135 +1,194 @@
+ ---
+ import BaseLayout from '@/layouts/BaseLayout.astro';
+-import ActivityGraph from '@/components/ActivityGraph.astro';
+ import FeaturedPost from '@/components/FeaturedPost.astro';
+-import PostCard from '@/components/PostCard.astro';
+-import CategoryTiles from '@/components/CategoryTiles.astro';
+-import TagCloud from '@/components/TagCloud.astro';
++import SubjectIndex from '@/components/SubjectIndex.astro';
+ import Icon from '@/components/Icon.astro';
+ import { SITE } from '@/site.config';
+ import { url } from '@/lib/url';
+-import { getPosts, groupByCategory, groupByTag } from '@/lib/posts';
++import { getPosts, groupByCategory, postHref, categoryHref, formatDate, formatShort, subjectFor } from '@/lib/posts';
+ 
+ const posts = await getPosts();
+ const featured = posts.find((p) => p.data.featured) ?? posts[0];
+ const recent = posts.filter((p) => p !== featured).slice(0, SITE.homeRecentCount);
+-const categories = groupByCategory(posts);
+-const tags = groupByTag(posts);
++const groups = groupByCategory(posts);
+ ---
+ <BaseLayout>
+-  <section class="hero">
+-    <div class="grid-bg"></div>
+-    <div class="glow-bg"></div>
+-    <div class="container hero-inner">
+-      <div class="intro">
+-        <span class="eyebrow reveal"><span class="dot"></span>{SITE.tagline}</span>
+-        <h1 class="headline reveal" style="--i:1">
+-          Learning modern C++, <em>one note a day.</em>
+-        </h1>
+-        <p class="sub reveal" style="--i:2">{SITE.description}</p>
+-        <div class="cta reveal" style="--i:3">
+-          {featured && (
+-            <a class="btn btn-primary" href={url(`/posts/${featured.id}/`)}>
+-              Read the latest <Icon name="arrow-right" size={15} />
+-            </a>
+-          )}
+-          <button class="btn" type="button" data-search-open>
+-            <Icon name="search" size={15} /> Search the journal
+-          </button>
+-        </div>
+-      </div>
+-      <div class="reveal" style="--i:2">
+-        <ActivityGraph posts={posts} />
+-      </div>
++  <section class="container masthead">
++    <p class="eyebrow">{SITE.tagline}</p>
++    <h1>{SITE.headline}</h1>
++    <p class="lede">{SITE.description}</p>
++    <p class="stats">
++      {posts.length} articles across {groups.length} subject{groups.length === 1 ? '' : 's'}
++      {posts[0] && <> · last updated {formatDate(posts[0].data.date)}</>}
++    </p>
++  </section>
++
++  <section class="container section">
++    <div class="section-head">
++      <h2 class="section-title">Subjects</h2>
++      <a href={url('/categories/')} class="link-arrow">All subjects <Icon name="arrow-right" size={14} /></a>
+     </div>
++    <SubjectIndex groups={groups} />
+   </section>
+ 
+   {
+     featured && (
+       <section class="container section">
+-        <FeaturedPost post={featured} />
+-      </section>
+-    )
+-  }
+-
+-  {
+-    recent.length > 0 && (
+-      <section class="container section">
+-        <div class="section-head">
+-          <h2 class="section-title">Recent writing</h2>
+-          <a href={url('/articles/')} class="link-arrow">
+-            All articles <Icon name="arrow-right" size={14} />
+-          </a>
+-        </div>
+-        <div class="post-grid">
+-          {recent.map((post, i) => (
+-            <PostCard post={post} index={i} />
+-          ))}
++        <div class="split">
++          <div>
++            <div class="section-head">
++              <h2 class="section-title">Featured</h2>
++            </div>
++            <FeaturedPost post={featured} />
++          </div>
++          <div>
++            <div class="section-head">
++              <h2 class="section-title">Recent</h2>
++              <a href={url('/articles/')} class="link-arrow">
++                All articles <Icon name="arrow-right" size={14} />
++              </a>
++            </div>
++            <ol class="recent">
++              {recent.map((p) => (
++                <li>
++                  <a href={url(postHref(p))}>
++                    <span class="r-title">{p.data.title}</span>
++                    <span class="r-meta">
++                      {subjectFor(p.data.category).name} · {formatShort(p.data.date)}
++                    </span>
++                  </a>
++                </li>
++              ))}
++            </ol>
++          </div>
+         </div>
+       </section>
+     )
+   }
+ 
+   <section class="container section">
+-    <div class="section-head">
+-      <h2 class="section-title">Topics</h2>
+-      <a href={url('/categories/')} class="link-arrow">Browse topics <Icon name="arrow-right" size={14} /></a>
+-    </div>
+-    <CategoryTiles groups={categories} />
+-  </section>
+-
+-  <section class="container section">
+-    <div class="section-head">
+-      <h2 class="section-title">Tags</h2>
+-      <a href={url('/tags/')} class="link-arrow">All tags <Icon name="arrow-right" size={14} /></a>
++    <div class="by-subject">
++      {
++        groups.map((g) => {
++          const s = subjectFor(g.name);
++          return (
++            <div class="block">
++              <div class="section-head">
++                <h2 class="section-title">
++                  <span class="subject-code">{s.code}</span> {s.name}
++                </h2>
++                <a href={url(categoryHref(g.name))} class="link-arrow">
++                  {g.posts.length} article{g.posts.length === 1 ? '' : 's'} <Icon name="arrow-right" size={14} />
++                </a>
++              </div>
++              <ol class="list">
++                {g.posts.slice(0, SITE.homePostsPerSubject).map((p) => (
++                  <li>
++                    <a href={url(postHref(p))}>
++                      <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
++                      <span class="l-title">{p.data.title}</span>
++                    </a>
++                  </li>
++                ))}
++              </ol>
++            </div>
++          );
++        })
++      }
+     </div>
+-    <TagCloud groups={tags} limit={18} />
+   </section>
+ </BaseLayout>
+ 
+ <style>
+-  .hero {
+-    position: relative;
+-    isolation: isolate;
+-    overflow: hidden;
++  .masthead {
++    padding-block: clamp(2.75rem, 7vw, 4.5rem) clamp(1rem, 3vw, 1.5rem);
+   }
+-  .hero-inner {
+-    display: grid;
+-    grid-template-columns: 1.15fr 1fr;
+-    align-items: center;
+-    gap: clamp(2rem, 5vw, 4.5rem);
+-    padding-block: clamp(3.5rem, 9vw, 6.5rem) clamp(2rem, 5vw, 3rem);
++  .masthead h1 {
++    max-width: 24ch;
++    margin: 0.75rem 0 0.9rem;
++    font-size: clamp(1.9rem, 4.2vw, 2.8rem);
++    font-weight: 600;
++    line-height: 1.2;
++    letter-spacing: -0.022em;
++    text-wrap: balance;
+   }
+-  .headline {
+-    margin: 1.2rem 0 1.25rem;
++  .lede {
++    max-width: 62ch;
++    margin: 0 0 0.9rem;
++    color: var(--text-2);
+     font-family: var(--font-serif);
+-    font-weight: 400;
+-    font-size: clamp(2.6rem, 5vw, 4.1rem);
+-    line-height: 1;
+-    letter-spacing: -0.035em;
++    font-size: 1.15rem;
++    line-height: 1.6;
+   }
+-  .headline em {
+-    font-style: italic;
+-    color: var(--accent-text);
+-  }
+-  .sub {
+-    max-width: 50ch;
++  .stats {
+     margin: 0;
+     color: var(--muted);
+-    font-size: 1.08rem;
+-    line-height: 1.65;
++    font-size: 0.92rem;
++  }
++  .split {
++    display: grid;
++    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
++    gap: clamp(2rem, 5vw, 4rem);
++  }
++  .recent,
++  .list {
++    list-style: none;
++    margin: 0;
++    padding: 0;
++  }
++  .recent li + li {
++    border-top: 1px solid var(--border);
++  }
++  .recent a {
++    display: grid;
++    gap: 0.15rem;
++    padding: 0.75rem 0;
++  }
++  .recent li:first-child a {
++    padding-top: 0;
++  }
++  .r-title {
++    font-weight: 500;
++    line-height: 1.4;
++    transition: color 0.15s;
+   }
+-  .cta {
+-    display: flex;
+-    flex-wrap: wrap;
++  .recent a:hover .r-title,
++  .list a:hover .l-title {
++    color: var(--accent-text);
++  }
++  .r-meta {
++    color: var(--faint);
++    font-size: 0.82rem;
++  }
++  .by-subject {
++    display: grid;
++    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
++    gap: 1rem clamp(2rem, 5vw, 4rem);
++  }
++  .block {
++    padding-bottom: 1.5rem;
++  }
++  .section-title .subject-code {
++    margin-right: 0.4rem;
++  }
++  .list a {
++    display: grid;
++    grid-template-columns: 4.4rem 1fr;
+     gap: 0.75rem;
+-    margin-top: 2rem;
++    padding: 0.5rem 0;
++  }
++  .list time {
++    color: var(--faint);
++    font-size: 0.85rem;
++    font-variant-numeric: tabular-nums;
++    padding-top: 0.05rem;
+   }
+-  .hero-inner > * {
+-    min-width: 0;
++  .l-title {
++    line-height: 1.45;
++    transition: color 0.15s;
+   }
+-  @media (max-width: 960px) {
+-    .hero-inner {
++  @media (max-width: 860px) {
++    .split {
+       grid-template-columns: 1fr;
+     }
+   }
+diff --git a/src/pages/tags/[tag].astro b/src/pages/tags/[tag].astro
+index af08d45..76cb2c5 100644
+--- a/src/pages/tags/[tag].astro
++++ b/src/pages/tags/[tag].astro
+@@ -12,11 +12,11 @@ const { group } = Astro.props as { group: Group };
+ ---
+ <BaseLayout title={`#${group.name}`} description={`Articles tagged ${group.name}.`}>
+   <header class="container page-head">
+-    <a href={url('/tags/')} class="link-arrow reveal"><Icon name="arrow-left" size={14} /> All tags</a>
+-    <h1 class="page-title reveal" style="--i:1"><em>#</em>{group.name}</h1>
+-    <p class="page-lede reveal" style="--i:2">{group.posts.length} article{group.posts.length === 1 ? '' : 's'} tagged with this.</p>
++    <a href={url('/tags/')} class="link-arrow"><Icon name="arrow-left" size={14} /> All tags</a>
++    <h1 class="page-title">#{group.name}</h1>
++    <p class="page-lede">{group.posts.length} article{group.posts.length === 1 ? '' : 's'} tagged with this.</p>
+   </header>
+   <section class="container">
+-    <div class="post-grid">{group.posts.map((post, i) => <PostCard post={post} index={i} />)}</div>
++    <div class="post-grid">{group.posts.map((post) => <PostCard post={post} />)}</div>
+   </section>
+ </BaseLayout>
+diff --git a/src/pages/tags/index.astro b/src/pages/tags/index.astro
+index 144e017..3591ec5 100644
+--- a/src/pages/tags/index.astro
++++ b/src/pages/tags/index.astro
+@@ -7,11 +7,11 @@ const groups = groupByTag(await getPosts());
+ ---
+ <BaseLayout title="Tags" description="Every tag used in the journal.">
+   <header class="container page-head">
+-    <span class="eyebrow reveal"><span class="dot"></span>{groups.length} tags</span>
+-    <h1 class="page-title reveal" style="--i:1">Index of <em>tags</em></h1>
+-    <p class="page-lede reveal" style="--i:2">Fine-grained labels that connect articles across topics. Sorted by how often they appear.</p>
++    <span class="eyebrow">{groups.length} tags</span>
++    <h1 class="page-title">Index of tags</h1>
++    <p class="page-lede">Fine-grained labels that connect articles across subjects. Sorted by how often they appear.</p>
+   </header>
+-  <section class="container reveal" style="--i:3">
++  <section class="container">
+     <TagCloud groups={groups} />
+   </section>
+ </BaseLayout>
+diff --git a/src/site.config.ts b/src/site.config.ts
+index c6afe6f..6616297 100644
+--- a/src/site.config.ts
++++ b/src/site.config.ts
+@@ -1,9 +1,10 @@
+ // Everything personal about the site lives here. Edit freely.
+ export const SITE = {
+-  title: 'Translation Unit',
+-  tagline: 'A C++ engineering journal',
++  title: 'Dev Notes',
++  tagline: 'An engineering journal',
++  headline: 'Notes on computer science and software engineering.',
+   description:
+-    'Daily notes on modern C++: ownership, templates, the standard library, performance and the tooling around it.',
++    'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
+   author: 'Revanth',
+   locale: 'en-IN',
+   // Used for "Edit this page" links. Point it at your repo once it exists.
+@@ -14,22 +15,35 @@ export const SITE = {
+     linkedin: 'https://www.linkedin.com/in/your-handle',
+     email: 'mailto:you@example.com',
+   },
+-  homeRecentCount: 6,
++  homeRecentCount: 5,
++  homePostsPerSubject: 3,
+ };
+ 
+ export const NAV = [
++  { label: 'Subjects', href: '/categories/' },
+   { label: 'Articles', href: '/articles/' },
+-  { label: 'Topics', href: '/categories/' },
+-  { label: 'Tags', href: '/tags/' },
+   { label: 'Archive', href: '/archive/' },
++  { label: 'Tags', href: '/tags/' },
+   { label: 'About', href: '/about/' },
+ ];
+ 
+-// Optional descriptions for categories. Any category used in a post works
+-// without being listed here; listing it just adds a blurb on the topics page.
+-export const CATEGORY_INFO: Record<string, string> = {
+-  'Memory & Ownership': 'Smart pointers, RAII, lifetimes and who is responsible for freeing what.',
+-  Language: 'Core language features: value categories, templates, constexpr and friends.',
+-  'Standard Library': 'Containers, algorithms and the guarantees the STL actually gives you.',
+-  Tooling: 'Compilers, sanitizers, build systems and debugging workflows.',
+-};
++// Subjects are the top-level categories. The `category` in an article's
++// frontmatter must match a `name` here to pick up its slug, code and blurb.
++// Order here is the order on the home and subjects pages. A category that is
++// used in an article but missing here still works; it is listed after these.
++export interface Subject {
++  name: string;
++  slug: string;
++  code: string;
++  description: string;
++}
++
++export const SUBJECTS: Subject[] = [
++  { name: 'C++', slug: 'cpp', code: 'CPP', description: 'Modern C++: ownership, value categories, templates, the standard library and tooling.' },
++  { name: 'Operating Systems', slug: 'operating-systems', code: 'OS', description: 'Processes, memory, scheduling, file systems and the kernel interfaces behind them.' },
++  { name: 'Distributed Systems', slug: 'distributed-systems', code: 'DIST', description: 'Time, ordering, replication, consensus and failure in systems of many machines.' },
++  { name: 'Computer Networks', slug: 'computer-networks', code: 'NET', description: 'TCP/IP, routing, congestion control and what actually happens on the wire.' },
++  { name: 'Database Systems', slug: 'database-systems', code: 'DB', description: 'Storage engines, indexing, transactions, isolation and query execution.' },
++  { name: 'System Design', slug: 'system-design', code: 'SD', description: 'Trade-offs in building large services: caching, queues, sharding and scale.' },
++  { name: 'Algorithms', slug: 'algorithms', code: 'ALGO', description: 'Data structures and algorithms, with proofs and complexity where it matters.' },
++];
+diff --git a/src/styles/global.css b/src/styles/global.css
+index e1cfc27..2da4194 100644
+--- a/src/styles/global.css
++++ b/src/styles/global.css
+@@ -1,78 +1,66 @@
+ /* ------------------------------------------------------------------ tokens */
+ :root {
+-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+-  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+-  --radius-sm: 8px;
+-  --radius: 14px;
+-  --radius-lg: 20px;
+-  --container: 1160px;
++  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
++  --font-serif: 'Source Serif 4 Variable', 'Source Serif Pro', Charter, Georgia, serif;
++  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
++
++  --radius-sm: 4px;
++  --radius: 8px;
++  --radius-lg: 10px;
++  --container: 1120px;
++  --measure: 700px;
+   --gutter: clamp(1.15rem, 4vw, 2rem);
+-  --header-h: 64px;
++  --header-h: 60px;
+   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+ 
+ :root,
+ [data-theme='light'] {
+   color-scheme: light;
+-  --bg: #f8f7f4;
++  --bg: #fbfbfc;
+   --surface: #ffffff;
+-  --surface-2: #f1f0ec;
+-  --border: rgba(24, 22, 30, 0.085);
+-  --border-strong: rgba(24, 22, 30, 0.16);
+-  --text: #16161b;
+-  --text-2: #393942;
+-  --muted: #676772;
+-  --faint: #9c9ca5;
+-  --accent: #c8461b;
+-  --accent-text: #b23d14;
+-  --accent-soft: rgba(200, 70, 27, 0.08);
+-  --accent-line: rgba(200, 70, 27, 0.35);
+-  --glow: rgba(200, 70, 27, 0.07);
+-  --code-bg: #fcfcfa;
+-  --code-chrome: #f3f2ee;
+-  --inline-code-bg: rgba(24, 22, 30, 0.055);
+-  --line-number: #b9b9c0;
+-  --shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 12px 32px -18px rgba(20, 20, 30, 0.18);
+-  --shadow-lg: 0 24px 60px -24px rgba(20, 20, 30, 0.28);
+-  --header-bg: rgba(248, 247, 244, 0.78);
+-  --heat-0: rgba(24, 22, 30, 0.06);
+-  --heat-1: #f6c7ae;
+-  --heat-2: #ee9a70;
+-  --heat-3: #dd6a37;
+-  --heat-4: #b9410f;
+-  --grid-dot: rgba(24, 22, 30, 0.09);
++  --surface-2: #f2f3f5;
++  --border: rgba(15, 23, 42, 0.09);
++  --border-strong: rgba(15, 23, 42, 0.18);
++  --text: #111418;
++  --text-2: #30353c;
++  --muted: #5f6670;
++  --faint: #8d939b;
++  --accent: #2552c4;
++  --accent-text: #1f47ab;
++  --accent-soft: rgba(37, 82, 196, 0.08);
++  --accent-line: rgba(37, 82, 196, 0.38);
++  --code-bg: #f6f7f9;
++  --code-chrome: #eef0f3;
++  --inline-code-bg: #f0f1f4;
++  --line-number: #b3b8bf;
++  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -16px rgba(15, 23, 42, 0.18);
++  --shadow-lg: 0 24px 60px -24px rgba(15, 23, 42, 0.3);
++  --header-bg: rgba(251, 251, 252, 0.88);
+ }
+ 
+ [data-theme='dark'] {
+   color-scheme: dark;
+-  --bg: #09090b;
+-  --surface: #111114;
+-  --surface-2: #18181c;
+-  --border: rgba(255, 255, 255, 0.07);
+-  --border-strong: rgba(255, 255, 255, 0.14);
+-  --text: #ededf0;
+-  --text-2: #c9c9d1;
+-  --muted: #92929c;
+-  --faint: #5d5d67;
+-  --accent: #ff8a57;
+-  --accent-text: #ff9d70;
+-  --accent-soft: rgba(255, 138, 87, 0.1);
+-  --accent-line: rgba(255, 138, 87, 0.4);
+-  --glow: rgba(255, 138, 87, 0.08);
+-  --code-bg: #0d0d10;
+-  --code-chrome: #141418;
+-  --inline-code-bg: rgba(255, 255, 255, 0.07);
+-  --line-number: #45454e;
+-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -18px rgba(0, 0, 0, 0.7);
++  --bg: #0f1114;
++  --surface: #15181c;
++  --surface-2: #1b1f24;
++  --border: rgba(255, 255, 255, 0.08);
++  --border-strong: rgba(255, 255, 255, 0.16);
++  --text: #e7e9ec;
++  --text-2: #c4c8ce;
++  --muted: #8f96a0;
++  --faint: #5f6670;
++  --accent: #82a8f4;
++  --accent-text: #9fbcf7;
++  --accent-soft: rgba(130, 168, 244, 0.1);
++  --accent-line: rgba(130, 168, 244, 0.42);
++  --code-bg: #131619;
++  --code-chrome: #181b20;
++  --inline-code-bg: #1d2127;
++  --line-number: #464c55;
++  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -16px rgba(0, 0, 0, 0.7);
+   --shadow-lg: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+-  --header-bg: rgba(9, 9, 11, 0.72);
+-  --heat-0: rgba(255, 255, 255, 0.06);
+-  --heat-1: #4a2618;
+-  --heat-2: #8a3d1d;
+-  --heat-3: #d4622e;
+-  --heat-4: #ff9561;
+-  --grid-dot: rgba(255, 255, 255, 0.07);
++  --header-bg: rgba(15, 17, 20, 0.88);
+ }
+ 
+ /* ------------------------------------------------------------------ base */
+@@ -89,15 +77,6 @@ html {
+   background: var(--bg);
+ }
+ 
+-@media (prefers-reduced-motion: no-preference) {
+-  html {
+-    scroll-behavior: smooth;
+-  }
+-  @view-transition {
+-    navigation: auto;
+-  }
+-}
+-
+ body {
+   margin: 0;
+   min-height: 100vh;
+@@ -107,17 +86,19 @@ body {
+   color: var(--text);
+   font-family: var(--font-sans);
+   font-size: 16px;
+-  line-height: 1.65;
+-  font-feature-settings: 'cv11', 'ss01', 'ss03';
++  line-height: 1.6;
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+   text-rendering: optimizeLegibility;
+ }
+ 
+-h1, h2, h3 {
++h1,
++h2,
++h3,
++h4 {
+   font-family: var(--font-sans);
+-  letter-spacing: -0.015em;
+   font-weight: 600;
++  letter-spacing: -0.012em;
+ }
+ 
+ html.theme-switching *,
+@@ -154,7 +135,7 @@ button {
+ :focus-visible {
+   outline: 2px solid var(--accent);
+   outline-offset: 3px;
+-  border-radius: 6px;
++  border-radius: 3px;
+ }
+ 
+ .container {
+@@ -194,56 +175,36 @@ button {
+ .eyebrow {
+   display: inline-flex;
+   align-items: center;
+-  gap: 0.55rem;
+-  font-family: var(--font-mono);
+-  font-size: 0.74rem;
++  gap: 0.5rem;
++  font-size: 0.78rem;
++  font-weight: 500;
+   letter-spacing: 0.06em;
+   text-transform: uppercase;
+   color: var(--muted);
+ }
+ 
+-.eyebrow .dot,
+-.dot {
+-  width: 7px;
+-  height: 7px;
+-  border-radius: 50%;
+-  background: var(--accent);
+-  box-shadow: 0 0 0 4px var(--accent-soft);
+-  flex: none;
+-}
+-
+-.serif {
+-  font-family: var(--font-serif);
+-  font-optical-sizing: auto;
+-}
+-
+ .page-head {
+-  padding-block: clamp(3rem, 8vw, 5.5rem) clamp(2rem, 4vw, 3rem);
++  padding-block: clamp(2.5rem, 6vw, 4rem) clamp(1.5rem, 3vw, 2.25rem);
+ }
+ 
+ .page-title {
+-  margin: 0.9rem 0 0.75rem;
+-  font-family: var(--font-serif);
+-  font-weight: 400;
+-  font-size: clamp(2.4rem, 6vw, 3.6rem);
+-  line-height: 1.04;
+-  letter-spacing: -0.025em;
+-}
+-
+-.page-title em {
+-  font-style: italic;
+-  color: var(--accent-text);
++  margin: 0.6rem 0 0.6rem;
++  font-size: clamp(1.9rem, 4vw, 2.6rem);
++  font-weight: 600;
++  line-height: 1.15;
++  letter-spacing: -0.022em;
+ }
+ 
+ .page-lede {
+-  max-width: 60ch;
++  max-width: 62ch;
+   margin: 0;
+   color: var(--muted);
+-  font-size: 1.075rem;
++  font-size: 1.05rem;
++  line-height: 1.6;
+ }
+ 
+ .section {
+-  padding-block: clamp(2rem, 5vw, 3.5rem);
++  padding-block: clamp(1.75rem, 4vw, 2.75rem);
+ }
+ 
+ .section-head {
+@@ -251,27 +212,18 @@ button {
+   align-items: baseline;
+   justify-content: space-between;
+   gap: 1rem;
+-  margin-bottom: 1.5rem;
++  padding-top: 0.85rem;
++  margin-bottom: 1.25rem;
++  border-top: 1px solid var(--text);
+ }
+ 
+ .section-title {
+   margin: 0;
+-  font-size: 0.8rem;
+-  font-family: var(--font-mono);
+-  font-weight: 500;
++  font-size: 0.78rem;
++  font-weight: 600;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+-  color: var(--muted);
+-  display: flex;
+-  align-items: center;
+-  gap: 0.75rem;
+-}
+-
+-.section-title::after {
+-  content: '';
+-  width: 2.5rem;
+-  height: 1px;
+-  background: var(--border-strong);
++  color: var(--text);
+ }
+ 
+ .link-arrow {
+@@ -280,34 +232,27 @@ button {
+   gap: 0.35rem;
+   font-size: 0.875rem;
+   color: var(--muted);
+-  transition: color 0.2s var(--ease);
+-}
+-.link-arrow svg {
+-  transition: transform 0.25s var(--ease);
++  transition: color 0.15s;
+ }
+ .link-arrow:hover {
+-  color: var(--text);
+-}
+-.link-arrow:hover svg {
+-  transform: translateX(3px);
++  color: var(--accent-text);
+ }
+ 
+ .btn {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.5rem;
+-  height: 2.75rem;
+-  padding-inline: 1.15rem;
+-  border-radius: 999px;
++  height: 2.5rem;
++  padding-inline: 1rem;
++  border-radius: var(--radius);
+   border: 1px solid var(--border-strong);
+   background: var(--surface);
+   font-size: 0.9rem;
+   font-weight: 500;
+   cursor: pointer;
+-  transition: transform 0.2s var(--ease), background 0.2s, border-color 0.2s, box-shadow 0.2s;
++  transition: background 0.15s, border-color 0.15s, color 0.15s;
+ }
+ .btn:hover {
+-  transform: translateY(-1px);
+   border-color: var(--text-2);
+ }
+ .btn-primary {
+@@ -316,20 +261,13 @@ button {
+   color: var(--bg);
+ }
+ .btn-primary:hover {
+-  border-color: var(--text);
+-  box-shadow: 0 10px 30px -12px var(--accent-line);
+-}
+-.btn svg {
+-  transition: transform 0.25s var(--ease);
+-}
+-.btn:hover svg {
+-  transform: translateX(2px);
++  background: var(--text-2);
+ }
+ 
+ .tag-list {
+   display: flex;
+   flex-wrap: wrap;
+-  gap: 0.4rem;
++  gap: 0.35rem 0.75rem;
+   margin: 0;
+   padding: 0;
+   list-style: none;
+@@ -338,63 +276,64 @@ button {
+ .tag {
+   position: relative;
+   z-index: 2;
+-  display: inline-flex;
+-  align-items: center;
+-  height: 1.6rem;
+-  padding-inline: 0.6rem;
+-  border-radius: 999px;
+-  border: 1px solid var(--border);
+-  background: var(--surface-2);
+   color: var(--muted);
+   font-family: var(--font-mono);
+-  font-size: 0.72rem;
++  font-size: 0.76rem;
+   white-space: nowrap;
+-  transition: color 0.2s, border-color 0.2s, background 0.2s;
++  transition: color 0.15s;
+ }
+ .tag::before {
+   content: '#';
+-  margin-right: 0.15rem;
+-  opacity: 0.55;
++  opacity: 0.6;
+ }
+ .tag:hover {
+   color: var(--accent-text);
+-  border-color: var(--accent-line);
+-  background: var(--accent-soft);
+ }
+ 
+ .meta {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+-  gap: 0.35rem 0.6rem;
++  gap: 0.3rem 0.55rem;
+   color: var(--muted);
+-  font-family: var(--font-mono);
+-  font-size: 0.75rem;
+-  letter-spacing: 0.01em;
++  font-size: 0.82rem;
+ }
+ .meta .sep {
+-  opacity: 0.45;
++  opacity: 0.5;
++}
++
++.subject-code {
++  display: inline-block;
++  padding: 0.05rem 0.35rem;
++  border: 1px solid var(--border-strong);
++  border-radius: var(--radius-sm);
++  font-family: var(--font-mono);
++  font-size: 0.68rem;
++  font-weight: 500;
++  letter-spacing: 0.04em;
++  color: var(--text-2);
++  line-height: 1.5;
+ }
+ 
+ .chip-row {
+   display: flex;
+   flex-wrap: wrap;
+-  gap: 0.5rem;
++  gap: 0.4rem;
+ }
+ 
+ .chip {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.45rem;
+-  height: 2.1rem;
+-  padding-inline: 0.85rem;
+-  border-radius: 999px;
++  height: 2rem;
++  padding-inline: 0.75rem;
++  border-radius: var(--radius);
+   border: 1px solid var(--border);
+   background: var(--surface);
+   color: var(--text-2);
+   font-size: 0.85rem;
+   cursor: pointer;
+-  transition: all 0.2s var(--ease);
++  transition: border-color 0.15s, background 0.15s, color 0.15s;
+ }
+ .chip .count {
+   font-family: var(--font-mono);
+@@ -405,84 +344,20 @@ button {
+   border-color: var(--border-strong);
+   color: var(--text);
+ }
+-.chip[aria-pressed='true'],
+-.chip.is-active {
++.chip[aria-pressed='true'] {
+   background: var(--text);
+   border-color: var(--text);
+   color: var(--bg);
+ }
+-.chip[aria-pressed='true'] .count,
+-.chip.is-active .count {
++.chip[aria-pressed='true'] .count {
+   color: inherit;
+-  opacity: 0.6;
+-}
+-
+-/* Hover spotlight shared by cards. JS sets --mx/--my. */
+-[data-spotlight] {
+-  position: relative;
+-  isolation: isolate;
+-}
+-[data-spotlight]::before {
+-  content: '';
+-  position: absolute;
+-  inset: 0;
+-  z-index: -1;
+-  border-radius: inherit;
+-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), var(--glow), transparent 45%);
+-  opacity: 0;
+-  transition: opacity 0.35s var(--ease);
+-  pointer-events: none;
+-}
+-[data-spotlight]:hover::before {
+-  opacity: 1;
+-}
+-
+-.grid-bg {
+-  position: absolute;
+-  inset: 0;
+-  z-index: -1;
+-  pointer-events: none;
+-  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+-  background-size: 22px 22px;
+-  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 30%, transparent 75%);
+-}
+-
+-.glow-bg {
+-  position: absolute;
+-  z-index: -1;
+-  pointer-events: none;
+-  width: 640px;
+-  height: 420px;
+-  top: -220px;
+-  left: 50%;
+-  transform: translateX(-50%);
+-  background: radial-gradient(closest-side, var(--accent-soft), transparent);
+-  filter: blur(30px);
+-}
+-
+-/* Entrance animation, staggered with --i */
+-@media (prefers-reduced-motion: no-preference) {
+-  .reveal {
+-    animation: reveal 0.7s var(--ease) both;
+-    animation-delay: calc(var(--i, 0) * 60ms);
+-  }
+-}
+-@keyframes reveal {
+-  from {
+-    opacity: 0;
+-    transform: translateY(10px);
+-  }
+-  to {
+-    opacity: 1;
+-    transform: none;
+-  }
++  opacity: 0.65;
+ }
+ 
++/* Article listings are a single editorial column of rows. */
+ .post-grid {
+   display: grid;
+-  gap: 1.1rem;
+-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
++  border-top: 1px solid var(--border);
+ }
+ 
+ .empty {
+@@ -493,7 +368,7 @@ button {
+   border-radius: var(--radius);
+ }
+ 
+-/* Keep C++ operators literal (no -> or != ligatures) in code. */
++/* Keep code operators literal (no -> or != ligatures). */
+ .expressive-code pre,
+ .expressive-code code,
+ code,
+diff --git a/src/styles/prose.css b/src/styles/prose.css
+index f74fc1b..0533d53 100644
+--- a/src/styles/prose.css
++++ b/src/styles/prose.css
+@@ -1,15 +1,26 @@
+-/* Typography for rendered Markdown articles. */
++/* Typography for rendered Markdown articles: serif body, sans headings, mono code. */
+ .prose {
+-  --prose-size: 1.05rem;
++  --prose-size: 1.125rem;
++  font-family: var(--font-serif);
++  font-optical-sizing: auto;
+   font-size: var(--prose-size);
+-  line-height: 1.78;
++  line-height: 1.7;
+   color: var(--text-2);
+   overflow-wrap: break-word;
++  hanging-punctuation: first;
+ }
+ 
+-.prose code {
+-  font-family: var(--font-mono);
+-  font-size: 0.88em;
++.prose li,
++.prose td,
++.prose th,
++.prose aside.callout {
++  font-family: inherit;
++}
++
++.prose table,
++.prose aside.callout,
++.prose .table-wrap {
++  font-family: var(--font-sans);
+ }
+ 
+ .prose > :first-child {
+@@ -32,27 +43,27 @@
+ .prose h4 {
+   position: relative;
+   color: var(--text);
+-  font-weight: 650;
+-  letter-spacing: -0.018em;
++  font-family: var(--font-sans);
++  font-weight: 600;
++  letter-spacing: -0.012em;
+   line-height: 1.3;
+   scroll-margin-top: calc(var(--header-h) + 1.5rem);
+ }
+ 
+ .prose h2 {
+-  margin: 2.6em 0 0.8em;
+-  font-size: 1.55rem;
+-  padding-top: 1.6em;
+-  border-top: 1px solid var(--border);
++  margin: 2.2em 0 0.7em;
++  font-size: 1.5rem;
+ }
+ 
+ .prose h3 {
+-  margin: 2em 0 0.6em;
+-  font-size: 1.22rem;
++  margin: 1.8em 0 0.5em;
++  font-size: 1.2rem;
+ }
+ 
+ .prose h4 {
+-  margin: 1.8em 0 0.5em;
+-  font-size: 1.04rem;
++  margin: 1.6em 0 0.4em;
++  font-size: 1.02rem;
++  text-transform: none;
+ }
+ 
+ .prose .heading-anchor {
+@@ -77,14 +88,14 @@
+ 
+ .prose strong {
+   color: var(--text);
+-  font-weight: 620;
++  font-weight: 650;
+ }
+ 
+ .prose a:not(.heading-anchor) {
+   color: var(--text);
+   text-decoration: underline;
+   text-decoration-color: var(--accent-line);
+-  text-decoration-thickness: 1.5px;
++  text-decoration-thickness: 1px;
+   text-underline-offset: 3px;
+   transition: color 0.2s, text-decoration-color 0.2s;
+ }
+@@ -128,12 +139,9 @@
+ 
+ .prose blockquote {
+   padding: 0.2em 0 0.2em 1.25em;
+-  border-left: 2px solid var(--accent-line);
++  border-left: 3px solid var(--border-strong);
+   color: var(--muted);
+-  font-family: var(--font-serif);
+-  font-size: 1.2em;
+   font-style: italic;
+-  line-height: 1.6;
+ }
+ .prose blockquote p:last-child {
+   margin-bottom: 0;
+@@ -141,13 +149,12 @@
+ 
+ /* Inline code */
+ .prose :not(pre) > code {
+-  padding: 0.14em 0.4em;
+-  border-radius: 6px;
++  padding: 0.12em 0.36em;
++  border-radius: 4px;
+   background: var(--inline-code-bg);
+-  border: 1px solid var(--border);
+   color: var(--text);
+   font-family: var(--font-mono);
+-  font-size: 0.84em;
++  font-size: 0.8em;
+   font-variant-ligatures: none;
+   white-space: break-spaces;
+ }
+@@ -209,12 +216,13 @@
+   --c: var(--accent);
+   position: relative;
+   padding: 1rem 1.2rem 1rem 1.25rem;
+-  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+-  border-radius: var(--radius);
+-  background: color-mix(in srgb, var(--c) 7%, transparent);
++  border: 1px solid var(--border);
++  border-left: 3px solid var(--c);
++  border-radius: var(--radius-sm);
++  background: var(--surface);
+   color: var(--text-2);
+-  font-size: 0.95em;
+-  line-height: 1.7;
++  font-size: 0.9em;
++  line-height: 1.65;
+ }
+ .prose aside.callout > :last-child {
+   margin-bottom: 0;
+@@ -225,10 +233,9 @@
+   gap: 0.5rem;
+   margin-bottom: 0.35rem;
+   color: var(--c);
+-  font-family: var(--font-mono);
+-  font-size: 0.74rem;
++  font-size: 0.76rem;
+   font-weight: 600;
+-  letter-spacing: 0.08em;
++  letter-spacing: 0.06em;
+   text-transform: uppercase;
+ }
+ .prose aside.callout .callout-title::before {
+@@ -300,12 +307,9 @@
+ 
+ @media (max-width: 640px) {
+   .prose {
+-    --prose-size: 1rem;
++    --prose-size: 1.0625rem;
+   }
+   .prose h2 {
+-    font-size: 1.35rem;
+-  }
+-  .prose .expressive-code {
+-    margin-inline: calc(var(--gutter) * -0.5);
++    font-size: 1.32rem;
+   }
+ }

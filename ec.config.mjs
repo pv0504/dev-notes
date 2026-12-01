@@ -4,7 +4,7 @@ import { defineEcConfig } from 'astro-expressive-code';
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 
 export default defineEcConfig({
-      themes: ['vitesse-dark', 'vitesse-light'],
+      themes: ['github-dark-dimmed', 'github-light'],
       themeCssSelector: (theme) => `[data-theme='${theme.type}']`,
       useDarkModeMediaQuery: false,
       plugins: [pluginLineNumbers()],
@@ -16,15 +16,15 @@ export default defineEcConfig({
         },
       },
       styleOverrides: {
-        borderRadius: '14px',
+        borderRadius: '6px',
         borderColor: 'var(--border)',
         codeBackground: 'var(--code-bg)',
-        codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
-        codeFontSize: '0.86rem',
-        codeLineHeight: '1.7',
+        codeFontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+        codeFontSize: '0.85rem',
+        codeLineHeight: '1.65',
         codePaddingBlock: '1.1rem',
         codePaddingInline: '1.25rem',
-        uiFontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
+        uiFontFamily: "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif",
         uiFontSize: '0.78rem',
         frames: {
           editorTabBarBackground: 'var(--code-chrome)',

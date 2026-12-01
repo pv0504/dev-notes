@@ -1,9 +1,10 @@
 // Everything personal about the site lives here. Edit freely.
 export const SITE = {
-  title: 'Translation Unit',
-  tagline: 'A C++ engineering journal',
+  title: 'Dev Notes',
+  tagline: 'An engineering journal',
+  headline: 'Notes on computer science and software engineering.',
   description:
-    'Daily notes on modern C++: ownership, templates, the standard library, performance and the tooling around it.',
+    'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
   author: 'Revanth',
   locale: 'en-IN',
   // Used for "Edit this page" links. Point it at your repo once it exists.
@@ -14,22 +15,35 @@ export const SITE = {
     linkedin: 'https://www.linkedin.com/in/your-handle',
     email: 'mailto:you@example.com',
   },
-  homeRecentCount: 6,
+  homeRecentCount: 5,
+  homePostsPerSubject: 3,
 };
 
 export const NAV = [
+  { label: 'Subjects', href: '/categories/' },
   { label: 'Articles', href: '/articles/' },
-  { label: 'Topics', href: '/categories/' },
-  { label: 'Tags', href: '/tags/' },
   { label: 'Archive', href: '/archive/' },
+  { label: 'Tags', href: '/tags/' },
   { label: 'About', href: '/about/' },
 ];
 
-// Optional descriptions for categories. Any category used in a post works
-// without being listed here; listing it just adds a blurb on the topics page.
-export const CATEGORY_INFO: Record<string, string> = {
-  'Memory & Ownership': 'Smart pointers, RAII, lifetimes and who is responsible for freeing what.',
-  Language: 'Core language features: value categories, templates, constexpr and friends.',
-  'Standard Library': 'Containers, algorithms and the guarantees the STL actually gives you.',
-  Tooling: 'Compilers, sanitizers, build systems and debugging workflows.',
-};
+// Subjects are the top-level categories. The `category` in an article's
+// frontmatter must match a `name` here to pick up its slug, code and blurb.
+// Order here is the order on the home and subjects pages. A category that is
+// used in an article but missing here still works; it is listed after these.
+export interface Subject {
+  name: string;
+  slug: string;
+  code: string;
+  description: string;
+}
+
+export const SUBJECTS: Subject[] = [
+  { name: 'C++', slug: 'cpp', code: 'CPP', description: 'Modern C++: ownership, value categories, templates, the standard library and tooling.' },
+  { name: 'Operating Systems', slug: 'operating-systems', code: 'OS', description: 'Processes, memory, scheduling, file systems and the kernel interfaces behind them.' },
+  { name: 'Distributed Systems', slug: 'distributed-systems', code: 'DIST', description: 'Time, ordering, replication, consensus and failure in systems of many machines.' },
+  { name: 'Computer Networks', slug: 'computer-networks', code: 'NET', description: 'TCP/IP, routing, congestion control and what actually happens on the wire.' },
+  { name: 'Database Systems', slug: 'database-systems', code: 'DB', description: 'Storage engines, indexing, transactions, isolation and query execution.' },
+  { name: 'System Design', slug: 'system-design', code: 'SD', description: 'Trade-offs in building large services: caching, queues, sharding and scale.' },
+  { name: 'Algorithms', slug: 'algorithms', code: 'ALGO', description: 'Data structures and algorithms, with proofs and complexity where it matters.' },
+];

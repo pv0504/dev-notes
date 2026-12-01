@@ -1,0 +1,138 @@
+---
+import { SUBJECTS } from '@/site.config';
+import { type Post, type Group, postHref, formatShort, subjectFor } from '@/lib/posts';
+import { url } from '@/lib/url';
+
+interface Props {
+  groups: Group[];
+  /** "compact": one line per subject. "full": blurb and latest articles. */
+  variant?: 'compact' | 'full';
+  /** Also list configured subjects that have no articles yet. */
+  showEmpty?: boolean;
+}
+const { groups, variant = 'compact', showEmpty = true } = Astro.props;
+
+const byName = new Map(groups.map((g) => [g.name, g]));
+const names = [...SUBJECTS.map((s) => s.name), ...groups.map((g) => g.name).filter((n) => !SUBJECTS.some((s) => s.name === n))];
+const items = names
+  .map((name) => ({ subject: subjectFor(name), posts: byName.get(name)?.posts ?? ([] as Post[]) }))
+  .filter((i) => showEmpty || i.posts.length > 0);
+---
+<ul class:list={['subjects', variant]}>
+  {
+    items.map(({ subject, posts }) => {
+      const empty = posts.length === 0;
+      return (
+        <li class:list={{ 'is-empty': empty }}>
+          {empty ? (
+            <span class="head">
+              <span class="subject-code">{subject.code}</span>
+              <span class="name">{subject.name}</span>
+              <span class="count">soon</span>
+            </span>
+          ) : (
+            <a class="head" href={url(`/categories/${subject.slug}/`)}>
+              <span class="subject-code">{subject.code}</span>
+              <span class="name">{subject.name}</span>
+              <span class="count">{posts.length}</span>
+            </a>
+          )}
+          {variant === 'full' && subject.description && <p class="blurb">{subject.description}</p>}
+          {variant === 'full' && !empty && (
+            <ol class="latest">
+              {posts.slice(0, 3).map((p) => (
+                <li>
+                  <a href={url(postHref(p))}>
+                    <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
+                    <span>{p.data.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .subjects {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+  .compact {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    column-gap: 2rem;
+  }
+  .compact > li {
+    border-bottom: 1px solid var(--border);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.8rem 0;
+  }
+  .name {
+    flex: 1;
+    font-weight: 500;
+    transition: color 0.15s;
+  }
+  a.head:hover .name {
+    color: var(--accent-text);
+  }
+  .count {
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-empty .name,
+  .is-empty .subject-code {
+    color: var(--faint);
+    border-color: var(--border);
+  }
+
+  .full {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 0 2.5rem;
+  }
+  .full > li {
+    padding: 0.4rem 0 1.6rem;
+    border-top: 1px solid var(--border);
+  }
+  .full .name {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .blurb {
+    margin: 0 0 0.8rem;
+    color: var(--muted);
+    font-size: 0.93rem;
+  }
+  .latest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .latest a {
+    display: grid;
+    grid-template-columns: 4.2rem 1fr;
+    gap: 0.75rem;
+    font-size: 0.93rem;
+    color: var(--text-2);
+  }
+  .latest a:hover span {
+    color: var(--accent-text);
+  }
+  .latest time {
+    color: var(--faint);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

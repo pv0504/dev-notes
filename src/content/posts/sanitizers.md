@@ -2,7 +2,7 @@
 title: "Catching memory bugs with AddressSanitizer and UBSan"
 description: "Two compiler flags that find use-after-free, buffer overflows and undefined behaviour in seconds. How to enable them, read the reports and wire them into CMake."
 date: 2026-11-24
-category: "Tooling"
+category: "C++"
 tags: ["debugging", "sanitizers", "gcc", "clang"]
 ---
 

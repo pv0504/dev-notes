@@ -1,17 +1,17 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import CategoryTiles from '@/components/CategoryTiles.astro';
+import SubjectIndex from '@/components/SubjectIndex.astro';
 import { getPosts, groupByCategory } from '@/lib/posts';
 
 const groups = groupByCategory(await getPosts());
 ---
-<BaseLayout title="Topics" description="Articles grouped by topic.">
+<BaseLayout title="Subjects" description="Articles grouped by subject.">
   <header class="container page-head">
-    <span class="eyebrow reveal"><span class="dot"></span>{groups.length} topics</span>
-    <h1 class="page-title reveal" style="--i:1">Browse by <em>topic</em></h1>
-    <p class="page-lede reveal" style="--i:2">Each article lives in exactly one topic. Tags cut across them.</p>
+    <span class="eyebrow">Subjects</span>
+    <h1 class="page-title">Browse by subject</h1>
+    <p class="page-lede">Every article belongs to one subject. Tags connect related ideas across subjects.</p>
   </header>
   <section class="container">
-    <CategoryTiles groups={groups} showPosts />
+    <SubjectIndex groups={groups} variant="full" />
   </section>
 </BaseLayout>

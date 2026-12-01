@@ -1,15 +1,26 @@
-/* Typography for rendered Markdown articles. */
+/* Typography for rendered Markdown articles: serif body, sans headings, mono code. */
 .prose {
-  --prose-size: 1.05rem;
+  --prose-size: 1.125rem;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
   font-size: var(--prose-size);
-  line-height: 1.78;
+  line-height: 1.7;
   color: var(--text-2);
   overflow-wrap: break-word;
+  hanging-punctuation: first;
 }
 
-.prose code {
-  font-family: var(--font-mono);
-  font-size: 0.88em;
+.prose li,
+.prose td,
+.prose th,
+.prose aside.callout {
+  font-family: inherit;
+}
+
+.prose table,
+.prose aside.callout,
+.prose .table-wrap {
+  font-family: var(--font-sans);
 }
 
 .prose > :first-child {
@@ -32,27 +43,27 @@
 .prose h4 {
   position: relative;
   color: var(--text);
-  font-weight: 650;
-  letter-spacing: -0.018em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.012em;
   line-height: 1.3;
   scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
 
 .prose h2 {
-  margin: 2.6em 0 0.8em;
-  font-size: 1.55rem;
-  padding-top: 1.6em;
-  border-top: 1px solid var(--border);
+  margin: 2.2em 0 0.7em;
+  font-size: 1.5rem;
 }
 
 .prose h3 {
-  margin: 2em 0 0.6em;
-  font-size: 1.22rem;
+  margin: 1.8em 0 0.5em;
+  font-size: 1.2rem;
 }
 
 .prose h4 {
-  margin: 1.8em 0 0.5em;
-  font-size: 1.04rem;
+  margin: 1.6em 0 0.4em;
+  font-size: 1.02rem;
+  text-transform: none;
 }
 
 .prose .heading-anchor {
@@ -77,14 +88,14 @@
 
 .prose strong {
   color: var(--text);
-  font-weight: 620;
+  font-weight: 650;
 }
 
 .prose a:not(.heading-anchor) {
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: var(--accent-line);
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color 0.2s, text-decoration-color 0.2s;
 }
@@ -128,12 +139,9 @@
 
 .prose blockquote {
   padding: 0.2em 0 0.2em 1.25em;
-  border-left: 2px solid var(--accent-line);
+  border-left: 3px solid var(--border-strong);
   color: var(--muted);
-  font-family: var(--font-serif);
-  font-size: 1.2em;
   font-style: italic;
-  line-height: 1.6;
 }
 .prose blockquote p:last-child {
   margin-bottom: 0;
@@ -141,13 +149,12 @@
 
 /* Inline code */
 .prose :not(pre) > code {
-  padding: 0.14em 0.4em;
-  border-radius: 6px;
+  padding: 0.12em 0.36em;
+  border-radius: 4px;
   background: var(--inline-code-bg);
-  border: 1px solid var(--border);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.84em;
+  font-size: 0.8em;
   font-variant-ligatures: none;
   white-space: break-spaces;
 }
@@ -209,12 +216,13 @@
   --c: var(--accent);
   position: relative;
   padding: 1rem 1.2rem 1rem 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--c) 7%, transparent);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--c);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--text-2);
-  font-size: 0.95em;
-  line-height: 1.7;
+  font-size: 0.9em;
+  line-height: 1.65;
 }
 .prose aside.callout > :last-child {
   margin-bottom: 0;
@@ -225,10 +233,9 @@
   gap: 0.5rem;
   margin-bottom: 0.35rem;
   color: var(--c);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .prose aside.callout .callout-title::before {
@@ -300,12 +307,9 @@
 
 @media (max-width: 640px) {
   .prose {
-    --prose-size: 1rem;
+    --prose-size: 1.0625rem;
   }
   .prose h2 {
-    font-size: 1.35rem;
-  }
-  .prose .expressive-code {
-    margin-inline: calc(var(--gutter) * -0.5);
+    font-size: 1.32rem;
   }
 }

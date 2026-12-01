@@ -7,11 +7,11 @@ const groups = groupByTag(await getPosts());
 ---
 <BaseLayout title="Tags" description="Every tag used in the journal.">
   <header class="container page-head">
-    <span class="eyebrow reveal"><span class="dot"></span>{groups.length} tags</span>
-    <h1 class="page-title reveal" style="--i:1">Index of <em>tags</em></h1>
-    <p class="page-lede reveal" style="--i:2">Fine-grained labels that connect articles across topics. Sorted by how often they appear.</p>
+    <span class="eyebrow">{groups.length} tags</span>
+    <h1 class="page-title">Index of tags</h1>
+    <p class="page-lede">Fine-grained labels that connect articles across subjects. Sorted by how often they appear.</p>
   </header>
-  <section class="container reveal" style="--i:3">
+  <section class="container">
     <TagCloud groups={groups} />
   </section>
 </BaseLayout>

@@ -2,7 +2,7 @@
 title: "constexpr, consteval and constinit: who runs when"
 description: "Three keywords that all sound like 'compile time' but promise different things. A practical guide with examples that compile."
 date: 2026-11-27
-category: "Language"
+category: "C++"
 tags: ["constexpr", "cpp20", "compile-time"]
 ---
 

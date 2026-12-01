@@ -34,7 +34,7 @@ const year = new Date().getFullYear();
   </div>
   <div class="container legal">
     <span>&copy; {year} {SITE.author}</span>
-    <span class="mono">return 0;</span>
+    <span>Built with Astro</span>
   </div>
 </footer>
 
@@ -42,10 +42,6 @@ const year = new Date().getFullYear();
   .site-footer {
     margin-top: clamp(4rem, 10vw, 7rem);
     border-top: 1px solid var(--border);
-    background: linear-gradient(to bottom, var(--surface-2), transparent 70%);
-  }
-  [data-theme='dark'] .site-footer {
-    background: linear-gradient(to bottom, var(--surface), transparent 70%);
   }
   .inner {
     display: grid;
@@ -68,15 +64,14 @@ const year = new Date().getFullYear();
     place-items: center;
     width: 2.2rem;
     height: 2.2rem;
-    border-radius: 999px;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
     color: var(--muted);
-    transition: all 0.2s var(--ease);
+    transition: color 0.15s, border-color 0.15s;
   }
   .s-link:hover {
     color: var(--text);
     border-color: var(--border-strong);
-    transform: translateY(-2px);
   }
   .cols {
     display: grid;
@@ -85,9 +80,8 @@ const year = new Date().getFullYear();
   }
   h2 {
     margin: 0 0 0.9rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 500;
+    font-size: 0.74rem;
+    font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--faint);

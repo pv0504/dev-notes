@@ -6,22 +6,22 @@ import { url } from '@/lib/url';
 ---
 <BaseLayout title="About" description={`About ${SITE.title} and ${SITE.author}.`}>
   <header class="container page-head narrow">
-    <span class="eyebrow reveal"><span class="dot"></span>About</span>
-    <h1 class="page-title reveal" style="--i:1">A public <em>notebook</em> for C++.</h1>
-    <p class="page-lede reveal" style="--i:2">Hi, I'm {SITE.author}. This is where I write down what I learn, one topic at a time.</p>
+    <span class="eyebrow">About</span>
+    <h1 class="page-title">A public notebook for engineering.</h1>
+    <p class="page-lede">Hi, I'm {SITE.author}. This is where I write down what I learn, one subject at a time.</p>
   </header>
-  <div class="container narrow prose reveal" style="--i:3">
+  <div class="container narrow prose">
     <p>
-      In C++, a <strong>translation unit</strong> is one source file after the preprocessor has done its work: the
-      smallest piece the compiler looks at on its own. Each article here is meant to be the same thing for an idea.
-      Self-contained, small enough to read in one sitting, and linked to the others when it needs to be.
+      This is a working notebook. When I study something properly, whether it is a C++ feature, a kernel mechanism or a
+      distributed protocol, I write it up here: what the idea is, why it works, and the details that only show up when you
+      try it yourself.
     </p>
     <h2>What you'll find</h2>
     <ul>
-      <li>Notes on modern C++ (C++17, C++20, C++23): ownership, value categories, templates, constexpr.</li>
-      <li>How the standard library behaves under the hood, with the guarantees spelled out.</li>
-      <li>Tooling: compilers, sanitizers, debuggers and build systems.</li>
-      <li>Small experiments with real compiler output instead of hand-waving.</li>
+      <li>C++: ownership, value categories, templates, concurrency and the standard library.</li>
+      <li>Operating systems: processes, virtual memory, scheduling and file systems.</li>
+      <li>Distributed systems, networks and databases: ordering, replication, transport and storage.</li>
+      <li>System design and algorithms, with the trade-offs written down.</li>
     </ul>
     <h2>How it is written</h2>
     <p>

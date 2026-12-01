@@ -1,135 +1,194 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ActivityGraph from '@/components/ActivityGraph.astro';
 import FeaturedPost from '@/components/FeaturedPost.astro';
-import PostCard from '@/components/PostCard.astro';
-import CategoryTiles from '@/components/CategoryTiles.astro';
-import TagCloud from '@/components/TagCloud.astro';
+import SubjectIndex from '@/components/SubjectIndex.astro';
 import Icon from '@/components/Icon.astro';
 import { SITE } from '@/site.config';
 import { url } from '@/lib/url';
-import { getPosts, groupByCategory, groupByTag } from '@/lib/posts';
+import { getPosts, groupByCategory, postHref, categoryHref, formatDate, formatShort, subjectFor } from '@/lib/posts';
 
 const posts = await getPosts();
 const featured = posts.find((p) => p.data.featured) ?? posts[0];
 const recent = posts.filter((p) => p !== featured).slice(0, SITE.homeRecentCount);
-const categories = groupByCategory(posts);
-const tags = groupByTag(posts);
+const groups = groupByCategory(posts);
 ---
 <BaseLayout>
-  <section class="hero">
-    <div class="grid-bg"></div>
-    <div class="glow-bg"></div>
-    <div class="container hero-inner">
-      <div class="intro">
-        <span class="eyebrow reveal"><span class="dot"></span>{SITE.tagline}</span>
-        <h1 class="headline reveal" style="--i:1">
-          Learning modern C++, <em>one note a day.</em>
-        </h1>
-        <p class="sub reveal" style="--i:2">{SITE.description}</p>
-        <div class="cta reveal" style="--i:3">
-          {featured && (
-            <a class="btn btn-primary" href={url(`/posts/${featured.id}/`)}>
-              Read the latest <Icon name="arrow-right" size={15} />
-            </a>
-          )}
-          <button class="btn" type="button" data-search-open>
-            <Icon name="search" size={15} /> Search the journal
-          </button>
-        </div>
-      </div>
-      <div class="reveal" style="--i:2">
-        <ActivityGraph posts={posts} />
-      </div>
+  <section class="container masthead">
+    <p class="eyebrow">{SITE.tagline}</p>
+    <h1>{SITE.headline}</h1>
+    <p class="lede">{SITE.description}</p>
+    <p class="stats">
+      {posts.length} articles across {groups.length} subject{groups.length === 1 ? '' : 's'}
+      {posts[0] && <> · last updated {formatDate(posts[0].data.date)}</>}
+    </p>
+  </section>
+
+  <section class="container section">
+    <div class="section-head">
+      <h2 class="section-title">Subjects</h2>
+      <a href={url('/categories/')} class="link-arrow">All subjects <Icon name="arrow-right" size={14} /></a>
     </div>
+    <SubjectIndex groups={groups} />
   </section>
 
   {
     featured && (
       <section class="container section">
-        <FeaturedPost post={featured} />
-      </section>
-    )
-  }
-
-  {
-    recent.length > 0 && (
-      <section class="container section">
-        <div class="section-head">
-          <h2 class="section-title">Recent writing</h2>
-          <a href={url('/articles/')} class="link-arrow">
-            All articles <Icon name="arrow-right" size={14} />
-          </a>
-        </div>
-        <div class="post-grid">
-          {recent.map((post, i) => (
-            <PostCard post={post} index={i} />
-          ))}
+        <div class="split">
+          <div>
+            <div class="section-head">
+              <h2 class="section-title">Featured</h2>
+            </div>
+            <FeaturedPost post={featured} />
+          </div>
+          <div>
+            <div class="section-head">
+              <h2 class="section-title">Recent</h2>
+              <a href={url('/articles/')} class="link-arrow">
+                All articles <Icon name="arrow-right" size={14} />
+              </a>
+            </div>
+            <ol class="recent">
+              {recent.map((p) => (
+                <li>
+                  <a href={url(postHref(p))}>
+                    <span class="r-title">{p.data.title}</span>
+                    <span class="r-meta">
+                      {subjectFor(p.data.category).name} · {formatShort(p.data.date)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
     )
   }
 
   <section class="container section">
-    <div class="section-head">
-      <h2 class="section-title">Topics</h2>
-      <a href={url('/categories/')} class="link-arrow">Browse topics <Icon name="arrow-right" size={14} /></a>
+    <div class="by-subject">
+      {
+        groups.map((g) => {
+          const s = subjectFor(g.name);
+          return (
+            <div class="block">
+              <div class="section-head">
+                <h2 class="section-title">
+                  <span class="subject-code">{s.code}</span> {s.name}
+                </h2>
+                <a href={url(categoryHref(g.name))} class="link-arrow">
+                  {g.posts.length} article{g.posts.length === 1 ? '' : 's'} <Icon name="arrow-right" size={14} />
+                </a>
+              </div>
+              <ol class="list">
+                {g.posts.slice(0, SITE.homePostsPerSubject).map((p) => (
+                  <li>
+                    <a href={url(postHref(p))}>
+                      <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
+                      <span class="l-title">{p.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          );
+        })
+      }
     </div>
-    <CategoryTiles groups={categories} />
-  </section>
-
-  <section class="container section">
-    <div class="section-head">
-      <h2 class="section-title">Tags</h2>
-      <a href={url('/tags/')} class="link-arrow">All tags <Icon name="arrow-right" size={14} /></a>
-    </div>
-    <TagCloud groups={tags} limit={18} />
   </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
+  .masthead {
+    padding-block: clamp(2.75rem, 7vw, 4.5rem) clamp(1rem, 3vw, 1.5rem);
   }
-  .hero-inner {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-    gap: clamp(2rem, 5vw, 4.5rem);
-    padding-block: clamp(3.5rem, 9vw, 6.5rem) clamp(2rem, 5vw, 3rem);
+  .masthead h1 {
+    max-width: 24ch;
+    margin: 0.75rem 0 0.9rem;
+    font-size: clamp(1.9rem, 4.2vw, 2.8rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
   }
-  .headline {
-    margin: 1.2rem 0 1.25rem;
+  .lede {
+    max-width: 62ch;
+    margin: 0 0 0.9rem;
+    color: var(--text-2);
     font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(2.6rem, 5vw, 4.1rem);
-    line-height: 1;
-    letter-spacing: -0.035em;
+    font-size: 1.15rem;
+    line-height: 1.6;
   }
-  .headline em {
-    font-style: italic;
-    color: var(--accent-text);
-  }
-  .sub {
-    max-width: 50ch;
+  .stats {
     margin: 0;
     color: var(--muted);
-    font-size: 1.08rem;
-    line-height: 1.65;
+    font-size: 0.92rem;
   }
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+  .recent,
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .recent li + li {
+    border-top: 1px solid var(--border);
+  }
+  .recent a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.75rem 0;
+  }
+  .recent li:first-child a {
+    padding-top: 0;
+  }
+  .r-title {
+    font-weight: 500;
+    line-height: 1.4;
+    transition: color 0.15s;
+  }
+  .recent a:hover .r-title,
+  .list a:hover .l-title {
+    color: var(--accent-text);
+  }
+  .r-meta {
+    color: var(--faint);
+    font-size: 0.82rem;
+  }
+  .by-subject {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 1rem clamp(2rem, 5vw, 4rem);
+  }
+  .block {
+    padding-bottom: 1.5rem;
+  }
+  .section-title .subject-code {
+    margin-right: 0.4rem;
+  }
+  .list a {
+    display: grid;
+    grid-template-columns: 4.4rem 1fr;
     gap: 0.75rem;
-    margin-top: 2rem;
+    padding: 0.5rem 0;
   }
-  .hero-inner > * {
-    min-width: 0;
+  .list time {
+    color: var(--faint);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    padding-top: 0.05rem;
   }
-  @media (max-width: 960px) {
-    .hero-inner {
+  .l-title {
+    line-height: 1.45;
+    transition: color 0.15s;
+  }
+  @media (max-width: 860px) {
+    .split {
       grid-template-columns: 1fr;
     }
   }

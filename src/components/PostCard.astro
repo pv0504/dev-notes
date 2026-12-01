@@ -1,102 +1,83 @@
 ---
-import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes } from '@/lib/posts';
+import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
 import { url } from '@/lib/url';
 
 interface Props {
   post: Post;
-  index?: number;
   showCategory?: boolean;
 }
-const { post, index = 0, showCategory = true } = Astro.props;
+const { post, showCategory = true } = Astro.props;
 const { title, description, date, category, tags } = post.data;
 ---
-<article class="card reveal" data-spotlight style={`--i:${index}`} data-filter-item data-category={category} data-text={`${title} ${description} ${tags.join(' ')} ${category}`.toLowerCase()}>
-  <div class="top meta">
-    {showCategory && <a class="cat" href={url(categoryHref(category))}>{category}</a>}
-    {showCategory && <span class="sep">/</span>}
-    <time datetime={date.toISOString()}>{formatDate(date)}</time>
-  </div>
-  <h3 class="title">
-    <a href={url(postHref(post))} class="stretched">{title}</a>
-  </h3>
-  <p class="desc">{description}</p>
-  <div class="bottom">
-    <ul class="tag-list">
-      {tags.slice(0, 3).map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}
-    </ul>
-    <span class="read meta">{readingMinutes(post)} min</span>
+<article class="row" data-filter-item data-category={category} data-text={`${title} ${description} ${tags.join(' ')} ${category}`.toLowerCase()}>
+  <time class="date" datetime={date.toISOString()}>{formatDate(date)}</time>
+  <div class="body">
+    <h3 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h3>
+    <p class="desc">{description}</p>
+    <div class="meta">
+      {showCategory && <a class="cat" href={url(categoryHref(category))}>{subjectFor(category).name}</a>}
+      {showCategory && <span class="sep">·</span>}
+      <span>{readingMinutes(post)} min read</span>
+      {tags.length > 0 && <span class="sep">·</span>}
+      <ul class="tag-list">{tags.slice(0, 4).map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
+    </div>
   </div>
 </article>
 
 <style>
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1.4rem 1.4rem 1.25rem;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border);
-    background: var(--surface);
-    transition: transform 0.35s var(--ease), border-color 0.3s, box-shadow 0.35s var(--ease);
-  }
-  .card:hover {
-    transform: translateY(-3px);
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow);
-  }
-  .cat {
+  .row {
     position: relative;
-    z-index: 2;
-    color: var(--accent-text);
-    transition: opacity 0.2s;
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 1.35rem 0;
+    border-bottom: 1px solid var(--border);
   }
-  .cat:hover {
-    opacity: 0.75;
+  .date {
+    padding-top: 0.2rem;
+    color: var(--faint);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
   }
   .title {
     margin: 0;
-    font-size: 1.14rem;
-    font-weight: 620;
+    font-size: 1.15rem;
+    font-weight: 600;
     line-height: 1.35;
-    letter-spacing: -0.015em;
-    text-wrap: balance;
+    letter-spacing: -0.01em;
   }
   .title a {
-    background-image: linear-gradient(var(--accent-line), var(--accent-line));
-    background-size: 0 1px;
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    transition: background-size 0.4s var(--ease);
+    transition: color 0.15s;
   }
-  .card:hover .title a {
-    background-size: 100% 1px;
+  .row:hover .title a {
+    color: var(--accent-text);
   }
   .stretched::after {
     content: '';
     position: absolute;
     inset: 0;
     z-index: 1;
-    border-radius: inherit;
   }
   .desc {
-    margin: 0;
+    margin: 0.35rem 0 0.6rem;
+    max-width: 68ch;
     color: var(--muted);
-    font-size: 0.93rem;
+    font-size: 0.95rem;
     line-height: 1.6;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
-  .bottom {
-    margin-top: auto;
-    padding-top: 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+  .cat {
+    position: relative;
+    z-index: 2;
+    color: var(--text-2);
+    font-weight: 500;
   }
-  .read {
-    flex: none;
+  .cat:hover {
+    color: var(--accent-text);
+  }
+  @media (max-width: 640px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
   }
 </style>

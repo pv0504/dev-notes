@@ -1,6 +1,6 @@
-# Translation Unit
+# Dev Notes
 
-A personal C++ engineering journal built with [Astro](https://astro.build). Articles are Markdown files; pushing to `main` rebuilds and deploys the site to GitHub Pages.
+A personal computer science and software engineering journal built with [Astro](https://astro.build). Articles are Markdown files; pushing to `main` rebuilds and deploys the site to GitHub Pages.
 
 ## Stack
 
@@ -9,7 +9,7 @@ A personal C++ engineering journal built with [Astro](https://astro.build). Arti
 | Framework | Astro 7 (static output) | Ships zero JS by default, Markdown content collections with typed frontmatter |
 | Code blocks | Expressive Code (Shiki) | VS Code quality highlighting, copy button, file titles, terminal frames, line highlights |
 | Search | Fuse.js over a build-time `search.json` | Fully static, fuzzy, no third-party service |
-| Fonts | Inter, Newsreader, JetBrains Mono (self-hosted via Fontsource) | No Google Fonts request, consistent rendering |
+| Fonts | IBM Plex Sans (UI, headings), Source Serif 4 (article body), IBM Plex Mono (code), self-hosted via Fontsource | No Google Fonts request, consistent rendering |
 | Styling | Plain CSS with custom properties | No build-time CSS framework, easy theming |
 | Hosting | GitHub Pages via GitHub Actions | Free, deploys on every push |
 
@@ -22,10 +22,10 @@ ec.config.mjs                  code block themes and styling
 scripts/new-post.mjs           `npm run new` article scaffolder
 public/                        static files copied as-is (favicon, images)
 src/
-  site.config.ts               title, author, nav, social links, category blurbs
+  site.config.ts               title, author, nav, social links, SUBJECTS (categories)
   content.config.ts            frontmatter schema for articles
   content/posts/*.md           THE ARTICLES
-  components/                  Header, Footer, PostCard, SearchModal, Toc, ActivityGraph, ...
+  components/                  Header, Footer, PostCard, SubjectIndex, FeaturedPost, SearchModal, Toc, ...
   layouts/                     BaseLayout (shell) and PostLayout (article page)
   lib/                         post helpers (sorting, grouping, related posts), url helper
   pages/                       routes: /, /articles, /posts/[slug], /categories, /tags, /archive, /about
@@ -47,7 +47,7 @@ npm run preview    # serve dist/
 ## Writing an article
 
 ```bash
-npm run new -- "Understanding std::optional" --category "Standard Library" --tags "optional,cpp17"
+npm run new -- "Understanding std::optional" --category "C++" --tags "optional,cpp17"
 # or just: npm run new   (asks for title, category, tags)
 ```
 
@@ -69,14 +69,24 @@ title: "Understanding std::optional"        # required
 description: "One or two sentences."        # required, used on cards, search and link previews
 date: 2026-12-01                            # required, YYYY-MM-DD
 updated: 2026-12-05                         # optional
-category: "Standard Library"                # required, one per article
+category: "C++"                             # required, one subject per article
 tags: ["optional", "cpp17"]                 # optional
 draft: false                                # true = visible in `npm run dev` only
 featured: false                             # true = pinned as the big card on the home page
 ---
 ```
 
-The file name becomes the URL: `understanding-optional.md` → `/posts/understanding-optional/`. Files starting with `_` are ignored. New categories and tags are picked up automatically; add a blurb for a category in `CATEGORY_INFO` in `src/site.config.ts` if you want one on the topics page.
+The file name becomes the URL: `understanding-optional.md` → `/posts/understanding-optional/`. Files starting with `_` are ignored. Tags are free-form and picked up automatically.
+
+### Subjects (categories)
+
+`category` must match a `name` in `SUBJECTS` in `src/site.config.ts`. Each subject has a URL slug, a short code shown as a badge, and a one-line description. To add a new subject, add one line:
+
+```ts
+{ name: 'Compilers', slug: 'compilers', code: 'COMP', description: 'Parsing, IRs, optimisation passes and code generation.' },
+```
+
+The order of `SUBJECTS` is the order on the home and subjects pages. Subjects with no articles yet are shown greyed out as "soon". A category used in an article but missing from `SUBJECTS` still works; it gets an automatic slug and is listed after the configured ones.
 
 ### Markdown features
 
