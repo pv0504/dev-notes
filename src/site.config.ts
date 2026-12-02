@@ -16,9 +16,7 @@ export const SITE = {
     linkedin: 'https://www.linkedin.com/in/your-handle',
     email: 'mailto:you@example.com',
   },
-  homePostCount: 10,
-  homeRecentlyUpdated: 5,
-  homeTrendingTags: 10,
+  homePostCount: 6,
 };
 
 export const NAV = [

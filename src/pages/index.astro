@@ -1,275 +1,336 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import SubjectIndex from '@/components/SubjectIndex.astro';
 import Icon from '@/components/Icon.astro';
-import { SITE } from '@/site.config';
+import { SITE, SUBJECTS } from '@/site.config';
 import { url } from '@/lib/url';
-import { getPosts, groupByCategory, groupByTag, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+import { getPosts, groupByCategory, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
 
 const posts = await getPosts();
-const pinned = posts.filter((p) => p.data.featured);
-const ordered = [...pinned, ...posts.filter((p) => !p.data.featured)];
-const shown = ordered.slice(0, SITE.homePostCount);
-const lastTouched = (p: (typeof posts)[number]) => (p.data.updated ?? p.data.date).valueOf();
-const recentlyUpdated = [...posts].sort((a, b) => lastTouched(b) - lastTouched(a)).slice(0, SITE.homeRecentlyUpdated);
-const trending = groupByTag(posts).slice(0, SITE.homeTrendingTags);
-const subjects = groupByCategory(posts);
+const featured = posts.find((p) => p.data.featured) ?? posts[0];
+const recent = posts.filter((p) => p !== featured).slice(0, SITE.homePostCount);
+const groups = groupByCategory(posts);
+const counts = new Map(groups.map((g) => [g.name, g.posts.length]));
+const subjectNames = [...SUBJECTS.map((s) => s.name), ...groups.map((g) => g.name).filter((n) => !SUBJECTS.some((s) => s.name === n))];
 ---
 <BaseLayout>
   <div class="container home">
-    <section class="feed" aria-label="Articles">
-      {
-        shown.map((post) => {
-          const { title, description, date, category, featured } = post.data;
-          return (
-            <article class="card">
-              <h2 class="title">
-                <a href={url(postHref(post))} class="stretched">
-                  {title}
-                </a>
-              </h2>
-              <p class="desc">{description}</p>
-              <div class="meta">
-                <span class="m">
-                  <Icon name="calendar" size={14} />
-                  <time datetime={date.toISOString()}>{formatDate(date)}</time>
-                </span>
-                <a class="m cat" href={url(categoryHref(category))}>
-                  <Icon name="folder" size={14} />
-                  {subjectFor(category).name}
-                </a>
-                <span class="m">
-                  <Icon name="clock" size={14} />
-                  {readingMinutes(post)} min
-                </span>
-                {featured && (
-                  <span class="m pinned">
-                    <Icon name="pin" size={14} /> Pinned
+    <header class="intro">
+      <h1>Hi, I'm {SITE.author}.</h1>
+      <p>{SITE.description}</p>
+    </header>
+
+    {
+      featured && (
+        <article class="featured glow-card">
+          <div class="f-meta meta">
+            <span class="label">{featured.data.featured ? 'Pinned' : 'Latest'}</span>
+            <a class="subject" href={url(categoryHref(featured.data.category))}>
+              {subjectFor(featured.data.category).name}
+            </a>
+            <span class="sep">/</span>
+            <time datetime={featured.data.date.toISOString()}>{formatDate(featured.data.date)}</time>
+            <span class="sep">/</span>
+            <span>{readingMinutes(featured)} min read</span>
+          </div>
+          <h2 class="f-title">
+            <a href={url(postHref(featured))} class="stretched">
+              {featured.data.title}
+            </a>
+          </h2>
+          <p class="f-desc">{featured.data.description}</p>
+          <span class="f-go">
+            Read article <Icon name="arrow-right" size={14} />
+          </span>
+        </article>
+      )
+    }
+
+    {
+      recent.length > 0 && (
+        <section class="block">
+          <div class="head">
+            <h2 class="eyebrow-title">Recent writing</h2>
+            <a href={url('/articles/')} class="link-arrow">
+              All articles <Icon name="arrow-right" size={14} />
+            </a>
+          </div>
+          <div class="cards">
+            {recent.map((post) => (
+              <article class="card glow-card">
+                <div class="meta">
+                  <a class="subject" href={url(categoryHref(post.data.category))}>
+                    {subjectFor(post.data.category).name}
+                  </a>
+                  <span class="sep">/</span>
+                  <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                </div>
+                <h3 class="c-title">
+                  <a href={url(postHref(post))} class="stretched">
+                    {post.data.title}
+                  </a>
+                </h3>
+                <p class="c-desc">{post.data.description}</p>
+                <div class="c-foot">
+                  <span class="c-tags">
+                    {post.data.tags.slice(0, 2).map((t) => (
+                      <a class="tag" href={url(tagHref(t))}>
+                        {t}
+                      </a>
+                    ))}
                   </span>
-                )}
-              </div>
-            </article>
-          );
-        })
-      }
-      {
-        posts.length > shown.length && (
-          <a href={url('/articles/')} class="more">
-            Older articles <Icon name="arrow-right" size={14} />
-          </a>
-        )
-      }
-    </section>
+                  <span class="c-read">{readingMinutes(post)} min</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )
+    }
 
-    <aside class="panel" aria-label="Highlights">
-      <section class="block">
-        <h2 class="block-title">Recently Updated</h2>
-        <ul class="recent">
-          {
-            recentlyUpdated.map((p) => (
-              <li>
-                <a href={url(postHref(p))} title={p.data.title}>
-                  {p.data.title}
+    <section class="block">
+      <div class="head">
+        <h2 class="eyebrow-title">Browse by subject</h2>
+        <a href={url('/categories/')} class="link-arrow">All subjects <Icon name="arrow-right" size={14} /></a>
+      </div>
+      <ul class="subjects">
+        {
+          subjectNames.map((name) => {
+            const s = subjectFor(name);
+            const n = counts.get(name) ?? 0;
+            return n > 0 ? (
+              <li class="subject-tile glow-card">
+                <span class="subject-code">{s.code}</span>
+                <a href={url(categoryHref(name))} class="stretched s-name">
+                  {s.name}
                 </a>
+                <span class="s-count">
+                  {n} article{n === 1 ? '' : 's'}
+                </span>
               </li>
-            ))
-          }
-        </ul>
-      </section>
-
-      <section class="block">
-        <h2 class="block-title">Trending Tags</h2>
-        <ul class="tags">
-          {
-            trending.map((t) => (
-              <li>
-                <a href={url(tagHref(t.name))}>{t.name}</a>
+            ) : (
+              <li class="subject-tile is-empty">
+                <span class="subject-code">{s.code}</span>
+                <span class="s-name">{s.name}</span>
+                <span class="s-count">coming soon</span>
               </li>
-            ))
-          }
-        </ul>
-      </section>
-
-      <section class="block">
-        <h2 class="block-title">Subjects</h2>
-        <SubjectIndex groups={subjects} />
-      </section>
-    </aside>
+            );
+          })
+        }
+      </ul>
+    </section>
   </div>
 </BaseLayout>
 
 <style>
   .home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
-    gap: clamp(2rem, 4vw, 3.5rem);
-    padding-top: 1.75rem;
+    max-width: calc(1040px + var(--gutter) * 2);
+    padding-top: clamp(1.5rem, 4vw, 2.75rem);
   }
-  .feed {
-    display: grid;
-    gap: 1rem;
-    align-content: start;
+  .intro h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.6rem, 3.2vw, 2.1rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
-  .card {
-    position: relative;
-    padding: 1.4rem 1.6rem 1.2rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease);
-  }
-  .card:hover {
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow);
-    transform: translateY(-1px);
-  }
-  .title {
+  .intro p {
+    max-width: 62ch;
     margin: 0;
-    font-size: 1.28rem;
-    font-weight: 500;
-    line-height: 1.35;
-    letter-spacing: -0.012em;
+    color: var(--muted);
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    line-height: 1.6;
   }
-  .card:hover .title a {
-    color: var(--accent-text);
-  }
+
   .stretched::after {
     content: '';
     position: absolute;
     inset: 0;
     z-index: 1;
   }
-  .desc {
-    margin: 0.5rem 0 0.95rem;
+  .subject {
+    position: relative;
+    z-index: 2;
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .subject:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .featured {
+    margin-top: 2rem;
+    padding: clamp(1.4rem, 3vw, 2rem);
+  }
+  .label {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--glow-border);
+    color: var(--text-2);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .f-title {
+    margin: 0.9rem 0 0.6rem;
+    max-width: 30ch;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .f-desc {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--text-2);
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    line-height: 1.6;
+  }
+  .f-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 1.1rem;
     color: var(--muted);
-    font-size: 0.97rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .f-go :global(svg) {
+    transition: transform 0.25s var(--ease);
+  }
+  .featured:hover .f-go {
+    color: var(--text);
+  }
+  .featured:hover .f-go :global(svg) {
+    transform: translateX(3px);
+  }
+
+  .block {
+    margin-top: clamp(2.5rem, 6vw, 3.5rem);
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+  }
+  .eyebrow-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .eyebrow-title::after {
+    content: '';
+    width: 2.5rem;
+    height: 1px;
+    background: var(--border-strong);
+  }
+
+  .cards {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.3rem 1.35rem 1.1rem;
+  }
+  .card .meta {
+    font-size: 0.78rem;
+  }
+  .c-title {
+    margin: 0.7rem 0 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .c-title a {
+    background-image: linear-gradient(var(--glow-border), var(--glow-border));
+    background-size: 0 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size 0.35s var(--ease);
+  }
+  .card:hover .c-title a {
+    background-size: 100% 1px;
+  }
+  .c-desc {
+    margin: 0 0 1rem;
+    color: var(--muted);
+    font-size: 0.93rem;
     line-height: 1.6;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .meta {
-    gap: 0.4rem 1.4rem;
-    font-size: 0.8rem;
-  }
-  .m {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .cat {
-    position: relative;
-    z-index: 2;
-  }
-  .cat:hover {
-    color: var(--accent-text);
-  }
-  .pinned {
-    color: var(--accent-text);
-  }
-  .more {
-    justify-self: center;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.75rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: var(--muted);
-    font-size: 0.88rem;
-  }
-  .more:hover {
-    color: var(--text);
-    border-color: var(--border-strong);
-  }
-
-  .panel {
-    min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.25rem;
-    align-content: start;
-    position: sticky;
-    top: calc(var(--header-h) + 1rem);
-  }
-  .block {
-    min-width: 0;
-    padding-left: 1rem;
-    border-left: 1px solid var(--border);
-  }
-  .block-title {
-    margin: 0 0 0.8rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: 0;
-  }
-  .recent {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.55rem;
-  }
-  .recent li {
-    min-width: 0;
-  }
-  .recent a {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--muted);
-    font-size: 0.88rem;
-  }
-  .recent a:hover {
-    color: var(--accent-text);
-  }
-  .tags {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .c-foot {
+    margin-top: auto;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
   }
-  .tags a {
-    display: inline-block;
-    padding: 0.2rem 0.65rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--muted);
-    font-size: 0.8rem;
-    transition: color 0.15s, border-color 0.15s;
+  .c-tags {
+    display: flex;
+    gap: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
   }
-  .tags a:hover {
-    color: var(--accent-text);
-    border-color: var(--accent-line);
-  }
-  .block :global(.subjects) {
-    font-size: 0.88rem;
-  }
-  .block :global(.subjects .head) {
-    padding: 0.45rem 0;
+  .c-read {
+    flex: none;
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
   }
 
-  @media (max-width: 1180px) {
-    .home {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .panel {
-      position: static;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-    }
+  .subjects {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   }
-  @media (max-width: 640px) {
-    .card {
-      padding: 1.15rem 1.2rem 1rem;
-    }
-    .title {
-      font-size: 1.12rem;
-    }
+  .subject-tile {
+    display: grid;
+    gap: 0.35rem;
+    justify-items: start;
+    padding: 1rem 1.1rem;
+  }
+  .s-name {
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  .subject-tile:not(.is-empty):hover .s-name {
+    color: var(--accent-text);
+  }
+  .s-count {
+    color: var(--faint);
+    font-size: 0.82rem;
+  }
+  .is-empty {
+    border: 1px dashed var(--border-strong);
+    border-radius: 14px;
+  }
+  .is-empty .s-name,
+  .is-empty .subject-code {
+    color: var(--faint);
   }
 </style>
