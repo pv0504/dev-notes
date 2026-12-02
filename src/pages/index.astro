@@ -1,195 +1,275 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import FeaturedPost from '@/components/FeaturedPost.astro';
 import SubjectIndex from '@/components/SubjectIndex.astro';
 import Icon from '@/components/Icon.astro';
 import { SITE } from '@/site.config';
 import { url } from '@/lib/url';
-import { getPosts, groupByCategory, postHref, categoryHref, formatDate, formatShort, subjectFor } from '@/lib/posts';
+import { getPosts, groupByCategory, groupByTag, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
 
 const posts = await getPosts();
-const featured = posts.find((p) => p.data.featured) ?? posts[0];
-const recent = posts.filter((p) => p !== featured).slice(0, SITE.homeRecentCount);
-const groups = groupByCategory(posts);
+const pinned = posts.filter((p) => p.data.featured);
+const ordered = [...pinned, ...posts.filter((p) => !p.data.featured)];
+const shown = ordered.slice(0, SITE.homePostCount);
+const lastTouched = (p: (typeof posts)[number]) => (p.data.updated ?? p.data.date).valueOf();
+const recentlyUpdated = [...posts].sort((a, b) => lastTouched(b) - lastTouched(a)).slice(0, SITE.homeRecentlyUpdated);
+const trending = groupByTag(posts).slice(0, SITE.homeTrendingTags);
+const subjects = groupByCategory(posts);
 ---
 <BaseLayout>
-  <section class="container masthead">
-    <p class="eyebrow">{SITE.tagline}</p>
-    <h1>{SITE.headline}</h1>
-    <p class="lede">{SITE.description}</p>
-    <p class="stats">
-      {posts.length} articles across {groups.length} subject{groups.length === 1 ? '' : 's'}
-      {posts[0] && <> · last updated {formatDate(posts[0].data.date)}</>}
-    </p>
-  </section>
-
-  <section class="container section">
-    <div class="section-head">
-      <h2 class="section-title">Subjects</h2>
-      <a href={url('/categories/')} class="link-arrow">All subjects <Icon name="arrow-right" size={14} /></a>
-    </div>
-    <SubjectIndex groups={groups} />
-  </section>
-
-  {
-    featured && (
-      <section class="container section">
-        <div class="split">
-          <div>
-            <div class="section-head">
-              <h2 class="section-title">Featured</h2>
-            </div>
-            <FeaturedPost post={featured} />
-          </div>
-          <div>
-            <div class="section-head">
-              <h2 class="section-title">Recent</h2>
-              <a href={url('/articles/')} class="link-arrow">
-                All articles <Icon name="arrow-right" size={14} />
-              </a>
-            </div>
-            <ol class="recent">
-              {recent.map((p) => (
-                <li>
-                  <a href={url(postHref(p))}>
-                    <span class="r-title">{p.data.title}</span>
-                    <span class="r-meta">
-                      {subjectFor(p.data.category).name} · {formatShort(p.data.date)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  <section class="container section">
-    <div class="by-subject">
+  <div class="container home">
+    <section class="feed" aria-label="Articles">
       {
-        groups.map((g) => {
-          const s = subjectFor(g.name);
+        shown.map((post) => {
+          const { title, description, date, category, featured } = post.data;
           return (
-            <div class="block">
-              <div class="section-head">
-                <h2 class="section-title">
-                  <span class="subject-code">{s.code}</span> {s.name}
-                </h2>
-                <a href={url(categoryHref(g.name))} class="link-arrow">
-                  {g.posts.length} article{g.posts.length === 1 ? '' : 's'} <Icon name="arrow-right" size={14} />
+            <article class="card">
+              <h2 class="title">
+                <a href={url(postHref(post))} class="stretched">
+                  {title}
                 </a>
+              </h2>
+              <p class="desc">{description}</p>
+              <div class="meta">
+                <span class="m">
+                  <Icon name="calendar" size={14} />
+                  <time datetime={date.toISOString()}>{formatDate(date)}</time>
+                </span>
+                <a class="m cat" href={url(categoryHref(category))}>
+                  <Icon name="folder" size={14} />
+                  {subjectFor(category).name}
+                </a>
+                <span class="m">
+                  <Icon name="clock" size={14} />
+                  {readingMinutes(post)} min
+                </span>
+                {featured && (
+                  <span class="m pinned">
+                    <Icon name="pin" size={14} /> Pinned
+                  </span>
+                )}
               </div>
-              <ol class="list">
-                {g.posts.slice(0, SITE.homePostsPerSubject).map((p) => (
-                  <li>
-                    <a href={url(postHref(p))}>
-                      <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
-                      <span class="l-title">{p.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            </article>
           );
         })
       }
-    </div>
-  </section>
+      {
+        posts.length > shown.length && (
+          <a href={url('/articles/')} class="more">
+            Older articles <Icon name="arrow-right" size={14} />
+          </a>
+        )
+      }
+    </section>
+
+    <aside class="panel" aria-label="Highlights">
+      <section class="block">
+        <h2 class="block-title">Recently Updated</h2>
+        <ul class="recent">
+          {
+            recentlyUpdated.map((p) => (
+              <li>
+                <a href={url(postHref(p))} title={p.data.title}>
+                  {p.data.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="block">
+        <h2 class="block-title">Trending Tags</h2>
+        <ul class="tags">
+          {
+            trending.map((t) => (
+              <li>
+                <a href={url(tagHref(t.name))}>{t.name}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="block">
+        <h2 class="block-title">Subjects</h2>
+        <SubjectIndex groups={subjects} />
+      </section>
+    </aside>
+  </div>
 </BaseLayout>
 
 <style>
-  .masthead {
-    padding-block: clamp(2.75rem, 7vw, 4.5rem) clamp(1rem, 3vw, 1.5rem);
-  }
-  .masthead h1 {
-    max-width: 24ch;
-    margin: 0.75rem 0 0.9rem;
-    font-size: clamp(1.9rem, 4.2vw, 2.8rem);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.022em;
-    text-wrap: balance;
-  }
-  .lede {
-    max-width: 62ch;
-    margin: 0 0 0.9rem;
-    color: var(--text-2);
-    font-family: var(--font-serif);
-    font-size: 1.15rem;
-    line-height: 1.6;
-  }
-  .stats {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.92rem;
-  }
-  .split {
+  .home {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: clamp(2rem, 5vw, 4rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    padding-top: 1.75rem;
   }
-  .recent,
-  .list {
+  .feed {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+  .card {
+    position: relative;
+    padding: 1.4rem 1.6rem 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease);
+  }
+  .card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .title {
+    margin: 0;
+    font-size: 1.28rem;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+  }
+  .card:hover .title a {
+    color: var(--accent-text);
+  }
+  .stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .desc {
+    margin: 0.5rem 0 0.95rem;
+    color: var(--muted);
+    font-size: 0.97rem;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .meta {
+    gap: 0.4rem 1.4rem;
+    font-size: 0.8rem;
+  }
+  .m {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .cat {
+    position: relative;
+    z-index: 2;
+  }
+  .cat:hover {
+    color: var(--accent-text);
+  }
+  .pinned {
+    color: var(--accent-text);
+  }
+  .more {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .more:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .panel {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+    align-content: start;
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+  }
+  .block {
+    min-width: 0;
+    padding-left: 1rem;
+    border-left: 1px solid var(--border);
+  }
+  .block-title {
+    margin: 0 0 0.8rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .recent {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    gap: 0.55rem;
   }
-  .recent li + li {
-    border-top: 1px solid var(--border);
+  .recent li {
+    min-width: 0;
   }
   .recent a {
-    display: grid;
-    gap: 0.15rem;
-    padding: 0.75rem 0;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 0.88rem;
   }
-  .recent li:first-child a {
-    padding-top: 0;
-  }
-  .r-title {
-    font-weight: 500;
-    line-height: 1.4;
-    transition: color 0.15s;
-  }
-  .recent a:hover .r-title,
-  .list a:hover .l-title {
+  .recent a:hover {
     color: var(--accent-text);
   }
-  .r-meta {
-    color: var(--faint);
-    font-size: 0.82rem;
+  .tags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
   }
-  .by-subject {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-    gap: 1rem clamp(2rem, 5vw, 4rem);
+  .tags a {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: color 0.15s, border-color 0.15s;
   }
-  .block {
-    padding-bottom: 1.5rem;
+  .tags a:hover {
+    color: var(--accent-text);
+    border-color: var(--accent-line);
   }
-  .section-title .subject-code {
-    margin-right: 0.4rem;
+  .block :global(.subjects) {
+    font-size: 0.88rem;
   }
-  .list a {
-    display: grid;
-    grid-template-columns: 4.4rem 1fr;
-    gap: 0.75rem;
-    padding: 0.5rem 0;
+  .block :global(.subjects .head) {
+    padding: 0.45rem 0;
   }
-  .list time {
-    color: var(--faint);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-    padding-top: 0.05rem;
+
+  @media (max-width: 1180px) {
+    .home {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .panel {
+      position: static;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    }
   }
-  .l-title {
-    line-height: 1.45;
-    transition: color 0.15s;
-  }
-  @media (max-width: 860px) {
-    .split {
-      grid-template-columns: 1fr;
+  @media (max-width: 640px) {
+    .card {
+      padding: 1.15rem 1.2rem 1rem;
+    }
+    .title {
+      font-size: 1.12rem;
     }
   }
 </style>

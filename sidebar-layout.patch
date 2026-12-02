@@ -1,0 +1,1979 @@
+diff --git a/README.md b/README.md
+index e8fbe8a..1383bc6 100644
+--- a/README.md
++++ b/README.md
+@@ -129,4 +129,6 @@ Finally, update `repo` and `social` in `src/site.config.ts` so "Suggest an edit"
+ - **Colours**: tokens at the top of `src/styles/global.css` (`--accent`, `--bg`, ...) for light and dark.
+ - **Code theme**: `themes` in `ec.config.mjs` (any Shiki theme name).
+ - **Home page**: `src/pages/index.astro`.
+-- **Navigation**: `NAV` in `src/site.config.ts`.
++- **Navigation**: `NAV` in `src/site.config.ts` (label, link and icon for the sidebar).
++- **Profile picture**: replace `public/avatar.webp` (square image, about 400x400), or point `avatar` in `src/site.config.ts` at another file in `public/`.
++- **Home page counts**: `homePostCount`, `homeRecentlyUpdated` and `homeTrendingTags` in `src/site.config.ts`.
+diff --git a/public/avatar.webp b/public/avatar.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf2268d3b0e2a95181ea5e21d769ec4c3dda0b0c
+GIT binary patch
+literal 21480
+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
+zyVJo8wg7qq!%0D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
+TL_tS-$H_DY)|_d!!~g&Qab(g~
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/components/FeaturedPost.astro b/src/components/FeaturedPost.astro
+deleted file mode 100644
+index e0e60cb..0000000
+--- a/src/components/FeaturedPost.astro
++++ /dev/null
+@@ -1,85 +0,0 @@
+----
+-import { type Post, postHref, categoryHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+-import { url } from '@/lib/url';
+-import Icon from './Icon.astro';
+-
+-interface Props {
+-  post: Post;
+-}
+-const { post } = Astro.props;
+-const { title, description, date, category } = post.data;
+-const subject = subjectFor(category);
+----
+-<article class="featured">
+-  <div class="meta">
+-    <a class="subject-code" href={url(categoryHref(category))}>{subject.code}</a>
+-    <a class="cat" href={url(categoryHref(category))}>{subject.name}</a>
+-    <span class="sep">·</span>
+-    <time datetime={date.toISOString()}>{formatDate(date)}</time>
+-    <span class="sep">·</span>
+-    <span>{readingMinutes(post)} min read</span>
+-  </div>
+-  <h2 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h2>
+-  <p class="desc">{description}</p>
+-  <span class="go">Read the article <Icon name="arrow-right" size={14} /></span>
+-</article>
+-
+-<style>
+-  .featured {
+-    position: relative;
+-    display: flex;
+-    flex-direction: column;
+-    gap: 0.85rem;
+-  }
+-  .cat {
+-    position: relative;
+-    z-index: 2;
+-    color: var(--text-2);
+-    font-weight: 500;
+-  }
+-  .subject-code {
+-    position: relative;
+-    z-index: 2;
+-  }
+-  .cat:hover,
+-  .subject-code:hover {
+-    color: var(--accent-text);
+-  }
+-  .title {
+-    margin: 0.2rem 0 0;
+-    font-size: clamp(1.6rem, 3.2vw, 2.15rem);
+-    font-weight: 600;
+-    line-height: 1.2;
+-    letter-spacing: -0.02em;
+-    text-wrap: balance;
+-  }
+-  .title a {
+-    transition: color 0.15s;
+-  }
+-  .featured:hover .title a {
+-    color: var(--accent-text);
+-  }
+-  .stretched::after {
+-    content: '';
+-    position: absolute;
+-    inset: 0;
+-    z-index: 1;
+-  }
+-  .desc {
+-    margin: 0;
+-    max-width: 60ch;
+-    color: var(--text-2);
+-    font-family: var(--font-serif);
+-    font-size: 1.12rem;
+-    line-height: 1.6;
+-  }
+-  .go {
+-    display: inline-flex;
+-    align-items: center;
+-    gap: 0.35rem;
+-    margin-top: 0.25rem;
+-    color: var(--accent-text);
+-    font-size: 0.9rem;
+-    font-weight: 500;
+-  }
+-</style>
+diff --git a/src/components/Footer.astro b/src/components/Footer.astro
+index 6906be3..0337f5a 100644
+--- a/src/components/Footer.astro
++++ b/src/components/Footer.astro
+@@ -1,120 +1,38 @@
+ ---
+-import { SITE, NAV } from '@/site.config';
++import { SITE } from '@/site.config';
+ import { url } from '@/lib/url';
+-import Logo from './Logo.astro';
+-import Icon from './Icon.astro';
+ const year = new Date().getFullYear();
+ ---
+ <footer class="site-footer">
+   <div class="container inner">
+-    <div class="brand">
+-      <Logo />
+-      <p>{SITE.description}</p>
+-      <div class="social">
+-        {SITE.social.github && <a href={SITE.social.github} aria-label="GitHub" class="s-link"><Icon name="github" /></a>}
+-        {SITE.social.linkedin && <a href={SITE.social.linkedin} aria-label="LinkedIn" class="s-link"><Icon name="linkedin" /></a>}
+-        {SITE.social.email && <a href={SITE.social.email} aria-label="Email" class="s-link"><Icon name="mail" /></a>}
+-        <a href={url('/rss.xml')} aria-label="RSS feed" class="s-link"><Icon name="rss" /></a>
+-      </div>
+-    </div>
+-    <div class="cols">
+-      <div>
+-        <h2>Read</h2>
+-        <ul>{NAV.slice(0, 4).map((n) => <li><a href={url(n.href)}>{n.label}</a></li>)}</ul>
+-      </div>
+-      <div>
+-        <h2>More</h2>
+-        <ul>
+-          <li><a href={url('/about/')}>About</a></li>
+-          <li><a href={url('/rss.xml')}>RSS feed</a></li>
+-          <li><a href={SITE.repo}>Source</a></li>
+-        </ul>
+-      </div>
+-    </div>
+-  </div>
+-  <div class="container legal">
+     <span>&copy; {year} {SITE.author}</span>
+-    <span>Built with Astro</span>
++    <span class="links">
++      <a href={url('/rss.xml')}>RSS</a>
++      <a href={url('/sitemap-index.xml')}>Sitemap</a>
++      <a href={SITE.repo}>Source</a>
++    </span>
+   </div>
+ </footer>
+ 
+ <style>
+   .site-footer {
+-    margin-top: clamp(4rem, 10vw, 7rem);
+-    border-top: 1px solid var(--border);
++    margin-top: clamp(3rem, 8vw, 5rem);
+   }
+   .inner {
+-    display: grid;
+-    grid-template-columns: 1.4fr 1fr;
+-    gap: 3rem;
+-    padding-block: 3.5rem 2.5rem;
+-  }
+-  .brand p {
+-    max-width: 42ch;
+-    margin: 1rem 0 1.25rem;
+-    color: var(--muted);
+-    font-size: 0.92rem;
+-  }
+-  .social {
+-    display: flex;
+-    gap: 0.4rem;
+-  }
+-  .s-link {
+-    display: grid;
+-    place-items: center;
+-    width: 2.2rem;
+-    height: 2.2rem;
+-    border-radius: var(--radius);
+-    border: 1px solid var(--border);
+-    color: var(--muted);
+-    transition: color 0.15s, border-color 0.15s;
+-  }
+-  .s-link:hover {
+-    color: var(--text);
+-    border-color: var(--border-strong);
+-  }
+-  .cols {
+-    display: grid;
+-    grid-template-columns: repeat(2, 1fr);
+-    gap: 2rem;
+-  }
+-  h2 {
+-    margin: 0 0 0.9rem;
+-    font-size: 0.74rem;
+-    font-weight: 600;
+-    letter-spacing: 0.08em;
+-    text-transform: uppercase;
+-    color: var(--faint);
+-  }
+-  ul {
+-    list-style: none;
+-    margin: 0;
+-    padding: 0;
+-    display: grid;
+-    gap: 0.55rem;
+-  }
+-  ul a {
+-    color: var(--text-2);
+-    font-size: 0.92rem;
+-    transition: color 0.2s;
+-  }
+-  ul a:hover {
+-    color: var(--accent-text);
+-  }
+-  .legal {
+     display: flex;
++    flex-wrap: wrap;
+     justify-content: space-between;
+-    padding-block: 1.25rem 2rem;
++    gap: 0.75rem;
++    padding-block: 1.5rem 2rem;
+     border-top: 1px solid var(--border);
+     color: var(--faint);
+-    font-size: 0.8rem;
++    font-size: 0.85rem;
+   }
+-  .mono {
+-    font-family: var(--font-mono);
++  .links {
++    display: flex;
++    gap: 1.25rem;
+   }
+-  @media (max-width: 720px) {
+-    .inner {
+-      grid-template-columns: 1fr;
+-    }
++  a:hover {
++    color: var(--accent-text);
+   }
+ </style>
+diff --git a/src/components/Header.astro b/src/components/Header.astro
+deleted file mode 100644
+index 3068b23..0000000
+--- a/src/components/Header.astro
++++ /dev/null
+@@ -1,269 +0,0 @@
+----
+-import { NAV } from '@/site.config';
+-import { url, stripBase } from '@/lib/url';
+-import Logo from './Logo.astro';
+-import Icon from './Icon.astro';
+-
+-const current = stripBase(Astro.url.pathname);
+-const isActive = (href: string) => current === href || current.startsWith(href);
+----
+-<header class="site-header" data-header>
+-  <div class="container bar">
+-    <Logo />
+-
+-    <nav class="nav" aria-label="Primary">
+-      {
+-        NAV.map((item) => (
+-          <a href={url(item.href)} class:list={['nav-link', { active: isActive(item.href) }]} aria-current={isActive(item.href) ? 'page' : undefined}>
+-            {item.label}
+-          </a>
+-        ))
+-      }
+-    </nav>
+-
+-    <div class="actions">
+-      <button class="search-trigger" type="button" data-search-open aria-label="Search articles">
+-        <Icon name="search" size={15} />
+-        <span class="label">Search</span>
+-        <kbd class="kbd" data-kbd>Ctrl K</kbd>
+-      </button>
+-      <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle colour theme">
+-        <Icon name="sun" class="i-sun" />
+-        <Icon name="moon" class="i-moon" />
+-      </button>
+-      <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
+-        <Icon name="menu" class="i-menu" />
+-        <Icon name="x" class="i-close" />
+-      </button>
+-    </div>
+-  </div>
+-
+-  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
+-    <div class="container">
+-      {
+-        NAV.map((item, i) => (
+-          <a href={url(item.href)} class:list={['m-link', { active: isActive(item.href) }]}>
+-            <span>{item.label}</span>
+-            <Icon name="arrow-right" size={15} />
+-          </a>
+-        ))
+-      }
+-    </div>
+-  </nav>
+-</header>
+-
+-<script>
+-  const header = document.querySelector<HTMLElement>('[data-header]')!;
+-  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+-  onScroll();
+-  window.addEventListener('scroll', onScroll, { passive: true });
+-
+-  const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]')!;
+-  menuBtn.addEventListener('click', () => {
+-    const open = header.classList.toggle('menu-open');
+-    menuBtn.setAttribute('aria-expanded', String(open));
+-    document.documentElement.classList.toggle('no-scroll', open);
+-  });
+-
+-  document.querySelector('[data-theme-toggle]')!.addEventListener('click', () => {
+-    const root = document.documentElement;
+-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+-    root.classList.add('theme-switching');
+-    root.dataset.theme = next;
+-    localStorage.setItem('theme', next);
+-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+-  });
+-
+-  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+-    document.querySelectorAll('[data-kbd]').forEach((el) => (el.textContent = '⌘ K'));
+-  }
+-</script>
+-
+-<style>
+-  .site-header {
+-    position: sticky;
+-    top: 0;
+-    z-index: 50;
+-    height: var(--header-h);
+-    border-bottom: 1px solid transparent;
+-    transition: background 0.3s, border-color 0.3s, backdrop-filter 0.3s;
+-  }
+-  .site-header.scrolled,
+-  .site-header.menu-open {
+-    background: var(--header-bg);
+-    border-bottom-color: var(--border);
+-    backdrop-filter: saturate(180%) blur(14px);
+-    -webkit-backdrop-filter: saturate(180%) blur(14px);
+-  }
+-  .bar {
+-    height: 100%;
+-    display: flex;
+-    align-items: center;
+-    justify-content: space-between;
+-    gap: 1.5rem;
+-  }
+-  .nav {
+-    display: flex;
+-    align-items: center;
+-    gap: 0.25rem;
+-    padding: 0.25rem;
+-    border-radius: 999px;
+-  }
+-  .nav-link {
+-    position: relative;
+-    padding: 0.4rem 0.8rem;
+-    border-radius: var(--radius);
+-    font-size: 0.9rem;
+-    color: var(--muted);
+-    transition: color 0.2s, background 0.2s;
+-  }
+-  .nav-link:hover {
+-    color: var(--text);
+-    background: var(--surface-2);
+-  }
+-  .nav-link.active {
+-    color: var(--text);
+-  }
+-  .nav-link.active::after {
+-    content: '';
+-    position: absolute;
+-    left: 50%;
+-    bottom: -0.15rem;
+-    width: 4px;
+-    height: 4px;
+-    border-radius: 50%;
+-    background: var(--accent);
+-    transform: translateX(-50%);
+-  }
+-  .actions {
+-    display: flex;
+-    align-items: center;
+-    gap: 0.4rem;
+-  }
+-  .search-trigger {
+-    display: inline-flex;
+-    align-items: center;
+-    gap: 0.55rem;
+-    height: 2.3rem;
+-    padding: 0 0.45rem 0 0.8rem;
+-    min-width: 12.5rem;
+-    border-radius: var(--radius);
+-    border: 1px solid var(--border);
+-    background: var(--surface);
+-    color: var(--muted);
+-    font-size: 0.85rem;
+-    cursor: pointer;
+-    transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+-  }
+-  .search-trigger:hover {
+-    border-color: var(--border-strong);
+-    color: var(--text);
+-  }
+-  .search-trigger .label {
+-    flex: 1;
+-    text-align: left;
+-  }
+-  .kbd {
+-    padding: 0.1rem 0.4rem;
+-    border-radius: var(--radius-sm);
+-    border: 1px solid var(--border);
+-    background: var(--surface-2);
+-    font-family: var(--font-mono);
+-    font-size: 0.68rem;
+-    color: var(--faint);
+-  }
+-  .icon-btn {
+-    display: grid;
+-    place-items: center;
+-    width: 2.3rem;
+-    height: 2.3rem;
+-    border-radius: var(--radius);
+-    border: 1px solid var(--border);
+-    background: var(--surface);
+-    color: var(--muted);
+-    cursor: pointer;
+-    transition: color 0.2s, border-color 0.2s, transform 0.3s var(--ease);
+-  }
+-  .icon-btn:hover {
+-    color: var(--text);
+-    border-color: var(--border-strong);
+-  }
+-  .icon-btn :global(svg) {
+-    grid-area: 1 / 1;
+-    transition: transform 0.45s var(--ease), opacity 0.25s;
+-  }
+-  :global([data-theme='dark']) .icon-btn :global(.i-sun),
+-  :global([data-theme='light']) .icon-btn :global(.i-moon) {
+-    opacity: 0;
+-    transform: rotate(-90deg) scale(0.6);
+-  }
+-  .menu-btn {
+-    display: none;
+-  }
+-  .menu-btn :global(.i-close),
+-  .menu-open .menu-btn :global(.i-menu) {
+-    opacity: 0;
+-    transform: scale(0.6);
+-  }
+-  .menu-open .menu-btn :global(.i-close) {
+-    opacity: 1;
+-    transform: none;
+-  }
+-  .mobile-nav {
+-    display: none;
+-  }
+-
+-  @media (max-width: 900px) {
+-    .nav {
+-      display: none;
+-    }
+-    .menu-btn {
+-      display: grid;
+-    }
+-    .search-trigger {
+-      min-width: 0;
+-      width: 2.3rem;
+-      padding: 0;
+-      justify-content: center;
+-    }
+-    .search-trigger .label,
+-    .search-trigger .kbd {
+-      display: none;
+-    }
+-    .mobile-nav {
+-      display: block;
+-      position: fixed;
+-      inset: var(--header-h) 0 0 0;
+-      background: var(--bg);
+-      padding-top: 1rem;
+-      opacity: 0;
+-      visibility: hidden;
+-      transform: translateY(-6px);
+-      transition: opacity 0.25s var(--ease), transform 0.3s var(--ease), visibility 0.25s;
+-    }
+-    .menu-open .mobile-nav {
+-      opacity: 1;
+-      visibility: visible;
+-      transform: none;
+-    }
+-    .m-link {
+-      display: flex;
+-      align-items: center;
+-      justify-content: space-between;
+-      padding: 1.05rem 0.25rem;
+-      border-bottom: 1px solid var(--border);
+-      font-size: 1.25rem;
+-      font-weight: 500;
+-      color: var(--text-2);
+-    }
+-    .m-link.active {
+-      color: var(--accent-text);
+-    }
+-    .m-link :global(svg) {
+-      color: var(--faint);
+-    }
+-  }
+-  :global(html.no-scroll) {
+-    overflow: hidden;
+-  }
+-</style>
+diff --git a/src/components/Icon.astro b/src/components/Icon.astro
+index 33d7db3..064177e 100644
+--- a/src/components/Icon.astro
++++ b/src/components/Icon.astro
+@@ -22,6 +22,13 @@ const paths = {
+   folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
+   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
++  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
++  layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
++  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
++  archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
++  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
++  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
++  pin: '<path d="M12 17v5M9 10.8V4h6v6.8l3 3.2v2H6v-2z"/>',
+   corner: '<path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+ };
+ const { name, size = 16, class: cls } = Astro.props;
+diff --git a/src/components/Logo.astro b/src/components/Logo.astro
+deleted file mode 100644
+index b176b62..0000000
+--- a/src/components/Logo.astro
++++ /dev/null
+@@ -1,46 +0,0 @@
+----
+-import { SITE } from '@/site.config';
+-import { url } from '@/lib/url';
+----
+-<a href={url('/')} class="logo" aria-label={`${SITE.title} home`}>
+-  <span class="mark" aria-hidden="true">
+-    <svg viewBox="0 0 32 32" width="26" height="26">
+-      <rect x="0.5" y="0.5" width="31" height="31" rx="6" class="mark-bg" />
+-      <path d="M11 10 6.5 16 11 22" class="mark-stroke" />
+-      <path d="M21 10l4.5 6-4.5 6" class="mark-stroke" />
+-      <circle cx="16" cy="16" r="2.2" class="mark-dot" />
+-    </svg>
+-  </span>
+-  <span class="word">{SITE.title}</span>
+-</a>
+-
+-<style>
+-  .logo {
+-    display: inline-flex;
+-    align-items: center;
+-    gap: 0.65rem;
+-    font-weight: 600;
+-    letter-spacing: -0.015em;
+-  }
+-  .mark svg {
+-    display: block;
+-  }
+-  .mark-bg {
+-    fill: var(--text);
+-  }
+-  .mark-stroke {
+-    fill: none;
+-    stroke: var(--bg);
+-    stroke-width: 2.4;
+-    stroke-linecap: round;
+-    stroke-linejoin: round;
+-  }
+-  .mark-dot {
+-    fill: var(--accent);
+-  }
+-  .word {
+-    font-size: 1.02rem;
+-    font-weight: 600;
+-    letter-spacing: -0.01em;
+-  }
+-</style>
+diff --git a/src/components/Sidebar.astro b/src/components/Sidebar.astro
+new file mode 100644
+index 0000000..d90df2a
+--- /dev/null
++++ b/src/components/Sidebar.astro
+@@ -0,0 +1,226 @@
++---
++import { SITE, NAV } from '@/site.config';
++import { url, stripBase } from '@/lib/url';
++import Icon from './Icon.astro';
++
++const current = stripBase(Astro.url.pathname);
++const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
++---
++<aside class="sidebar" id="sidebar" data-sidebar>
++  <div class="profile">
++    <a href={url('/')} class="avatar" aria-label={`${SITE.title} home`}>
++      <img src={url(SITE.avatar)} alt="" width="112" height="112" />
++    </a>
++    <a href={url('/')} class="site-title">{SITE.title}</a>
++    <p class="tagline">{SITE.tagline}</p>
++  </div>
++
++  <nav class="nav" aria-label="Primary">
++    {
++      NAV.map((item) => (
++        <a href={url(item.href)} class:list={['nav-link', { active: isActive(item.href) }]} aria-current={isActive(item.href) ? 'page' : undefined}>
++          <Icon name={item.icon} size={17} />
++          <span>{item.label}</span>
++        </a>
++      ))
++    }
++  </nav>
++
++  <div class="bottom">
++    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle colour theme">
++      <Icon name="sun" class="i-sun" />
++      <Icon name="moon" class="i-moon" />
++    </button>
++    <span class="divider" aria-hidden="true"></span>
++    {SITE.social.github && <a href={SITE.social.github} class="icon-btn" aria-label="GitHub"><Icon name="github" /></a>}
++    {SITE.social.linkedin && <a href={SITE.social.linkedin} class="icon-btn" aria-label="LinkedIn"><Icon name="linkedin" /></a>}
++    {SITE.social.email && <a href={SITE.social.email} class="icon-btn" aria-label="Email"><Icon name="mail" /></a>}
++    <a href={url('/rss.xml')} class="icon-btn" aria-label="RSS feed"><Icon name="rss" /></a>
++  </div>
++</aside>
++<div class="scrim" data-sidebar-close aria-hidden="true"></div>
++
++<script>
++  document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
++    btn.addEventListener('click', () => {
++      const root = document.documentElement;
++      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
++      root.classList.add('theme-switching');
++      root.dataset.theme = next;
++      localStorage.setItem('theme', next);
++      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
++    }),
++  );
++
++  const root = document.documentElement;
++  const setOpen = (open: boolean) => {
++    root.classList.toggle('sidebar-open', open);
++    document.querySelectorAll('[data-sidebar-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(open)));
++  };
++  document.querySelectorAll('[data-sidebar-toggle]').forEach((b) => b.addEventListener('click', () => setOpen(!root.classList.contains('sidebar-open'))));
++  document.querySelector('[data-sidebar-close]')?.addEventListener('click', () => setOpen(false));
++  window.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
++</script>
++
++<style>
++  .sidebar {
++    position: sticky;
++    top: 0;
++    height: 100vh;
++    display: flex;
++    flex-direction: column;
++    padding: 2.5rem 1.25rem 1.5rem;
++    border-right: 1px solid var(--border);
++    background: var(--surface-2);
++    overflow-y: auto;
++    scrollbar-width: none;
++  }
++  .profile {
++    display: flex;
++    flex-direction: column;
++    align-items: center;
++    text-align: center;
++    padding-inline: 0.5rem;
++  }
++  .avatar {
++    display: block;
++    width: 112px;
++    height: 112px;
++    border-radius: 50%;
++    overflow: hidden;
++    border: 3px solid var(--surface);
++    box-shadow: 0 0 0 1px var(--border-strong), var(--shadow);
++    transition: transform 0.3s var(--ease);
++  }
++  .avatar:hover {
++    transform: scale(1.03);
++  }
++  .avatar img {
++    width: 100%;
++    height: 100%;
++    object-fit: cover;
++  }
++  .site-title {
++    margin-top: 1.1rem;
++    font-size: 1.45rem;
++    font-weight: 600;
++    letter-spacing: -0.015em;
++    color: var(--text);
++  }
++  .tagline {
++    margin: 0.35rem 0 0;
++    color: var(--muted);
++    font-family: var(--font-serif);
++    font-style: italic;
++    font-size: 0.95rem;
++    line-height: 1.45;
++  }
++  .nav {
++    display: grid;
++    gap: 0.2rem;
++    margin-top: 2.25rem;
++  }
++  .nav-link {
++    display: flex;
++    align-items: center;
++    gap: 0.9rem;
++    padding: 0.6rem 0.9rem;
++    border-radius: var(--radius);
++    color: var(--muted);
++    font-size: 0.8rem;
++    font-weight: 600;
++    letter-spacing: 0.08em;
++    text-transform: uppercase;
++    transition: background 0.15s, color 0.15s;
++  }
++  .nav-link :global(svg) {
++    flex: none;
++    opacity: 0.85;
++  }
++  .nav-link:hover {
++    color: var(--text);
++    background: var(--surface);
++  }
++  .nav-link.active {
++    color: var(--text);
++    background: var(--surface);
++    box-shadow: inset 0 0 0 1px var(--border);
++  }
++  .nav-link.active :global(svg) {
++    color: var(--accent);
++    opacity: 1;
++  }
++  .bottom {
++    margin-top: auto;
++    padding-top: 2rem;
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    justify-content: center;
++    gap: 0.4rem;
++  }
++  .divider {
++    width: 4px;
++    height: 4px;
++    border-radius: 50%;
++    background: var(--faint);
++    margin-inline: 0.15rem;
++  }
++  .icon-btn {
++    display: grid;
++    place-items: center;
++    width: 2.1rem;
++    height: 2.1rem;
++    border-radius: 50%;
++    border: 1px solid var(--border);
++    background: var(--surface);
++    color: var(--muted);
++    cursor: pointer;
++    transition: color 0.15s, border-color 0.15s;
++  }
++  .icon-btn:hover {
++    color: var(--text);
++    border-color: var(--border-strong);
++  }
++  .icon-btn :global(svg) {
++    grid-area: 1 / 1;
++    transition: transform 0.35s var(--ease), opacity 0.2s;
++  }
++  :global([data-theme='dark']) .icon-btn :global(.i-sun),
++  :global([data-theme='light']) .icon-btn :global(.i-moon) {
++    opacity: 0;
++    transform: rotate(-90deg) scale(0.6);
++  }
++  .scrim {
++    display: none;
++  }
++
++  @media (max-width: 900px) {
++    .sidebar {
++      position: fixed;
++      inset: 0 auto 0 0;
++      z-index: 70;
++      width: var(--sidebar-w);
++      transform: translateX(-100%);
++      transition: transform 0.3s var(--ease);
++    }
++    :global(html.sidebar-open) .sidebar {
++      transform: none;
++      box-shadow: var(--shadow-lg);
++    }
++    .scrim {
++      display: block;
++      position: fixed;
++      inset: 0;
++      z-index: 65;
++      background: rgba(8, 10, 12, 0.45);
++      opacity: 0;
++      visibility: hidden;
++      transition: opacity 0.25s, visibility 0.25s;
++    }
++    :global(html.sidebar-open) .scrim {
++      opacity: 1;
++      visibility: visible;
++    }
++  }
++</style>
+diff --git a/src/components/Topbar.astro b/src/components/Topbar.astro
+new file mode 100644
+index 0000000..c05cefb
+--- /dev/null
++++ b/src/components/Topbar.astro
+@@ -0,0 +1,168 @@
++---
++import { NAV } from '@/site.config';
++import { url, stripBase } from '@/lib/url';
++import Icon from './Icon.astro';
++
++interface Props {
++  title?: string;
++}
++const { title } = Astro.props;
++const path = stripBase(Astro.url.pathname);
++
++// Home › Section › Page, derived from the URL and the nav config.
++const crumbs: { label: string; href?: string }[] = [{ label: 'Home', href: '/' }];
++if (path !== '/') {
++  const first = `/${path.split('/').filter(Boolean)[0]}/`;
++  const section = first === '/posts/' ? NAV.find((n) => n.href === '/articles/') : NAV.find((n) => n.href === first);
++  const isSectionIndex = section && (path === section.href || path === section.href.slice(0, -1));
++  if (section && !isSectionIndex) crumbs.push({ label: section.label, href: section.href });
++  crumbs.push({ label: isSectionIndex ? section!.label : (title ?? '') });
++}
++---
++<header class="topbar" data-topbar>
++  <div class="bar">
++    <button class="menu-btn" type="button" data-sidebar-toggle aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
++      <Icon name="menu" size={18} />
++    </button>
++    <nav class="crumbs" aria-label="Breadcrumb">
++      {
++        crumbs.map((c, i) =>
++          i < crumbs.length - 1 ? (
++            <>
++              <a href={url(c.href!)}>{c.label}</a>
++              <span class="sep" aria-hidden="true">›</span>
++            </>
++          ) : (
++            <span class="current" aria-current="page">
++              {c.label}
++            </span>
++          ),
++        )
++      }
++    </nav>
++    <button class="search-trigger" type="button" data-search-open aria-label="Search articles">
++      <Icon name="search" size={15} />
++      <span class="label">Search…</span>
++      <kbd class="kbd" data-kbd>Ctrl K</kbd>
++    </button>
++  </div>
++</header>
++
++<script>
++  const bar = document.querySelector<HTMLElement>('[data-topbar]')!;
++  const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 8);
++  onScroll();
++  window.addEventListener('scroll', onScroll, { passive: true });
++  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
++    document.querySelectorAll('[data-kbd]').forEach((el) => (el.textContent = '⌘ K'));
++  }
++</script>
++
++<style>
++  .topbar {
++    position: sticky;
++    top: 0;
++    z-index: 50;
++    height: var(--header-h);
++    border-bottom: 1px solid transparent;
++    transition: background 0.2s, border-color 0.2s;
++  }
++  .topbar.scrolled {
++    background: var(--header-bg);
++    border-bottom-color: var(--border);
++    backdrop-filter: saturate(180%) blur(12px);
++    -webkit-backdrop-filter: saturate(180%) blur(12px);
++  }
++  .bar {
++    height: 100%;
++    max-width: var(--container);
++    margin-inline: auto;
++    padding-inline: var(--gutter);
++    display: flex;
++    align-items: center;
++    gap: 1rem;
++  }
++  .crumbs {
++    flex: 1;
++    min-width: 0;
++    display: flex;
++    align-items: center;
++    gap: 0.5rem;
++    font-size: 0.92rem;
++    color: var(--muted);
++    white-space: nowrap;
++    overflow: hidden;
++  }
++  .crumbs a {
++    color: var(--accent-text);
++  }
++  .crumbs a:hover {
++    text-decoration: underline;
++    text-underline-offset: 3px;
++  }
++  .sep {
++    color: var(--faint);
++  }
++  .current {
++    overflow: hidden;
++    text-overflow: ellipsis;
++    color: var(--text-2);
++  }
++  .search-trigger {
++    display: inline-flex;
++    align-items: center;
++    gap: 0.55rem;
++    height: 2.2rem;
++    width: 15rem;
++    padding: 0 0.45rem 0 0.85rem;
++    border-radius: 999px;
++    border: 1px solid var(--border);
++    background: var(--surface);
++    color: var(--muted);
++    font-size: 0.88rem;
++    cursor: pointer;
++    transition: border-color 0.15s, color 0.15s;
++  }
++  .search-trigger:hover {
++    border-color: var(--border-strong);
++    color: var(--text);
++  }
++  .label {
++    flex: 1;
++    text-align: left;
++  }
++  .kbd {
++    padding: 0.05rem 0.4rem;
++    border-radius: var(--radius-sm);
++    border: 1px solid var(--border);
++    background: var(--surface-2);
++    font-family: var(--font-mono);
++    font-size: 0.68rem;
++    color: var(--faint);
++  }
++  .menu-btn {
++    display: none;
++    place-items: center;
++    width: 2.2rem;
++    height: 2.2rem;
++    border-radius: var(--radius);
++    border: 1px solid var(--border);
++    background: var(--surface);
++    color: var(--text-2);
++    cursor: pointer;
++  }
++  @media (max-width: 900px) {
++    .menu-btn {
++      display: grid;
++    }
++    .search-trigger {
++      width: 2.2rem;
++      padding: 0;
++      justify-content: center;
++    }
++    .search-trigger .label,
++    .search-trigger .kbd {
++      display: none;
++    }
++  }
++</style>
+diff --git a/src/layouts/BaseLayout.astro b/src/layouts/BaseLayout.astro
+index 48ed9f2..6e5fe10 100644
+--- a/src/layouts/BaseLayout.astro
++++ b/src/layouts/BaseLayout.astro
+@@ -10,7 +10,8 @@ import '@fontsource-variable/source-serif-4/opsz-italic.css';
+ import '@/styles/global.css';
+ import { SITE } from '@/site.config';
+ import { url } from '@/lib/url';
+-import Header from '@/components/Header.astro';
++import Sidebar from '@/components/Sidebar.astro';
++import Topbar from '@/components/Topbar.astro';
+ import Footer from '@/components/Footer.astro';
+ import SearchModal from '@/components/SearchModal.astro';
+ 
+@@ -59,11 +60,16 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
+   </head>
+   <body>
+     <a href="#main" class="skip-link">Skip to content</a>
+-    <Header />
+-    <main id="main">
+-      <slot />
+-    </main>
+-    <Footer />
++    <div class="shell">
++      <Sidebar />
++      <div class="main-col">
++        <Topbar title={title} />
++        <main id="main">
++          <slot />
++        </main>
++        <Footer />
++      </div>
++    </div>
+     <SearchModal />
+   </body>
+ </html>
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+index 14cc35f..395d5a3 100644
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -1,195 +1,275 @@
+ ---
+ import BaseLayout from '@/layouts/BaseLayout.astro';
+-import FeaturedPost from '@/components/FeaturedPost.astro';
+ import SubjectIndex from '@/components/SubjectIndex.astro';
+ import Icon from '@/components/Icon.astro';
+ import { SITE } from '@/site.config';
+ import { url } from '@/lib/url';
+-import { getPosts, groupByCategory, postHref, categoryHref, formatDate, formatShort, subjectFor } from '@/lib/posts';
++import { getPosts, groupByCategory, groupByTag, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+ 
+ const posts = await getPosts();
+-const featured = posts.find((p) => p.data.featured) ?? posts[0];
+-const recent = posts.filter((p) => p !== featured).slice(0, SITE.homeRecentCount);
+-const groups = groupByCategory(posts);
++const pinned = posts.filter((p) => p.data.featured);
++const ordered = [...pinned, ...posts.filter((p) => !p.data.featured)];
++const shown = ordered.slice(0, SITE.homePostCount);
++const lastTouched = (p: (typeof posts)[number]) => (p.data.updated ?? p.data.date).valueOf();
++const recentlyUpdated = [...posts].sort((a, b) => lastTouched(b) - lastTouched(a)).slice(0, SITE.homeRecentlyUpdated);
++const trending = groupByTag(posts).slice(0, SITE.homeTrendingTags);
++const subjects = groupByCategory(posts);
+ ---
+ <BaseLayout>
+-  <section class="container masthead">
+-    <p class="eyebrow">{SITE.tagline}</p>
+-    <h1>{SITE.headline}</h1>
+-    <p class="lede">{SITE.description}</p>
+-    <p class="stats">
+-      {posts.length} articles across {groups.length} subject{groups.length === 1 ? '' : 's'}
+-      {posts[0] && <> · last updated {formatDate(posts[0].data.date)}</>}
+-    </p>
+-  </section>
+-
+-  <section class="container section">
+-    <div class="section-head">
+-      <h2 class="section-title">Subjects</h2>
+-      <a href={url('/categories/')} class="link-arrow">All subjects <Icon name="arrow-right" size={14} /></a>
+-    </div>
+-    <SubjectIndex groups={groups} />
+-  </section>
+-
+-  {
+-    featured && (
+-      <section class="container section">
+-        <div class="split">
+-          <div>
+-            <div class="section-head">
+-              <h2 class="section-title">Featured</h2>
+-            </div>
+-            <FeaturedPost post={featured} />
+-          </div>
+-          <div>
+-            <div class="section-head">
+-              <h2 class="section-title">Recent</h2>
+-              <a href={url('/articles/')} class="link-arrow">
+-                All articles <Icon name="arrow-right" size={14} />
+-              </a>
+-            </div>
+-            <ol class="recent">
+-              {recent.map((p) => (
+-                <li>
+-                  <a href={url(postHref(p))}>
+-                    <span class="r-title">{p.data.title}</span>
+-                    <span class="r-meta">
+-                      {subjectFor(p.data.category).name} · {formatShort(p.data.date)}
+-                    </span>
+-                  </a>
+-                </li>
+-              ))}
+-            </ol>
+-          </div>
+-        </div>
+-      </section>
+-    )
+-  }
+-
+-  <section class="container section">
+-    <div class="by-subject">
++  <div class="container home">
++    <section class="feed" aria-label="Articles">
+       {
+-        groups.map((g) => {
+-          const s = subjectFor(g.name);
++        shown.map((post) => {
++          const { title, description, date, category, featured } = post.data;
+           return (
+-            <div class="block">
+-              <div class="section-head">
+-                <h2 class="section-title">
+-                  <span class="subject-code">{s.code}</span> {s.name}
+-                </h2>
+-                <a href={url(categoryHref(g.name))} class="link-arrow">
+-                  {g.posts.length} article{g.posts.length === 1 ? '' : 's'} <Icon name="arrow-right" size={14} />
++            <article class="card">
++              <h2 class="title">
++                <a href={url(postHref(post))} class="stretched">
++                  {title}
++                </a>
++              </h2>
++              <p class="desc">{description}</p>
++              <div class="meta">
++                <span class="m">
++                  <Icon name="calendar" size={14} />
++                  <time datetime={date.toISOString()}>{formatDate(date)}</time>
++                </span>
++                <a class="m cat" href={url(categoryHref(category))}>
++                  <Icon name="folder" size={14} />
++                  {subjectFor(category).name}
+                 </a>
++                <span class="m">
++                  <Icon name="clock" size={14} />
++                  {readingMinutes(post)} min
++                </span>
++                {featured && (
++                  <span class="m pinned">
++                    <Icon name="pin" size={14} /> Pinned
++                  </span>
++                )}
+               </div>
+-              <ol class="list">
+-                {g.posts.slice(0, SITE.homePostsPerSubject).map((p) => (
+-                  <li>
+-                    <a href={url(postHref(p))}>
+-                      <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
+-                      <span class="l-title">{p.data.title}</span>
+-                    </a>
+-                  </li>
+-                ))}
+-              </ol>
+-            </div>
++            </article>
+           );
+         })
+       }
+-    </div>
+-  </section>
++      {
++        posts.length > shown.length && (
++          <a href={url('/articles/')} class="more">
++            Older articles <Icon name="arrow-right" size={14} />
++          </a>
++        )
++      }
++    </section>
++
++    <aside class="panel" aria-label="Highlights">
++      <section class="block">
++        <h2 class="block-title">Recently Updated</h2>
++        <ul class="recent">
++          {
++            recentlyUpdated.map((p) => (
++              <li>
++                <a href={url(postHref(p))} title={p.data.title}>
++                  {p.data.title}
++                </a>
++              </li>
++            ))
++          }
++        </ul>
++      </section>
++
++      <section class="block">
++        <h2 class="block-title">Trending Tags</h2>
++        <ul class="tags">
++          {
++            trending.map((t) => (
++              <li>
++                <a href={url(tagHref(t.name))}>{t.name}</a>
++              </li>
++            ))
++          }
++        </ul>
++      </section>
++
++      <section class="block">
++        <h2 class="block-title">Subjects</h2>
++        <SubjectIndex groups={subjects} />
++      </section>
++    </aside>
++  </div>
+ </BaseLayout>
+ 
+ <style>
+-  .masthead {
+-    padding-block: clamp(2.75rem, 7vw, 4.5rem) clamp(1rem, 3vw, 1.5rem);
++  .home {
++    display: grid;
++    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
++    gap: clamp(2rem, 4vw, 3.5rem);
++    padding-top: 1.75rem;
+   }
+-  .masthead h1 {
+-    max-width: 24ch;
+-    margin: 0.75rem 0 0.9rem;
+-    font-size: clamp(1.9rem, 4.2vw, 2.8rem);
+-    font-weight: 600;
+-    line-height: 1.2;
+-    letter-spacing: -0.022em;
+-    text-wrap: balance;
+-  }
+-  .lede {
+-    max-width: 62ch;
+-    margin: 0 0 0.9rem;
+-    color: var(--text-2);
+-    font-family: var(--font-serif);
+-    font-size: 1.15rem;
+-    line-height: 1.6;
++  .feed {
++    display: grid;
++    gap: 1rem;
++    align-content: start;
+   }
+-  .stats {
++  .card {
++    position: relative;
++    padding: 1.4rem 1.6rem 1.2rem;
++    border: 1px solid var(--border);
++    border-radius: var(--radius-lg);
++    background: var(--surface);
++    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease);
++  }
++  .card:hover {
++    border-color: var(--border-strong);
++    box-shadow: var(--shadow);
++    transform: translateY(-1px);
++  }
++  .title {
+     margin: 0;
++    font-size: 1.28rem;
++    font-weight: 500;
++    line-height: 1.35;
++    letter-spacing: -0.012em;
++  }
++  .card:hover .title a {
++    color: var(--accent-text);
++  }
++  .stretched::after {
++    content: '';
++    position: absolute;
++    inset: 0;
++    z-index: 1;
++  }
++  .desc {
++    margin: 0.5rem 0 0.95rem;
++    color: var(--muted);
++    font-size: 0.97rem;
++    line-height: 1.6;
++    display: -webkit-box;
++    -webkit-line-clamp: 2;
++    -webkit-box-orient: vertical;
++    overflow: hidden;
++  }
++  .meta {
++    gap: 0.4rem 1.4rem;
++    font-size: 0.8rem;
++  }
++  .m {
++    display: inline-flex;
++    align-items: center;
++    gap: 0.4rem;
++  }
++  .cat {
++    position: relative;
++    z-index: 2;
++  }
++  .cat:hover {
++    color: var(--accent-text);
++  }
++  .pinned {
++    color: var(--accent-text);
++  }
++  .more {
++    justify-self: center;
++    display: inline-flex;
++    align-items: center;
++    gap: 0.4rem;
++    margin-top: 0.75rem;
++    padding: 0.5rem 1rem;
++    border: 1px solid var(--border);
++    border-radius: 999px;
+     color: var(--muted);
+-    font-size: 0.92rem;
++    font-size: 0.88rem;
+   }
+-  .split {
++  .more:hover {
++    color: var(--text);
++    border-color: var(--border-strong);
++  }
++
++  .panel {
++    min-width: 0;
+     display: grid;
+-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+-    gap: clamp(2rem, 5vw, 4rem);
++    grid-template-columns: minmax(0, 1fr);
++    gap: 2.25rem;
++    align-content: start;
++    position: sticky;
++    top: calc(var(--header-h) + 1rem);
+   }
+-  .recent,
+-  .list {
++  .block {
++    min-width: 0;
++    padding-left: 1rem;
++    border-left: 1px solid var(--border);
++  }
++  .block-title {
++    margin: 0 0 0.8rem;
++    font-size: 0.95rem;
++    font-weight: 600;
++    letter-spacing: 0;
++  }
++  .recent {
+     list-style: none;
+     margin: 0;
+     padding: 0;
++    display: grid;
++    gap: 0.55rem;
+   }
+-  .recent li + li {
+-    border-top: 1px solid var(--border);
++  .recent li {
++    min-width: 0;
+   }
+   .recent a {
+-    display: grid;
+-    gap: 0.15rem;
+-    padding: 0.75rem 0;
++    display: block;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++    color: var(--muted);
++    font-size: 0.88rem;
+   }
+-  .recent li:first-child a {
+-    padding-top: 0;
++  .recent a:hover {
++    color: var(--accent-text);
+   }
+-  .r-title {
+-    font-weight: 500;
+-    line-height: 1.4;
+-    transition: color 0.15s;
++  .tags {
++    list-style: none;
++    margin: 0;
++    padding: 0;
++    display: flex;
++    flex-wrap: wrap;
++    gap: 0.45rem;
++  }
++  .tags a {
++    display: inline-block;
++    padding: 0.2rem 0.65rem;
++    border: 1px solid var(--border);
++    border-radius: 999px;
++    background: var(--surface);
++    color: var(--muted);
++    font-size: 0.8rem;
++    transition: color 0.15s, border-color 0.15s;
+   }
+-  .recent a:hover .r-title,
+-  .list a:hover .l-title {
++  .tags a:hover {
+     color: var(--accent-text);
++    border-color: var(--accent-line);
+   }
+-  .r-meta {
+-    color: var(--faint);
+-    font-size: 0.82rem;
++  .block :global(.subjects) {
++    font-size: 0.88rem;
+   }
+-  .by-subject {
+-    display: grid;
+-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+-    gap: 1rem clamp(2rem, 5vw, 4rem);
++  .block :global(.subjects .head) {
++    padding: 0.45rem 0;
+   }
+-  .block {
+-    padding-bottom: 1.5rem;
+-  }
+-  .section-title .subject-code {
+-    margin-right: 0.4rem;
++
++  @media (max-width: 1180px) {
++    .home {
++      grid-template-columns: minmax(0, 1fr);
++    }
++    .panel {
++      position: static;
++      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
++    }
+   }
+-  .list a {
+-    display: grid;
+-    grid-template-columns: 4.4rem 1fr;
+-    gap: 0.75rem;
+-    padding: 0.5rem 0;
+-  }
+-  .list time {
+-    color: var(--faint);
+-    font-size: 0.85rem;
+-    font-variant-numeric: tabular-nums;
+-    padding-top: 0.05rem;
+-  }
+-  .l-title {
+-    line-height: 1.45;
+-    transition: color 0.15s;
+-  }
+-  @media (max-width: 860px) {
+-    .split {
+-      grid-template-columns: 1fr;
++  @media (max-width: 640px) {
++    .card {
++      padding: 1.15rem 1.2rem 1rem;
++    }
++    .title {
++      font-size: 1.12rem;
+     }
+   }
+ </style>
+diff --git a/src/site.config.ts b/src/site.config.ts
+index 6616297..0836d7a 100644
+--- a/src/site.config.ts
++++ b/src/site.config.ts
+@@ -1,8 +1,9 @@
+ // Everything personal about the site lives here. Edit freely.
+ export const SITE = {
+   title: 'Dev Notes',
+-  tagline: 'An engineering journal',
+-  headline: 'Notes on computer science and software engineering.',
++  tagline: 'Notes on computer science, written while learning.',
++  // Profile picture in the sidebar. Replace public/avatar.webp to change it.
++  avatar: '/avatar.webp',
+   description:
+     'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
+   author: 'Revanth',
+@@ -15,17 +16,19 @@ export const SITE = {
+     linkedin: 'https://www.linkedin.com/in/your-handle',
+     email: 'mailto:you@example.com',
+   },
+-  homeRecentCount: 5,
+-  homePostsPerSubject: 3,
++  homePostCount: 10,
++  homeRecentlyUpdated: 5,
++  homeTrendingTags: 10,
+ };
+ 
+ export const NAV = [
+-  { label: 'Subjects', href: '/categories/' },
+-  { label: 'Articles', href: '/articles/' },
+-  { label: 'Archive', href: '/archive/' },
+-  { label: 'Tags', href: '/tags/' },
+-  { label: 'About', href: '/about/' },
+-];
++  { label: 'Home', href: '/', icon: 'home' },
++  { label: 'Subjects', href: '/categories/', icon: 'layers' },
++  { label: 'Articles', href: '/articles/', icon: 'file' },
++  { label: 'Tags', href: '/tags/', icon: 'tag' },
++  { label: 'Archive', href: '/archive/', icon: 'archive' },
++  { label: 'About', href: '/about/', icon: 'info' },
++] as const;
+ 
+ // Subjects are the top-level categories. The `category` in an article's
+ // frontmatter must match a `name` here to pick up its slug, code and blurb.
+diff --git a/src/styles/global.css b/src/styles/global.css
+index 2da4194..114cf62 100644
+--- a/src/styles/global.css
++++ b/src/styles/global.css
+@@ -11,6 +11,7 @@
+   --measure: 700px;
+   --gutter: clamp(1.15rem, 4vw, 2rem);
+   --header-h: 60px;
++  --sidebar-w: 260px;
+   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+ 
+@@ -107,10 +108,37 @@ html.theme-switching *::after {
+   transition: none !important;
+ }
+ 
++/* App shell: fixed sidebar + scrolling main column. */
++.shell {
++  display: grid;
++  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
++  min-height: 100vh;
++}
++
++.main-col {
++  min-width: 0;
++  display: flex;
++  flex-direction: column;
++}
++
+ main {
+   flex: 1;
+ }
+ 
++html.no-scroll,
++html.sidebar-open {
++  overflow: hidden;
++}
++
++@media (max-width: 900px) {
++  .shell {
++    grid-template-columns: minmax(0, 1fr);
++  }
++  html.sidebar-open {
++    overflow: hidden;
++  }
++}
++
+ a {
+   color: inherit;
+   text-decoration: none;

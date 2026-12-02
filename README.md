@@ -129,4 +129,6 @@ Finally, update `repo` and `social` in `src/site.config.ts` so "Suggest an edit"
 - **Colours**: tokens at the top of `src/styles/global.css` (`--accent`, `--bg`, ...) for light and dark.
 - **Code theme**: `themes` in `ec.config.mjs` (any Shiki theme name).
 - **Home page**: `src/pages/index.astro`.
-- **Navigation**: `NAV` in `src/site.config.ts`.
+- **Navigation**: `NAV` in `src/site.config.ts` (label, link and icon for the sidebar).
+- **Profile picture**: replace `public/avatar.webp` (square image, about 400x400), or point `avatar` in `src/site.config.ts` at another file in `public/`.
+- **Home page counts**: `homePostCount`, `homeRecentlyUpdated` and `homeTrendingTags` in `src/site.config.ts`.

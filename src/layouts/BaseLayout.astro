@@ -10,7 +10,8 @@ import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import '@/styles/global.css';
 import { SITE } from '@/site.config';
 import { url } from '@/lib/url';
-import Header from '@/components/Header.astro';
+import Sidebar from '@/components/Sidebar.astro';
+import Topbar from '@/components/Topbar.astro';
 import Footer from '@/components/Footer.astro';
 import SearchModal from '@/components/SearchModal.astro';
 
@@ -59,11 +60,16 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
   </head>
   <body>
     <a href="#main" class="skip-link">Skip to content</a>
-    <Header />
-    <main id="main">
-      <slot />
-    </main>
-    <Footer />
+    <div class="shell">
+      <Sidebar />
+      <div class="main-col">
+        <Topbar title={title} />
+        <main id="main">
+          <slot />
+        </main>
+        <Footer />
+      </div>
+    </div>
     <SearchModal />
   </body>
 </html>

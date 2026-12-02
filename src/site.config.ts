@@ -1,8 +1,9 @@
 // Everything personal about the site lives here. Edit freely.
 export const SITE = {
   title: 'Dev Notes',
-  tagline: 'An engineering journal',
-  headline: 'Notes on computer science and software engineering.',
+  tagline: 'Notes on computer science, written while learning.',
+  // Profile picture in the sidebar. Replace public/avatar.webp to change it.
+  avatar: '/avatar.webp',
   description:
     'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
   author: 'Revanth',
@@ -15,17 +16,19 @@ export const SITE = {
     linkedin: 'https://www.linkedin.com/in/your-handle',
     email: 'mailto:you@example.com',
   },
-  homeRecentCount: 5,
-  homePostsPerSubject: 3,
+  homePostCount: 10,
+  homeRecentlyUpdated: 5,
+  homeTrendingTags: 10,
 };
 
 export const NAV = [
-  { label: 'Subjects', href: '/categories/' },
-  { label: 'Articles', href: '/articles/' },
-  { label: 'Archive', href: '/archive/' },
-  { label: 'Tags', href: '/tags/' },
-  { label: 'About', href: '/about/' },
-];
+  { label: 'Home', href: '/', icon: 'home' },
+  { label: 'Subjects', href: '/categories/', icon: 'layers' },
+  { label: 'Articles', href: '/articles/', icon: 'file' },
+  { label: 'Tags', href: '/tags/', icon: 'tag' },
+  { label: 'Archive', href: '/archive/', icon: 'archive' },
+  { label: 'About', href: '/about/', icon: 'info' },
+] as const;
 
 // Subjects are the top-level categories. The `category` in an article's
 // frontmatter must match a `name` here to pick up its slug, code and blurb.

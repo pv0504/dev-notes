@@ -1,0 +1,226 @@
+---
+import { SITE, NAV } from '@/site.config';
+import { url, stripBase } from '@/lib/url';
+import Icon from './Icon.astro';
+
+const current = stripBase(Astro.url.pathname);
+const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
+---
+<aside class="sidebar" id="sidebar" data-sidebar>
+  <div class="profile">
+    <a href={url('/')} class="avatar" aria-label={`${SITE.title} home`}>
+      <img src={url(SITE.avatar)} alt="" width="112" height="112" />
+    </a>
+    <a href={url('/')} class="site-title">{SITE.title}</a>
+    <p class="tagline">{SITE.tagline}</p>
+  </div>
+
+  <nav class="nav" aria-label="Primary">
+    {
+      NAV.map((item) => (
+        <a href={url(item.href)} class:list={['nav-link', { active: isActive(item.href) }]} aria-current={isActive(item.href) ? 'page' : undefined}>
+          <Icon name={item.icon} size={17} />
+          <span>{item.label}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="bottom">
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle colour theme">
+      <Icon name="sun" class="i-sun" />
+      <Icon name="moon" class="i-moon" />
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    {SITE.social.github && <a href={SITE.social.github} class="icon-btn" aria-label="GitHub"><Icon name="github" /></a>}
+    {SITE.social.linkedin && <a href={SITE.social.linkedin} class="icon-btn" aria-label="LinkedIn"><Icon name="linkedin" /></a>}
+    {SITE.social.email && <a href={SITE.social.email} class="icon-btn" aria-label="Email"><Icon name="mail" /></a>}
+    <a href={url('/rss.xml')} class="icon-btn" aria-label="RSS feed"><Icon name="rss" /></a>
+  </div>
+</aside>
+<div class="scrim" data-sidebar-close aria-hidden="true"></div>
+
+<script>
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.classList.add('theme-switching');
+      root.dataset.theme = next;
+      localStorage.setItem('theme', next);
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+    }),
+  );
+
+  const root = document.documentElement;
+  const setOpen = (open: boolean) => {
+    root.classList.toggle('sidebar-open', open);
+    document.querySelectorAll('[data-sidebar-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+  };
+  document.querySelectorAll('[data-sidebar-toggle]').forEach((b) => b.addEventListener('click', () => setOpen(!root.classList.contains('sidebar-open'))));
+  document.querySelector('[data-sidebar-close]')?.addEventListener('click', () => setOpen(false));
+  window.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+</script>
+
+<style>
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 2.5rem 1.25rem 1.5rem;
+    border-right: 1px solid var(--border);
+    background: var(--surface-2);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-inline: 0.5rem;
+  }
+  .avatar {
+    display: block;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border-strong), var(--shadow);
+    transition: transform 0.3s var(--ease);
+  }
+  .avatar:hover {
+    transform: scale(1.03);
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .site-title {
+    margin-top: 1.1rem;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+  .tagline {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  .nav {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 2.25rem;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-link :global(svg) {
+    flex: none;
+    opacity: 0.85;
+  }
+  .nav-link:hover {
+    color: var(--text);
+    background: var(--surface);
+  }
+  .nav-link.active {
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .nav-link.active :global(svg) {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .bottom {
+    margin-top: auto;
+    padding-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .divider {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--faint);
+    margin-inline: 0.15rem;
+  }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .icon-btn :global(svg) {
+    grid-area: 1 / 1;
+    transition: transform 0.35s var(--ease), opacity 0.2s;
+  }
+  :global([data-theme='dark']) .icon-btn :global(.i-sun),
+  :global([data-theme='light']) .icon-btn :global(.i-moon) {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+  .scrim {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 70;
+      width: var(--sidebar-w);
+      transform: translateX(-100%);
+      transition: transform 0.3s var(--ease);
+    }
+    :global(html.sidebar-open) .sidebar {
+      transform: none;
+      box-shadow: var(--shadow-lg);
+    }
+    .scrim {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(8, 10, 12, 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s, visibility 0.25s;
+    }
+    :global(html.sidebar-open) .scrim {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+</style>

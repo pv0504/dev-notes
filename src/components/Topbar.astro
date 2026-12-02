@@ -1,0 +1,168 @@
+---
+import { NAV } from '@/site.config';
+import { url, stripBase } from '@/lib/url';
+import Icon from './Icon.astro';
+
+interface Props {
+  title?: string;
+}
+const { title } = Astro.props;
+const path = stripBase(Astro.url.pathname);
+
+// Home › Section › Page, derived from the URL and the nav config.
+const crumbs: { label: string; href?: string }[] = [{ label: 'Home', href: '/' }];
+if (path !== '/') {
+  const first = `/${path.split('/').filter(Boolean)[0]}/`;
+  const section = first === '/posts/' ? NAV.find((n) => n.href === '/articles/') : NAV.find((n) => n.href === first);
+  const isSectionIndex = section && (path === section.href || path === section.href.slice(0, -1));
+  if (section && !isSectionIndex) crumbs.push({ label: section.label, href: section.href });
+  crumbs.push({ label: isSectionIndex ? section!.label : (title ?? '') });
+}
+---
+<header class="topbar" data-topbar>
+  <div class="bar">
+    <button class="menu-btn" type="button" data-sidebar-toggle aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+      <Icon name="menu" size={18} />
+    </button>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      {
+        crumbs.map((c, i) =>
+          i < crumbs.length - 1 ? (
+            <>
+              <a href={url(c.href!)}>{c.label}</a>
+              <span class="sep" aria-hidden="true">›</span>
+            </>
+          ) : (
+            <span class="current" aria-current="page">
+              {c.label}
+            </span>
+          ),
+        )
+      }
+    </nav>
+    <button class="search-trigger" type="button" data-search-open aria-label="Search articles">
+      <Icon name="search" size={15} />
+      <span class="label">Search…</span>
+      <kbd class="kbd" data-kbd>Ctrl K</kbd>
+    </button>
+  </div>
+</header>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-topbar]')!;
+  const onScroll = () => bar.classList.toggle('scrolled', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    document.querySelectorAll('[data-kbd]').forEach((el) => (el.textContent = '⌘ K'));
+  }
+</script>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--header-h);
+    border-bottom: 1px solid transparent;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .topbar.scrolled {
+    background: var(--header-bg);
+    border-bottom-color: var(--border);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+  }
+  .bar {
+    height: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .crumbs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .crumbs a {
+    color: var(--accent-text);
+  }
+  .crumbs a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sep {
+    color: var(--faint);
+  }
+  .current {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-2);
+  }
+  .search-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 2.2rem;
+    width: 15rem;
+    padding: 0 0.45rem 0 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .search-trigger:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .label {
+    flex: 1;
+    text-align: left;
+  }
+  .kbd {
+    padding: 0.05rem 0.4rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--faint);
+  }
+  .menu-btn {
+    display: none;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  @media (max-width: 900px) {
+    .menu-btn {
+      display: grid;
+    }
+    .search-trigger {
+      width: 2.2rem;
+      padding: 0;
+      justify-content: center;
+    }
+    .search-trigger .label,
+    .search-trigger .kbd {
+      display: none;
+    }
+  }
+</style>

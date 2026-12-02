@@ -11,6 +11,7 @@
   --measure: 700px;
   --gutter: clamp(1.15rem, 4vw, 2rem);
   --header-h: 60px;
+  --sidebar-w: 260px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -107,8 +108,35 @@ html.theme-switching *::after {
   transition: none !important;
 }
 
+/* App shell: fixed sidebar + scrolling main column. */
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 main {
   flex: 1;
+}
+
+html.no-scroll,
+html.sidebar-open {
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html.sidebar-open {
+    overflow: hidden;
+  }
 }
 
 a {
