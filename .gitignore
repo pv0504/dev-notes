@@ -4,3 +4,7 @@ dist/
 .DS_Store
 *.log
 .env
+/public/rev.png
+/public/rev.webp
+/public/revanth.webp
+/public/revanth3.png
