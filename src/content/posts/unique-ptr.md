@@ -4,11 +4,27 @@ description: "What unique_ptr actually guarantees, why it costs nothing over a r
 date: 2026-11-30
 category: "C++"
 tags: ["smart-pointers", "raii", "ownership", "cpp14"]
-featured: true
+featured: false
 ---
 
 Before smart pointers, a function signature like `Widget* make_widget()` told you nothing about who should call `delete`. The answer lived in a comment, a naming convention, or a bug report. `std::unique_ptr` moves that answer into the type system: **exactly one owner, and the owner frees the object when it goes away.**
 
+
+## Prevants accidental double deletion
+```cpp title="main.cpp"
+class vec{
+    public:
+        int* arr = new int[10];
+    ~vec(){
+        delete[] arr;
+    }
+};
+
+int main(){
+    vec a;
+    vec b = a;
+}
+```
 ## The core idea
 
 A `std::unique_ptr<T>` holds a pointer and deletes it in its destructor. It cannot be copied, only moved, so at any moment there is a single owner.

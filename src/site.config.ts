@@ -3,7 +3,7 @@ export const SITE = {
   title: 'Dev Notes',
   tagline: 'Notes on computer science, written while learning.',
   // Profile picture in the sidebar. Replace public/avatar.webp to change it.
-  avatar: '/avatar.webp',
+  avatar: '/rev.webp',
   description:
     'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
   author: 'Revanth',
