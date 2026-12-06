@@ -10,19 +10,40 @@ featured: false
 Before smart pointers, a function signature like `Widget* make_widget()` told you nothing about who should call `delete`. The answer lived in a comment, a naming convention, or a bug report. `std::unique_ptr` moves that answer into the type system: **exactly one owner, and the owner frees the object when it goes away.**
 
 
-## Prevants accidental double deletion
-```cpp title="main.cpp"
-class vec{
-    public:
-        int* arr = new int[10];
-    ~vec(){
+
+## Prevents accidental double deletion
+
+With a raw pointer, the default copy copies the pointer but not the array it points to. Both objects then try to delete the same memory:
+
+```cpp
+class Vec {
+public:
+    int* arr = new int[10];
+
+    ~Vec() {
         delete[] arr;
     }
 };
 
-int main(){
-    vec a;
-    vec b = a;
+int main() {
+    Vec a;
+    Vec b = a; // Both objects now point to the same array
+} // Both destructors try to delete it: undefined behavior
+```
+
+Using `std::unique_ptr` makes the class non-copyable by default, so this accidental copy is caught at compile time:
+
+```cpp
+#include <memory>
+
+class Vec {
+public:
+    std::unique_ptr<int[]> arr = std::make_unique<int[]>(10);
+};
+
+int main() {
+    Vec a;
+    // Vec b = a; // Error: unique_ptr cannot be copied
 }
 ```
 ## The core idea
