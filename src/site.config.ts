@@ -2,23 +2,26 @@
 export const SITE = {
   title: 'Dev Notes',
   tagline: 'Notes on computer science, written while learning.',
-  // Profile picture in the sidebar. Replace public/avatar.webp to change it.
+  // Profile picture in the sidebar. Replace public/rev.webp to change it.
   avatar: '/rev.webp',
   description:
     'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
   author: 'Revanth',
   locale: 'en-IN',
-  // Used for "Edit this page" links. Point it at your repo once it exists.
-  repo: 'https://github.com/your-username/translation-unit',
+
+  // Repository
+  repo: 'https://github.com/pv0504/dev-notes',
   branch: 'main',
+
+  // Social links
   social: {
-    github: 'https://github.com/your-username',
-    linkedin: 'https://www.linkedin.com/in/your-handle',
-    email: 'mailto:you@example.com',
+    github: 'https://github.com/pv0504',
+    linkedin: 'https://www.linkedin.com/in/venkata-revanth-pola-9103a2251',
+    email: 'mailto:pvrevanth04@gmail.com',
   },
+
   homePostCount: 6,
 };
-
 export const NAV = [
   { label: 'Home', href: '/', icon: 'home' },
   { label: 'Subjects', href: '/categories/', icon: 'layers' },
