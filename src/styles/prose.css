@@ -300,7 +300,7 @@
 
 /* Collapsible callouts: > [!NOTE]- Title */
 .prose details.callout {
-  --c: var(--accent);
+  /* --c: var(--accent); */
   margin-block: 0 1.4em;
   font-family: var(--font-sans);
   position: relative;
