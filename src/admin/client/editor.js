@@ -1,0 +1,194 @@
+import { h, href, toast, openModal, confirmDialog, debounce, modKey } from './ui.js';
+import { createEditor } from './cm.js';
+import { createMeta } from './meta.js';
+import { getRenderer, mountHtml } from './preview.js';
+import * as dlg from './dialogs.js';
+import { CALLOUT_TYPES } from '../shared/snippets.mjs';
+import { parsePost, updatePost, createPostText, validateData, today } from '../shared/frontmatter.mjs';
+import { isValidSlug } from '../shared/slug.mjs';
+import { parseFenceInfo, fenceText, emptyFence } from '../shared/fence.mjs';
+
+const COLORS = { note: '#3b82f6', tip: '#10b981', important: '#8b5cf6', warning: '#f59e0b', example: '#64748b', observation: '#0891b2', complexity: '#ea580c', details: '#94a3b8' };
+const SHORTCUTS = [['Mod+S', 'Save'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Mod+E', 'Inline code'], ['Mod+K', 'Insert link'], ['Mod+Alt+C', 'Code block (edit when inside one)'], ['Mod+Alt+M', 'Equation'],
+  ['Mod+Alt+1…4', 'Heading 1–4'], ['Mod+Alt+0', 'Normal paragraph'], ['Mod+Shift+8', 'Bulleted list'], ['Mod+Shift+7', 'Numbered list'], ['Mod+Shift+9', 'Quote'], ['Mod+\\', 'Cycle Write / Split / Preview'], ['Mod+Z', 'Undo']];
+
+export async function mount({ app, backend }) {
+  const slugParam = new URLSearchParams(location.search).get('slug');
+  let isNew = !slugParam, sha = null, parsed = null, leading = '\n', saving = false;
+  const posts = await backend.list();
+  const categories = posts.map((p) => p.category).filter(Boolean);
+  if (!isNew) {
+    let res;
+    try { res = await backend.get(slugParam); } catch (e) { app.replaceChildren(h('div', { class: 'adm-page' }, h('div', { class: 'adm-error-box' }, `Could not open “${slugParam}”: ${e.message} `, h('a', { href: href('/admin/posts/') }, 'Back to posts')))); return; }
+    parsed = parsePost(res.raw); sha = res.sha;
+    if (parsed.errors.length) { app.replaceChildren(h('div', { class: 'adm-page' }, h('div', { class: 'adm-error-box' }, `The frontmatter of “${slugParam}” cannot be read (${parsed.errors[0]}). Fix the file by hand first.`))); return; }
+    leading = parsed.body.match(/^\s*/)[0];
+  }
+  const d0 = parsed?.data ?? {};
+  const initial = { slug: slugParam ?? '', description: d0.description ?? '', date: d0.date ?? today(), updated: d0.updated ?? '', category: d0.category ?? '', tags: d0.tags ?? [], draft: isNew ? true : d0.draft === true, featured: d0.featured === true };
+  const initialTitle = d0.title ?? '', initialBody = parsed ? parsed.body.slice(leading.length) : '';
+
+  // ---------- layout
+  const titleEl = h('input', { class: 'ed-title', value: initialTitle, placeholder: 'Post title', 'aria-label': 'Title', onInput: () => changed() });
+  const statusEl = h('span', { class: 'ed-status', dataset: { state: 'clean' } }, isNew ? 'New post' : 'Saved');
+  const saveBtn = h('button', { class: 'adm-btn', type: 'button', 'data-action': 'save', onClick: () => save() }, 'Save');
+  const publishBtn = h('button', { class: 'adm-btn primary', type: 'button', 'data-action': 'publish', onClick: () => save({ publish: metaCtl.values().draft }) });
+  const moreBtn = h('button', { class: 'adm-btn ghost', type: 'button', 'aria-label': 'More', onClick: () => openMenu(moreBtn, [
+    ['Open on site ↗', () => window.open(href(`/posts/${metaCtl.values().slug}/`), '_blank'), !isNew],
+    ['Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS)], ['Delete post…', del, !isNew]]) }, '⋯');
+  const metaBtn = h('button', { class: 'adm-btn ghost', type: 'button', 'aria-pressed': 'false', onClick: () => { metaEl.hidden = !metaEl.hidden; } }, 'Details');
+  const metaCtl = createMeta({ isNew, initial, categories, titleEl, onChange: () => changed() });
+  const metaEl = metaCtl.el; metaEl.hidden = !isNew;
+
+  const write = h('div', { class: 'ed-write' }), proseEl = h('div', { class: 'prose' }), errBox = h('div', { class: 'adm-error-box pv-error', hidden: true });
+  const pvCrumbs = h('div', { class: 'pv-crumbs' }), pvTitle = h('h1', { class: 'pv-title' }), pvLede = h('p', { class: 'pv-lede' }), pvMeta = h('div', { class: 'pv-meta' });
+  const preview = h('div', { class: 'ed-preview' }, h('article', { class: 'pv-article' }, errBox, pvCrumbs, pvTitle, pvLede, pvMeta, proseEl));
+  const split = h('div', { class: 'ed-split', dataset: { view: 'split' } }, write, preview);
+  const footL = h('span', {}), footPos = h('span', { class: 'sp' }, '');
+  const toolbar = h('div', { class: 'ed-toolbar', role: 'toolbar', 'aria-label': 'Formatting' });
+
+  app.replaceChildren(h('div', { class: 'ed' },
+    h('div', { class: 'ed-top' }, h('a', { class: 'adm-btn ghost', href: href('/admin/posts/') }, '← Posts'), titleEl, statusEl, metaBtn, saveBtn, publishBtn, moreBtn),
+    metaEl, toolbar, split, h('div', { class: 'ed-foot' }, footL, footPos, h('span', {}, `${modKey}+S save`))));
+
+  // ---------- editor
+  const keys = [
+    ['Mod-s', () => save()], ['Mod-b', () => cm.wrap('**', '**', 'bold text')], ['Mod-i', () => cm.wrap('*', '*', 'italic text')], ['Mod-u', () => cm.wrap('<u>', '</u>', 'underlined')],
+    ['Mod-e', () => cm.wrap('`', '`', 'code')], ['Mod-k', () => insertLink()], ['Mod-Alt-c', () => openCode()], ['Mod-Alt-m', () => insertMath()],
+    ['Mod-Alt-0', () => cm.setHeading(0)], ['Mod-Alt-1', () => cm.setHeading(1)], ['Mod-Alt-2', () => cm.setHeading(2)], ['Mod-Alt-3', () => cm.setHeading(3)], ['Mod-Alt-4', () => cm.setHeading(4)],
+    ['Mod-Shift-8', () => cm.toggleLines('ul')], ['Mod-Shift-7', () => cm.toggleLines('ol')], ['Mod-Shift-9', () => cm.toggleLines('quote')], ['Mod-\\', () => cycleView()],
+  ].map(([key, run]) => ({ key, preventDefault: true, run: () => { run(); return true; } }));
+  const cm = createEditor(write, { doc: initialBody, keys, onChange: () => changed(), onSelection: () => { updateFooter(); codeBtn.setAttribute('aria-pressed', String(!!cm.cursorFence())); },
+    onPasteFiles: (files) => files.forEach(uploadAndInsert) });
+
+  async function uploadAndInsert(file) {
+    try { toast('Uploading image…'); const r = await backend.uploadImage(file); cm.insertInline(`![${file.name.replace(/\.\w+$/, '').replace(/[-_]+/g, ' ')}](${r.url})`); } catch (e) { toast(e.message, 'error'); }
+  }
+  const insertLink = async () => { const r = await dlg.linkDialog(cm.sel().text); if (r) cm.insertInline(r); else cm.focus(); };
+  const insertMath = async () => { const r = await dlg.mathDialog(cm.sel().text); if (!r) return cm.focus(); r.startsWith('$$\n') ? cm.insertBlock(r) : cm.insertInline(r); };
+  async function openCode() {
+    const f = cm.cursorFence(), s = cm.sel();
+    const initial = f ? { model: parseFenceInfo(f.info), code: f.code, editing: true } : { model: { ...emptyFence(), lang: localStorage.getItem('admin:lang') || 'cpp' }, code: s.text };
+    const r = await dlg.codeDialog({ initial });
+    if (!r) return cm.focus();
+    localStorage.setItem('admin:lang', r.model.lang);
+    const text = fenceText(r.model, r.code);
+    if (f) cm.replace(f.from, f.to, text, f.from + text.length); else { if (s.from !== s.to) cm.replace(s.from, s.to, ''); cm.insertBlock(text); }
+  }
+  function cycleView() { const v = split.dataset.view; split.dataset.view = v === 'split' ? 'preview' : v === 'preview' ? 'editor' : 'split'; syncViewBtns(); }
+
+  // ---------- toolbar
+  let openMenuEl = null;
+  function openMenu(anchor, items) {
+    openMenuEl?.remove();
+    const m = h('div', { class: 'tb-menu', role: 'menu' }, items.filter((i) => i[2] !== false).map(([label, run, , extra]) => h('button', { type: 'button', role: 'menuitem', onClick: () => { m.remove(); openMenuEl = null; run(); } }, extra?.color && h('span', { class: 'tb-dot', style: { '--c': extra.color } }), label, extra?.kbd && h('kbd', {}, extra.kbd.replace('Mod', modKey)))));
+    const r = anchor.getBoundingClientRect(); Object.assign(m.style, { position: 'fixed', top: r.bottom + 4 + 'px', left: Math.min(r.left, window.innerWidth - 240) + 'px' });
+    document.body.append(m); openMenuEl = m;
+    const away = (e) => { if (!m.contains(e.target) && e.target !== anchor) { m.remove(); openMenuEl = null; document.removeEventListener('mousedown', away, true); } };
+    document.addEventListener('mousedown', away, true);
+  }
+  const tb = (label, title, run, cls = '') => h('button', { class: `tb-btn ${cls}`, type: 'button', title, 'aria-label': title, onMousedown: (e) => e.preventDefault(), onClick: run }, label);
+  const sep = () => h('span', { class: 'tb-sep' });
+  const headingBtn = tb('Aa ▾', 'Heading', () => openMenu(headingBtn, [['Normal text', () => cm.setHeading(0), true, { kbd: 'Mod+Alt+0' }], ...[1, 2, 3, 4].map((n) => [`Heading ${n}`, () => cm.setHeading(n), true, { kbd: `Mod+Alt+${n}` }])]));
+  const calloutBtn = tb('Component ▾', 'Insert a tip, note, warning, example…', () => openMenu(calloutBtn, CALLOUT_TYPES.map(([t, l]) => [l, async () => { const r = await dlg.calloutDialog(t, cm.sel().text); if (r) cm.insertBlock(r); else cm.focus(); }, true, { color: COLORS[t] }])));
+  const codeBtn = tb('{ } Code block', `Code block (${modKey}+Alt+C). Click inside an existing one to edit it.`, openCode);
+  const viewBtns = ['editor', 'split', 'preview'].map((v) => tb({ editor: 'Write', split: 'Split', preview: 'Preview' }[v], `${v} view`, () => { split.dataset.view = v; syncViewBtns(); }));
+  const syncViewBtns = () => viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(['editor', 'split', 'preview'][i] === split.dataset.view)));
+  toolbar.append(headingBtn, sep(), tb(h('b', {}, 'B'), `Bold (${modKey}+B)`, () => cm.wrap('**', '**', 'bold text')), tb(h('i', {}, 'I'), `Italic (${modKey}+I)`, () => cm.wrap('*', '*', 'italic text')),
+    tb(h('u', {}, 'U'), `Underline (${modKey}+U)`, () => cm.wrap('<u>', '</u>', 'underlined')), tb('</>', `Inline code (${modKey}+E)`, () => cm.wrap('`', '`', 'code')), tb('🔗', `Link (${modKey}+K)`, insertLink), sep(),
+    tb('• List', 'Bulleted list', () => cm.toggleLines('ul')), tb('1. List', 'Numbered list', () => cm.toggleLines('ol')), tb('❝ Quote', 'Blockquote', () => cm.toggleLines('quote')), sep(),
+    tb('▦ Table', 'Table', async () => { const r = await dlg.tableDialog(); if (r) cm.insertBlock(r); else cm.focus(); }),
+    tb('🖼 Image', 'Image', async () => { const r = await dlg.imageDialog(backend); if (r) cm.insertInline(r); else cm.focus(); }), tb('∑ Equation', `LaTeX equation (${modKey}+Alt+M)`, insertMath), sep(), calloutBtn, codeBtn,
+    h('span', { style: { flex: 1 } }), ...viewBtns, tb('?', 'Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS)));
+  syncViewBtns();
+
+  // ---------- preview
+  const readMinutes = (md) => Math.max(1, Math.round(md.split(/\s+/).filter(Boolean).length / 200));
+  function updateHeader() {
+    const v = metaCtl.values();
+    pvCrumbs.replaceChildren(h('span', { class: 's' }, v.category || 'Subject'));
+    pvTitle.textContent = titleEl.value || 'Untitled'; pvLede.textContent = v.description;
+    pvMeta.textContent = [v.date, `${readMinutes(cm.getValue())} min read`, v.draft ? 'DRAFT' : null].filter(Boolean).join(' · ');
+  }
+  let seq = 0;
+  const renderPreview = debounce(async () => {
+    const mine = ++seq;
+    try { const html = await (await getRenderer())(cm.getValue()); if (mine !== seq) return; mountHtml(proseEl, html); errBox.hidden = true; }
+    catch (e) { errBox.hidden = false; errBox.textContent = `Preview error: ${e.message ?? e}`; }
+  }, 280);
+  write.addEventListener('scroll', () => { /* editor scroller is inside .ed-write */ }, { passive: true });
+  cm.view.scrollDOM.addEventListener('scroll', () => { if (split.dataset.view === 'split') preview.scrollTop = cm.scrollFraction() * (preview.scrollHeight - preview.clientHeight); }, { passive: true });
+  function updateFooter() {
+    const text = cm.getValue(), words = text.split(/\s+/).filter(Boolean).length, { head } = cm.view.state.selection.main, line = cm.view.state.doc.lineAt(head);
+    footL.textContent = `${words} words · ${text.length} characters`; footPos.textContent = `Ln ${line.number}, Col ${head - line.from + 1}`;
+  }
+
+  // ---------- state, dirty tracking, local draft recovery
+  const snapshot = () => JSON.stringify({ t: titleEl.value, m: metaCtl.values(), b: cm.getValue() });
+  let saved = snapshot();
+  const draftKey = `admin:draft:${slugParam ?? 'new'}`;
+  const isDirty = () => snapshot() !== saved;
+  const stash = debounce(() => { if (isDirty()) localStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), t: titleEl.value, m: metaCtl.values(), b: cm.getValue() })); }, 1200);
+  function setStatus(text, state) { statusEl.textContent = text; statusEl.dataset.state = state; }
+  function refreshButtons() {
+    const draft = metaCtl.values().draft, dirty = isDirty();
+    saveBtn.textContent = draft ? 'Save draft' : 'Save'; saveBtn.disabled = saving || (!dirty && !isNew);
+    publishBtn.textContent = draft ? 'Publish' : 'Unpublish'; publishBtn.className = `adm-btn ${draft ? 'primary' : ''}`; publishBtn.disabled = saving || (isNew && !titleEl.value.trim());
+    if (!saving) setStatus(dirty ? 'Unsaved changes' : isNew ? 'New post' : 'All changes saved', dirty ? 'dirty' : 'clean');
+  }
+  function changed() { refreshButtons(); updateHeader(); renderPreview(); stash(); updateFooter(); }
+  window.addEventListener('beforeunload', (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } });
+
+  const recovered = JSON.parse(localStorage.getItem(draftKey) ?? 'null');
+  if (recovered && JSON.stringify({ t: recovered.t, m: recovered.m, b: recovered.b }) !== saved) {
+    const when = new Date(recovered.at).toLocaleString();
+    const ok = await openModal({ title: 'Restore unsaved changes?', submitLabel: 'Restore', cancelLabel: 'Discard', content: h('p', { style: { margin: 0 } }, `This browser has unsaved edits to this post from ${when}.`) });
+    if (ok) { titleEl.value = recovered.t; metaCtl.set(recovered.m); cm.setValue(recovered.b); } else localStorage.removeItem(draftKey);
+  }
+
+  // ---------- save / publish / delete
+  function compose({ publish } = {}) {
+    const v = metaCtl.values(), orig = parsed?.data ?? {};
+    if (publish !== undefined) { v.draft = !publish; metaCtl.setDraft(v.draft); }
+    const data = { ...orig, title: titleEl.value.trim(), description: v.description, date: v.date, category: v.category, tags: v.tags };
+    if (v.updated) data.updated = v.updated; else delete data.updated;
+    if (v.draft) data.draft = true; else delete data.draft;
+    if (v.featured) data.featured = true; else if ('featured' in orig) data.featured = false; else delete data.featured;
+    return { v, data, body: cm.getValue() };
+  }
+  async function save(opts = {}) {
+    if (saving) return false;
+    const { v, data, body } = compose(opts);
+    const errors = validateData(data);
+    if (isNew && !isValidSlug(v.slug)) errors.push('Slug: use lowercase letters, numbers and single hyphens.');
+    if (isNew && posts.some((p) => p.slug === v.slug)) errors.push(`A post with the slug “${v.slug}” already exists.`);
+    if (errors.length) { metaEl.hidden = false; toast(errors[0], 'error'); if (opts.publish !== undefined) metaCtl.setDraft(!(opts.publish)); return false; }
+    const raw = isNew ? createPostText(data, body) : updatePost(parsed, data, leading + body);
+    saving = true; setStatus('Saving…', 'clean'); refreshButtons();
+    try {
+      const res = await backend.save({ slug: v.slug, raw, sha, create: isNew, message: `${isNew ? 'post' : 'edit'}: ${data.title}` });
+      sha = res.sha; parsed = parsePost(raw); leading = parsed.body.match(/^\s*/)[0];
+      if (isNew) { isNew = false; posts.push({ slug: v.slug }); metaCtl.lockSlug(); history.replaceState(null, '', href(`/admin/posts/edit/?slug=${v.slug}`)); }
+      saved = snapshot(); localStorage.removeItem(draftKey);
+      toast(backend.mode === 'dev' ? `Saved src/content/posts/${v.slug}.md` : data.draft ? 'Draft committed to GitHub.' : 'Committed to GitHub. The deploy workflow will publish it shortly.');
+      return true;
+    } catch (e) {
+      if (e.status === 409 && !isNew && e.sha) {
+        const overwrite = await openModal({ title: 'The post changed elsewhere', submitLabel: 'Overwrite with my version', danger: true, cancelLabel: 'Keep editing',
+          content: h('p', { style: { margin: 0 } }, 'The file was modified after you opened it (for example by editing it in your code editor or from another browser). Overwriting replaces that newer version with what is on screen.') });
+        if (overwrite) { sha = e.sha; saving = false; return save(opts); }
+      } else toast(e.message, 'error');
+      setStatus('Save failed', 'error'); return false;
+    } finally { saving = false; refreshButtons(); }
+  }
+  async function del() {
+    if (!(await confirmDialog({ title: 'Delete this post?', message: backend.mode === 'dev' ? 'The file is moved to .trash/ so you can still recover it.' : 'The file is removed with a commit; it stays in git history.', confirmLabel: 'Delete', danger: true }))) return;
+    try { await backend.remove(metaCtl.values().slug, sha); saved = snapshot(); localStorage.removeItem(draftKey); toast('Post deleted.'); location.href = href('/admin/posts/'); } catch (e) { toast(e.message, 'error'); }
+  }
+
+  updateHeader(); updateFooter(); refreshButtons(); renderPreview();
+  getRenderer();   // warm up syntax highlighting in the background
+  if (isNew) titleEl.focus(); else cm.focus();
+  window.__adminEditor = { cm, metaCtl, titleEl, save, get dirty() { return isDirty(); } };   // handy for debugging and tests
+}

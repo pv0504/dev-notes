@@ -1,0 +1,47 @@
+// The post metadata panel (everything that goes into the frontmatter except the title).
+import { h } from './ui.js';
+import { SUBJECTS } from '@/site.config';
+import { slugify, isValidSlug } from '../shared/slug.mjs';
+import { today } from '../shared/frontmatter.mjs';
+
+const field = (cls, label, control, hint) => h('label', { class: `adm-label ${cls}` }, label, control, hint && h('small', {}, hint));
+
+export function createMeta({ isNew, initial, categories, titleEl, onChange }) {
+  let tags = [...(initial.tags ?? [])], slugTouched = !isNew;
+  const slug = h('input', { class: 'adm-input adm-mono', value: initial.slug ?? '', readonly: !isNew, placeholder: 'url-friendly-name', onInput: () => { slugTouched = true; check(); onChange(); } });
+  const slugHint = h('small', {}, isNew ? 'Becomes the file name and URL: /posts/<slug>/' : 'The slug is the URL, so it cannot be changed here.');
+  const desc = h('textarea', { class: 'adm-textarea', rows: 2, placeholder: 'One or two sentences shown in lists and search results.', onInput: () => { count(); onChange(); } }, initial.description ?? '');
+  const descCount = h('small', {});
+  const date = h('input', { class: 'adm-input', type: 'date', value: initial.date ?? today(), onInput: onChange });
+  const updated = h('input', { class: 'adm-input', type: 'date', value: initial.updated ?? '', onInput: onChange });
+  const names = [...new Set([...SUBJECTS.map((s) => s.name), ...categories])];
+  const cat = h('input', { class: 'adm-input', list: 'adm-cats', value: initial.category ?? names[0] ?? '', onInput: onChange });
+  const dl = h('datalist', { id: 'adm-cats' }, names.map((n) => h('option', { value: n })));
+  const status = h('select', { class: 'adm-select', onChange }, h('option', { value: 'draft' }, 'Draft (not published)'), h('option', { value: 'published' }, 'Published'));
+  status.value = initial.draft ? 'draft' : 'published';
+  const featured = h('input', { type: 'checkbox', checked: !!initial.featured, onChange });
+  const tagInput = h('input', { placeholder: tags.length ? '' : 'type a tag, press Enter', onKeydown: (e) => {
+    if ((e.key === 'Enter' || e.key === ',') && tagInput.value.trim()) { e.preventDefault(); addTag(tagInput.value); }
+    else if (e.key === 'Backspace' && !tagInput.value && tags.length) { tags.pop(); drawTags(); onChange(); }
+  }, onBlur: () => { if (tagInput.value.trim()) addTag(tagInput.value); } });
+  const tagBox = h('div', { class: 'ed-tagbox' });
+  function addTag(t) { t = t.trim().toLowerCase().replace(/[^a-z0-9+#._-]+/g, '-').replace(/^-+|-+$/g, ''); tagInput.value = ''; if (t && !tags.includes(t)) { tags.push(t); drawTags(); onChange(); } }
+  function drawTags() { tagBox.replaceChildren(...tags.map((t, i) => h('span', { class: 'adm-chip' }, t, h('button', { type: 'button', 'aria-label': `Remove ${t}`, onClick: () => { tags.splice(i, 1); drawTags(); onChange(); } }, '×'))), tagInput); }
+  function count() { const n = desc.value.length; descCount.textContent = `${n} characters${n > 170 ? ' — long for a summary' : ''}`; }
+  function check() { slug.style.outline = !slug.value || isValidSlug(slug.value) ? '' : '2px solid #d1383f'; slugHint.textContent = slug.value && !isValidSlug(slug.value) ? 'Use lowercase letters, numbers and single hyphens.' : (isNew ? 'Becomes the file name and URL: /posts/<slug>/' : 'The slug is the URL, so it cannot be changed here.'); }
+  titleEl.addEventListener('input', () => { if (isNew && !slugTouched) { slug.value = slugify(titleEl.value); check(); } });
+  drawTags(); count();
+  const el = h('section', { class: 'ed-meta', 'aria-label': 'Post details' },
+    field('c4', 'Slug', [slug, slugHint]),
+    field('c4', 'Subject (category)', [cat, dl]), field('c2', 'Date', date), field('c2', 'Updated', updated, 'optional'),
+    field('c12', 'Description', [desc, descCount]),
+    field('c6', 'Tags', tagBox), field('c3', 'Status', status),
+    h('label', { class: 'adm-label c3', style: { alignContent: 'end' } }, 'Featured', h('span', { style: { display: 'flex', gap: '.5rem', alignItems: 'center', fontWeight: 400 } }, featured, 'Feature on the home page')));
+  return {
+    el,
+    values: () => ({ slug: slug.value.trim(), description: desc.value.trim(), date: date.value, updated: updated.value, category: cat.value.trim(), tags: [...tags], draft: status.value === 'draft', featured: featured.checked }),
+    set(v) { slug.value = v.slug ?? slug.value; desc.value = v.description ?? ''; date.value = v.date ?? ''; updated.value = v.updated ?? ''; cat.value = v.category ?? ''; tags = [...(v.tags ?? [])]; status.value = v.draft ? 'draft' : 'published'; featured.checked = !!v.featured; slugTouched = true; drawTags(); count(); check(); },
+    setDraft(d) { status.value = d ? 'draft' : 'published'; },
+    lockSlug() { slug.readOnly = true; isNew = false; check(); },
+  };
+}

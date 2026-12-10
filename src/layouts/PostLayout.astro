@@ -1,6 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import '@/styles/prose.css';
+import katexCss from 'katex/dist/katex.min.css?url';
 import BaseLayout from './BaseLayout.astro';
 import Toc from '@/components/Toc.astro';
 import Icon from '@/components/Icon.astro';
@@ -25,8 +26,11 @@ const initials = SITE.author
   .join('')
   .slice(0, 2);
 const hasToc = headings.filter((h) => h.depth <= 3).length > 1;
+// KaTeX styles are only linked on posts that contain math ($$...$$).
+const hasMath = post.body?.includes('$$') ?? false;
 ---
 <BaseLayout title={title} description={description} type="article" published={date} tags={tags}>
+  {hasMath && <link slot="head" rel="stylesheet" href={katexCss} />}
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
 
   <article class="post">

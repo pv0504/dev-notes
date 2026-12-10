@@ -1,0 +1,61 @@
+---
+// Standalone shell for the admin pages. Same fonts, colour tokens and article styles as the public blog,
+// but none of the public sidebar/topbar. Never indexed.
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/400-italic.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource-variable/source-serif-4/opsz.css';
+import '@fontsource-variable/source-serif-4/opsz-italic.css';
+import '@/styles/global.css';
+import '@/styles/prose.css';
+import 'katex/dist/katex.min.css';
+import '../styles/admin.css';
+import { SITE } from '@/site.config';
+import { url } from '@/lib/url';
+
+interface Props {
+  title: string;
+  page: 'dashboard' | 'posts' | 'editor';
+}
+const { title, page } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · {SITE.title} Admin</title>
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      })();
+    </script>
+  </head>
+  <body data-page={page} data-base={import.meta.env.BASE_URL}>
+    <header class="adm-bar">
+      <a class="adm-brand" href={url('/admin/')}><span class="adm-logo">&lt;/&gt;</span> {SITE.title} <span class="adm-tag">Admin</span></a>
+      <nav class="adm-nav" aria-label="Admin">
+        <a href={url('/admin/')} data-nav="dashboard">Dashboard</a>
+        <a href={url('/admin/posts/')} data-nav="posts">Posts</a>
+        <a href={url('/admin/posts/new/')} data-nav="new">New post</a>
+      </nav>
+      <div class="adm-bar-right">
+        <span class="adm-mode" id="adm-mode" hidden></span>
+        <a class="adm-link" href={url('/')} target="_blank" rel="noopener">View site ↗</a>
+        <button class="adm-icon-btn" id="adm-theme" type="button" aria-label="Toggle theme" title="Toggle theme" style="width:auto;padding:0 .6rem;font-size:.8rem">Theme</button>
+        <button class="adm-link adm-signout" id="adm-signout" type="button" hidden>Sign out</button>
+      </div>
+    </header>
+    <main id="app"><p class="adm-loading">Loading…</p></main>
+    <div id="adm-toasts" aria-live="polite"></div>
+    <script>
+      import '../client/main.js';
+    </script>
+  </body>
+</html>

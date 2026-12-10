@@ -132,3 +132,7 @@ Finally, update `repo` and `social` in `src/site.config.ts` so "Suggest an edit"
 - **Navigation**: `NAV` in `src/site.config.ts` (label, link and icon for the sidebar).
 - **Profile picture**: replace `public/avatar.webp` (square image, about 400x400), or point `avatar` in `src/site.config.ts` at another file in `public/`.
 - **Home page counts**: `homePostCount`, `homeRecentlyUpdated` and `homeTrendingTags` in `src/site.config.ts`.
+
+## Writing in the browser
+
+A built-in editor (toolbar, visual code-block highlighting, live preview) writes the Markdown files for you. Run `npm run dev` and open `/admin/`. Setup for editing on the live site, and everything else, is in [docs/ADMIN.md](docs/ADMIN.md).

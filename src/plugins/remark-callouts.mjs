@@ -2,14 +2,25 @@ import { visit } from 'unist-util-visit';
 
 // Turns GitHub-style alerts into styled callouts:
 //   > [!NOTE]  > [!TIP]  > [!IMPORTANT]  > [!WARNING]  > [!CAUTION]
+//   > [!EXAMPLE]  > [!OBSERVATION]  > [!COMPLEXITY]  > [!DETAILS]
 // An optional custom title can follow the marker: > [!TIP] Rule of thumb
-const LABELS = {
+// A fold marker right after the bracket makes the callout collapsible:
+//   > [!NOTE]- Title      collapsed by default
+//   > [!NOTE]+ Title      open by default
+// [!DETAILS] is always collapsible (collapsed unless marked with +).
+export const CALLOUT_LABELS = {
   note: 'Note',
   tip: 'Tip',
   important: 'Important',
   warning: 'Warning',
   caution: 'Caution',
+  example: 'Example',
+  observation: 'Observation',
+  complexity: 'Complexity',
+  details: 'Details',
 };
+
+const MARKER = new RegExp(`^\\[!(${Object.keys(CALLOUT_LABELS).join('|')})\\]([+-]?)[ \\t]*([^\\n]*)\\n?`, 'i');
 
 export default function remarkCallouts() {
   return (tree) => {
@@ -18,22 +29,29 @@ export default function remarkCallouts() {
       if (first?.type !== 'paragraph') return;
       const text = first.children[0];
       if (text?.type !== 'text') return;
-      const match = text.value.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*([^\n]*)\n?/i);
+      const match = text.value.match(MARKER);
       if (!match) return;
 
       const type = match[1].toLowerCase();
-      const title = match[2].trim() || LABELS[type];
+      const fold = match[2];
+      const title = match[3].trim() || CALLOUT_LABELS[type];
+      const foldable = fold !== '' || type === 'details';
       text.value = text.value.slice(match[0].length);
       if (!text.value) first.children.shift();
       if (first.children.length === 0) node.children.shift();
 
-      node.data = {
-        hName: 'aside',
-        hProperties: { className: ['callout', `callout-${type}`], role: 'note' },
-      };
+      node.data = foldable
+        ? {
+            hName: 'details',
+            hProperties: { className: ['callout', `callout-${type}`], ...(fold === '+' ? { open: true } : {}) },
+          }
+        : {
+            hName: 'aside',
+            hProperties: { className: ['callout', `callout-${type}`], role: 'note' },
+          };
       node.children.unshift({
         type: 'paragraph',
-        data: { hName: 'p', hProperties: { className: ['callout-title'] } },
+        data: { hName: foldable ? 'summary' : 'p', hProperties: { className: ['callout-title'] } },
         children: [{ type: 'text', value: title }],
       });
     });

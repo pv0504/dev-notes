@@ -30,6 +30,9 @@ jobs:
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Optional: set the repository variable ADMIN_API_URL to your Worker URL to publish the /admin editor.
+          # Leave it unset and the deployed site contains no admin code at all.
+          PUBLIC_ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

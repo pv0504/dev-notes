@@ -1,0 +1,18 @@
+name = "dev-notes-admin"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Non-secret settings. Edit these, then deploy with `npx wrangler deploy` from this folder.
+[vars]
+REPO = "pv0504/dev-notes"                       # owner/name of the repository that holds the blog
+BRANCH = "main"                                  # the branch your deploy workflow listens to
+ADMIN_USERS = "pv0504"                           # comma-separated GitHub logins allowed to sign in
+ALLOWED_ORIGINS = "https://pv0504.github.io"     # where the blog is hosted (no trailing slash, no path)
+SESSION_TTL_HOURS = "8"
+# DEPLOY_WORKFLOW = "deploy.yml"                 # only if your workflow lacks a push trigger
+
+# Secrets (never put these in this file). Set each with:  npx wrangler secret put <NAME>
+#   GITHUB_CLIENT_ID      from your GitHub OAuth App
+#   GITHUB_CLIENT_SECRET  from your GitHub OAuth App
+#   GITHUB_TOKEN          fine-grained token: this repository only, permission "Contents: Read and write"
+#   SESSION_SECRET        a long random string, e.g.  openssl rand -base64 48
