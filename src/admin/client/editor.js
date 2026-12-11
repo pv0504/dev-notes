@@ -30,15 +30,19 @@ export async function mount({ app, backend }) {
 
   // ---------- layout
   const titleEl = h('input', { class: 'ed-title', value: initialTitle, placeholder: 'Post title', 'aria-label': 'Title', onInput: () => changed() });
-  const statusEl = h('span', { class: 'ed-status', dataset: { state: 'clean' } }, isNew ? 'New post' : 'Saved');
+  const statusEl = h('span', { class: 'ed-status', dataset: { state: 'clean' }, role: 'status' }, isNew ? 'New post' : 'Saved');
+  const stateEl = h('span', { class: 'ed-state' });
   const saveBtn = h('button', { class: 'adm-btn', type: 'button', 'data-action': 'save', onClick: () => save() }, 'Save');
-  const publishBtn = h('button', { class: 'adm-btn primary', type: 'button', 'data-action': 'publish', onClick: () => save({ publish: metaCtl.values().draft }) });
-  const moreBtn = h('button', { class: 'adm-btn ghost', type: 'button', 'aria-label': 'More', onClick: () => openMenu(moreBtn, [
-    ['Open on site ↗', () => window.open(href(`/posts/${metaCtl.values().slug}/`), '_blank'), !isNew],
-    ['Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS)], ['Delete post…', del, !isNew]]) }, '⋯');
-  const metaBtn = h('button', { class: 'adm-btn ghost', type: 'button', 'aria-pressed': 'false', onClick: () => { metaEl.hidden = !metaEl.hidden; } }, 'Details');
-  const metaCtl = createMeta({ isNew, initial, categories, titleEl, onChange: () => changed() });
-  const metaEl = metaCtl.el; metaEl.hidden = !isNew;
+  const publishBtn = h('button', { class: 'adm-btn primary', type: 'button', 'data-action': 'publish', onClick: () => save({ publish: metaCtl.values().draft }) }, 'Publish');
+  const moreBtn = h('button', { class: 'adm-btn ghost ed-more', type: 'button', 'aria-label': 'More actions', title: 'More actions', onClick: () => openMenu(moreBtn, [
+    ['Open on site ↗', () => window.open(href(`/posts/${metaCtl.values().slug}/`), '_blank'), !isNew && !metaCtl.values().draft],
+    ['Unpublish (move to drafts)', () => save({ publish: false }), !isNew && !metaCtl.values().draft],
+    ['Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS)], ['Delete post…', del, !isNew]], { alignRight: true }) }, '⋯');
+  const metaBtn = h('button', { class: 'adm-btn ghost ed-settings-btn', type: 'button', 'aria-pressed': 'false', 'aria-controls': 'ed-side', title: 'Slug, subject, tags, date, status', onClick: () => setMetaOpen(metaEl.hidden) }, 'Post settings');
+  const metaCtl = createMeta({ isNew, initial, categories, titleEl, onChange: () => changed(), onClose: () => setMetaOpen(false) });
+  const metaEl = metaCtl.el; metaEl.id = 'ed-side';
+  function setMetaOpen(open) { metaEl.hidden = !open; metaBtn.setAttribute('aria-pressed', String(open)); }
+  setMetaOpen(isNew);
 
   const write = h('div', { class: 'ed-write' }), proseEl = h('div', { class: 'prose' }), errBox = h('div', { class: 'adm-error-box pv-error', hidden: true });
   const pvCrumbs = h('div', { class: 'pv-crumbs' }), pvTitle = h('h1', { class: 'pv-title' }), pvLede = h('p', { class: 'pv-lede' }), pvMeta = h('div', { class: 'pv-meta' });
@@ -48,8 +52,12 @@ export async function mount({ app, backend }) {
   const toolbar = h('div', { class: 'ed-toolbar', role: 'toolbar', 'aria-label': 'Formatting' });
 
   app.replaceChildren(h('div', { class: 'ed' },
-    h('div', { class: 'ed-top' }, h('a', { class: 'adm-btn ghost', href: href('/admin/posts/') }, '← Posts'), titleEl, statusEl, metaBtn, saveBtn, publishBtn, moreBtn),
-    metaEl, toolbar, split, h('div', { class: 'ed-foot' }, footL, footPos, h('span', {}, `${modKey}+S save`))));
+    h('div', { class: 'ed-top' },
+      h('a', { class: 'ed-back', href: href('/admin/posts/'), title: 'All posts', 'aria-label': 'All posts' }, '←'),
+      h('div', { class: 'ed-heading' }, titleEl, h('div', { class: 'ed-sub' }, stateEl, statusEl)),
+      h('div', { class: 'ed-actions' }, metaBtn, saveBtn, publishBtn, moreBtn)),
+    h('div', { class: 'ed-body' }, h('div', { class: 'ed-main' }, toolbar, split), metaEl),
+    h('div', { class: 'ed-foot' }, footL, footPos, h('span', {}, `${modKey}+S to save`))));
 
   // ---------- editor
   const keys = [
@@ -79,27 +87,43 @@ export async function mount({ app, backend }) {
 
   // ---------- toolbar
   let openMenuEl = null;
-  function openMenu(anchor, items) {
+  function openMenu(anchor, items, { alignRight = false } = {}) {
     openMenuEl?.remove();
     const m = h('div', { class: 'tb-menu', role: 'menu' }, items.filter((i) => i[2] !== false).map(([label, run, , extra]) => h('button', { type: 'button', role: 'menuitem', onClick: () => { m.remove(); openMenuEl = null; run(); } }, extra?.color && h('span', { class: 'tb-dot', style: { '--c': extra.color } }), label, extra?.kbd && h('kbd', {}, extra.kbd.replace('Mod', modKey)))));
-    const r = anchor.getBoundingClientRect(); Object.assign(m.style, { position: 'fixed', top: r.bottom + 4 + 'px', left: Math.min(r.left, window.innerWidth - 240) + 'px' });
+    const r = anchor.getBoundingClientRect(); Object.assign(m.style, { position: 'fixed', top: r.bottom + 4 + 'px' });
     document.body.append(m); openMenuEl = m;
+    m.style.left = Math.max(8, Math.min(alignRight ? r.right - m.offsetWidth : r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
     const away = (e) => { if (!m.contains(e.target) && e.target !== anchor) { m.remove(); openMenuEl = null; document.removeEventListener('mousedown', away, true); } };
     document.addEventListener('mousedown', away, true);
   }
+  const ICONS = {
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    ol: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5h1v4M4 9h2M4 15h2l-2 3h2"/>',
+    quote: '<path d="M5 5v14"/><path d="M10 8h9M10 12h9M10 16h6"/>',
+    code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
+  };
+  const icon = (name) => { const s = h('span', { class: 'tb-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`; return s; };
   const tb = (label, title, run, cls = '') => h('button', { class: `tb-btn ${cls}`, type: 'button', title, 'aria-label': title, onMousedown: (e) => e.preventDefault(), onClick: run }, label);
-  const sep = () => h('span', { class: 'tb-sep' });
-  const headingBtn = tb('Aa ▾', 'Heading', () => openMenu(headingBtn, [['Normal text', () => cm.setHeading(0), true, { kbd: 'Mod+Alt+0' }], ...[1, 2, 3, 4].map((n) => [`Heading ${n}`, () => cm.setHeading(n), true, { kbd: `Mod+Alt+${n}` }])]));
-  const calloutBtn = tb('Component ▾', 'Insert a tip, note, warning, example…', () => openMenu(calloutBtn, CALLOUT_TYPES.map(([t, l]) => [l, async () => { const r = await dlg.calloutDialog(t, cm.sel().text); if (r) cm.insertBlock(r); else cm.focus(); }, true, { color: COLORS[t] }])));
-  const codeBtn = tb('{ } Code block', `Code block (${modKey}+Alt+C). Click inside an existing one to edit it.`, openCode);
-  const viewBtns = ['editor', 'split', 'preview'].map((v) => tb({ editor: 'Write', split: 'Split', preview: 'Preview' }[v], `${v} view`, () => { split.dataset.view = v; syncViewBtns(); }));
+  const group = (label, ...kids) => h('div', { class: 'tb-group', role: 'group', 'aria-label': label }, kids);
+  const headingBtn = tb('Paragraph ▾', 'Text style: paragraph or heading', () => openMenu(headingBtn, [['Paragraph', () => cm.setHeading(0), true, { kbd: 'Mod+Alt+0' }], ...[1, 2, 3, 4].map((n) => [`Heading ${n}`, () => cm.setHeading(n), true, { kbd: `Mod+Alt+${n}` }])]), 'tb-text');
+  const calloutBtn = tb('Callout ▾', 'Insert a tip, note, warning, example…', () => openMenu(calloutBtn, CALLOUT_TYPES.map(([t, l]) => [l, async () => { const r = await dlg.calloutDialog(t, cm.sel().text); if (r) cm.insertBlock(r); else cm.focus(); }, true, { color: COLORS[t] }])), 'tb-text');
+  const codeBtn = tb('Code block', `Code block (${modKey}+Alt+C). Click inside an existing one to edit it.`, openCode, 'tb-text');
+  const viewBtns = ['editor', 'split', 'preview'].map((v) => tb({ editor: 'Write', split: 'Split', preview: 'Preview' }[v], `${{ editor: 'Write', split: 'Split', preview: 'Preview' }[v]} view (${modKey}+\\ cycles)`, () => { split.dataset.view = v; syncViewBtns(); }, 'tb-seg'));
   const syncViewBtns = () => viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(['editor', 'split', 'preview'][i] === split.dataset.view)));
-  toolbar.append(headingBtn, sep(), tb(h('b', {}, 'B'), `Bold (${modKey}+B)`, () => cm.wrap('**', '**', 'bold text')), tb(h('i', {}, 'I'), `Italic (${modKey}+I)`, () => cm.wrap('*', '*', 'italic text')),
-    tb(h('u', {}, 'U'), `Underline (${modKey}+U)`, () => cm.wrap('<u>', '</u>', 'underlined')), tb('</>', `Inline code (${modKey}+E)`, () => cm.wrap('`', '`', 'code')), tb('🔗', `Link (${modKey}+K)`, insertLink), sep(),
-    tb('• List', 'Bulleted list', () => cm.toggleLines('ul')), tb('1. List', 'Numbered list', () => cm.toggleLines('ol')), tb('❝ Quote', 'Blockquote', () => cm.toggleLines('quote')), sep(),
-    tb('▦ Table', 'Table', async () => { const r = await dlg.tableDialog(); if (r) cm.insertBlock(r); else cm.focus(); }),
-    tb('🖼 Image', 'Image', async () => { const r = await dlg.imageDialog(backend); if (r) cm.insertInline(r); else cm.focus(); }), tb('∑ Equation', `LaTeX equation (${modKey}+Alt+M)`, insertMath), sep(), calloutBtn, codeBtn,
-    h('span', { style: { flex: 1 } }), ...viewBtns, tb('?', 'Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS)));
+  toolbar.append(
+    group('Text style', headingBtn),
+    group('Inline formatting',
+      tb(h('b', {}, 'B'), `Bold (${modKey}+B)`, () => cm.wrap('**', '**', 'bold text')), tb(h('i', {}, 'I'), `Italic (${modKey}+I)`, () => cm.wrap('*', '*', 'italic text')),
+      tb(h('u', {}, 'U'), `Underline (${modKey}+U)`, () => cm.wrap('<u>', '</u>', 'underlined')), tb(icon('code'), `Inline code (${modKey}+E)`, () => cm.wrap('`', '`', 'code')), tb(icon('link'), `Link (${modKey}+K)`, insertLink)),
+    group('Blocks', tb(icon('ul'), 'Bulleted list', () => cm.toggleLines('ul')), tb(icon('ol'), 'Numbered list', () => cm.toggleLines('ol')), tb(icon('quote'), 'Blockquote', () => cm.toggleLines('quote'))),
+    group('Insert',
+      tb('Image', 'Insert or upload an image (you can also paste or drop one)', async () => { const r = await dlg.imageDialog(backend); if (r) cm.insertInline(r); else cm.focus(); }, 'tb-text'),
+      codeBtn, tb('Equation', `LaTeX equation (${modKey}+Alt+M)`, insertMath, 'tb-text'),
+      tb('Table', 'Table', async () => { const r = await dlg.tableDialog(); if (r) cm.insertBlock(r); else cm.focus(); }, 'tb-text'), calloutBtn),
+    h('span', { class: 'tb-spacer' }),
+    h('div', { class: 'tb-views', role: 'group', 'aria-label': 'View' }, ...viewBtns),
+    tb('?', 'Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS), 'tb-help'));
   syncViewBtns();
 
   // ---------- preview
@@ -132,8 +156,10 @@ export async function mount({ app, backend }) {
   function setStatus(text, state) { statusEl.textContent = text; statusEl.dataset.state = state; }
   function refreshButtons() {
     const draft = metaCtl.values().draft, dirty = isDirty();
-    saveBtn.textContent = draft ? 'Save draft' : 'Save'; saveBtn.disabled = saving || (!dirty && !isNew);
-    publishBtn.textContent = draft ? 'Publish' : 'Unpublish'; publishBtn.className = `adm-btn ${draft ? 'primary' : ''}`; publishBtn.disabled = saving || (isNew && !titleEl.value.trim());
+    // Drafts: "Save draft" + "Publish" (primary). Published posts: "Update" is the main action; unpublishing lives in the ⋯ menu and the status field.
+    saveBtn.textContent = draft ? 'Save draft' : 'Update'; saveBtn.className = `adm-btn ${draft ? '' : 'primary'}`; saveBtn.disabled = saving || (!dirty && !isNew);
+    publishBtn.hidden = !draft; publishBtn.disabled = saving || (isNew && !titleEl.value.trim());
+    stateEl.textContent = isNew ? 'New draft' : draft ? 'Draft' : 'Published'; stateEl.dataset.state = draft ? 'draft' : 'published';
     if (!saving) setStatus(dirty ? 'Unsaved changes' : isNew ? 'New post' : 'All changes saved', dirty ? 'dirty' : 'clean');
   }
   function changed() { refreshButtons(); updateHeader(); renderPreview(); stash(); updateFooter(); }
@@ -163,7 +189,7 @@ export async function mount({ app, backend }) {
     const errors = validateData(data);
     if (isNew && !isValidSlug(v.slug)) errors.push('Slug: use lowercase letters, numbers and single hyphens.');
     if (isNew && posts.some((p) => p.slug === v.slug)) errors.push(`A post with the slug “${v.slug}” already exists.`);
-    if (errors.length) { metaEl.hidden = false; toast(errors[0], 'error'); if (opts.publish !== undefined) metaCtl.setDraft(!(opts.publish)); return false; }
+    if (errors.length) { setMetaOpen(true); toast(errors[0], 'error'); if (opts.publish !== undefined) metaCtl.setDraft(!(opts.publish)); return false; }
     const raw = isNew ? createPostText(data, body) : updatePost(parsed, data, leading + body);
     saving = true; setStatus('Saving…', 'clean'); refreshButtons();
     try {

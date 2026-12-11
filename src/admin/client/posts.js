@@ -8,7 +8,7 @@ export async function mount({ app, backend }) {
   const status = h('select', { class: 'adm-select', onChange: (e) => { state.status = e.target.value; draw(); } },
     ['all', 'published', 'draft'].map((v) => h('option', { value: v }, { all: 'All statuses', published: 'Published', draft: 'Drafts' }[v])));
   const category = h('select', { class: 'adm-select', onChange: (e) => { state.category = e.target.value; draw(); } });
-  const tbody = h('tbody'), count = h('span', { class: 'adm-sub', style: { margin: 0 } });
+  const tbody = h('tbody'), count = h('span', { class: 'adm-count' });
 
   async function setDraft(p, draft) {
     try {
@@ -34,9 +34,9 @@ export async function mount({ app, backend }) {
     count.textContent = `${shown.length} of ${posts.length} posts`;
     tbody.replaceChildren(...(shown.length ? shown.map((p) => h('tr', { dataset: { slug: p.slug } },
       h('td', { class: 'adm-title-cell' }, h('a', { href: href(`/admin/posts/edit/?slug=${p.slug}`) }, p.title), h('small', {}, p.slug)),
-      h('td', {}, p.category), h('td', {}, h('div', { class: 'adm-tags' }, p.tags.slice(0, 4).map((t) => h('span', { class: 'adm-chip' }, t)))),
-      h('td', { class: 'adm-mono' }, fmtDate(p.date)),
-      h('td', {}, h('span', { class: `adm-badge ${p.draft ? 'draft' : 'published'}` }, p.draft ? 'Draft' : 'Published')),
+      h('td', { class: 'adm-muted hide-sm' }, p.category), h('td', { class: 'hide-sm adm-tag-cell' }, p.tags.slice(0, 3).join(', ')),
+      h('td', { class: 'adm-muted' }, fmtDate(p.date)),
+      h('td', {}, h('span', { class: `adm-status ${p.draft ? 'draft' : ''}` }, p.draft ? 'Draft' : 'Published')),
       h('td', {}, h('div', { class: 'adm-row-actions' },
         h('a', { class: 'adm-btn sm ghost', href: href(`/admin/posts/edit/?slug=${p.slug}`) }, 'Edit'),
         !p.draft && h('a', { class: 'adm-btn sm ghost', href: href(`/posts/${p.slug}/`), target: '_blank', rel: 'noopener' }, 'View'),
@@ -46,9 +46,9 @@ export async function mount({ app, backend }) {
   }
   fill();
   app.replaceChildren(h('div', { class: 'adm-page' },
-    h('div', { class: 'adm-actions', style: { justifyContent: 'space-between' } }, h('h1', { class: 'adm-h1' }, 'Posts'), h('a', { class: 'adm-btn primary', href: href('/admin/posts/new/') }, '+ New post')),
+    h('div', { class: 'adm-page-head' }, h('h1', { class: 'adm-h1' }, 'Posts'), h('a', { class: 'adm-btn primary', href: href('/admin/posts/new/') }, 'New post')),
     h('div', { class: 'adm-filters' }, q, status, category, count),
-    h('table', { class: 'adm-table' }, h('thead', {}, h('tr', {}, ['Title', 'Subject', 'Tags', 'Date', 'Status', ''].map((t) => h('th', {}, t)))), tbody)));
+    h('table', { class: 'adm-table' }, h('thead', {}, h('tr', {}, [['Title'], ['Subject', 'hide-sm'], ['Tags', 'hide-sm'], ['Date'], ['Status'], ['']].map(([t, c]) => h('th', { class: c }, t)))), tbody)));
   draw();
   document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
 }

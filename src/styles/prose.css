@@ -43,16 +43,16 @@
 .prose h4 {
   position: relative;
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-weight: 600;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.01em;
   line-height: 1.3;
   scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
 
 .prose h2 {
   margin: 2.2em 0 0.7em;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
 }
 
 .prose h3 {

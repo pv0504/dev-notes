@@ -2,6 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PostCard from '@/components/PostCard.astro';
 import Icon from '@/components/Icon.astro';
+import SubjectMark from '@/components/SubjectMark.astro';
 import { url } from '@/lib/url';
 import { getPosts, groupByCategory, subjectFor, type Group } from '@/lib/posts';
 
@@ -14,7 +15,10 @@ const subject = subjectFor(group.name);
 <BaseLayout title={subject.name} description={subject.description || `Articles about ${subject.name}.`}>
   <header class="container page-head">
     <a href={url('/categories/')} class="link-arrow"><Icon name="arrow-left" size={14} /> All subjects</a>
-    <h1 class="page-title"><span class="subject-code">{subject.code}</span> {subject.name}</h1>
+    <div class="title-row">
+      <SubjectMark subject={subject} size="lg" />
+      <h1 class="page-title">{subject.name}</h1>
+    </div>
     <p class="page-lede">{subject.description || 'Everything filed under this subject.'}</p>
     <p class="count">{group.posts.length} article{group.posts.length === 1 ? '' : 's'}</p>
   </header>
@@ -24,10 +28,17 @@ const subject = subjectFor(group.name);
 </BaseLayout>
 
 <style>
-  .page-title .subject-code {
-    vertical-align: 0.4em;
-    margin-right: 0.35rem;
-    font-size: 0.8rem;
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .title-row .page-title {
+    margin: 0;
+  }
+  .page-lede {
+    margin-top: 1rem;
   }
   .count {
     margin: 0.75rem 0 0;

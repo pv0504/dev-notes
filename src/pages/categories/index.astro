@@ -3,13 +3,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import SubjectIndex from '@/components/SubjectIndex.astro';
 import { getPosts, groupByCategory } from '@/lib/posts';
 
-const groups = groupByCategory(await getPosts());
+const posts = await getPosts();
+const groups = groupByCategory(posts);
 ---
-<BaseLayout title="Subjects" description="Articles grouped by subject.">
+<BaseLayout title="Subjects" description="The areas of computer science covered on this site, and the articles in each.">
   <header class="container page-head">
     <span class="eyebrow">Subjects</span>
-    <h1 class="page-title">Browse by subject</h1>
-    <p class="page-lede">Every article belongs to one subject. Tags connect related ideas across subjects.</p>
+    <h1 class="page-title">What these notes cover</h1>
+    <p class="page-lede">
+      Every article belongs to one subject. Some are well underway and some are still on the reading list. Tags connect
+      related ideas across subjects.
+    </p>
   </header>
   <section class="container">
     <SubjectIndex groups={groups} variant="full" />

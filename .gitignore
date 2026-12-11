@@ -9,3 +9,4 @@ dist/
 /public/revanth.webp
 /public/revanth3.png
 .trash/
+*.patch

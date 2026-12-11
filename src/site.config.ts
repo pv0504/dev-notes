@@ -7,6 +7,11 @@ export const SITE = {
   description:
     'Written while learning: C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article covers one idea in depth, with working code.',
   author: 'Revanth',
+  // Opening paragraph of the home page, under the tagline.
+  intro:
+    'A personal knowledge base on C++, operating systems, distributed systems, networks, databases, system design and algorithms. Each article takes one idea and works through it in depth, with working code.',
+  // Short introduction used on the home page and in the profile card (sidebar avatar).
+  bio: 'I write these notes to understand computer science properly: one idea at a time, worked through with real code, and kept here so I can come back to it.',
   locale: 'en-IN',
 
   // Repository
@@ -20,7 +25,8 @@ export const SITE = {
     email: 'mailto:pvrevanth04@gmail.com',
   },
 
-  homePostCount: 6,
+  // Recent articles listed on the home page under the featured one.
+  homePostCount: 4,
 };
 export const NAV = [
   { label: 'Home', href: '/', icon: 'home' },
@@ -40,14 +46,16 @@ export interface Subject {
   slug: string;
   code: string;
   description: string;
+  /** Hue (0-360) of the subject's mark. Optional: unlisted subjects get one derived from their name. */
+  hue?: number;
 }
 
 export const SUBJECTS: Subject[] = [
-  { name: 'C++', slug: 'cpp', code: 'CPP', description: 'Modern C++: ownership, value categories, templates, the standard library and tooling.' },
-  { name: 'Operating Systems', slug: 'operating-systems', code: 'OS', description: 'Processes, memory, scheduling, file systems and the kernel interfaces behind them.' },
-  { name: 'Distributed Systems', slug: 'distributed-systems', code: 'DIST', description: 'Time, ordering, replication, consensus and failure in systems of many machines.' },
-  { name: 'Computer Networks', slug: 'computer-networks', code: 'NET', description: 'TCP/IP, routing, congestion control and what actually happens on the wire.' },
-  { name: 'Database Systems', slug: 'database-systems', code: 'DB', description: 'Storage engines, indexing, transactions, isolation and query execution.' },
-  { name: 'System Design', slug: 'system-design', code: 'SD', description: 'Trade-offs in building large services: caching, queues, sharding and scale.' },
-  { name: 'Algorithms', slug: 'algorithms', code: 'ALGO', description: 'Data structures and algorithms, with proofs and complexity where it matters.' },
+  { name: 'C++', slug: 'cpp', code: 'CPP', description: 'Modern C++: ownership, value categories, templates, the standard library and tooling.', hue: 215 },
+  { name: 'Operating Systems', slug: 'operating-systems', code: 'OS', description: 'Processes, memory, scheduling, file systems and the kernel interfaces behind them.', hue: 25 },
+  { name: 'Distributed Systems', slug: 'distributed-systems', code: 'DIST', description: 'Time, ordering, replication, consensus and failure in systems of many machines.', hue: 275 },
+  { name: 'Computer Networks', slug: 'computer-networks', code: 'NET', description: 'TCP/IP, routing, congestion control and what actually happens on the wire.', hue: 180 },
+  { name: 'Database Systems', slug: 'database-systems', code: 'DB', description: 'Storage engines, indexing, transactions, isolation and query execution.', hue: 45 },
+  { name: 'System Design', slug: 'system-design', code: 'SD', description: 'Trade-offs in building large services: caching, queues, sharding and scale.', hue: 340 },
+  { name: 'Algorithms', slug: 'algorithms', code: 'ALGO', description: 'Data structures and algorithms, with proofs and complexity where it matters.', hue: 145 },
 ];

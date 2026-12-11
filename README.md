@@ -9,7 +9,7 @@ A personal computer science and software engineering journal built with [Astro](
 | Framework | Astro 7 (static output) | Ships zero JS by default, Markdown content collections with typed frontmatter |
 | Code blocks | Expressive Code (Shiki) | VS Code quality highlighting, copy button, file titles, terminal frames, line highlights |
 | Search | Fuse.js over a build-time `search.json` | Fully static, fuzzy, no third-party service |
-| Fonts | IBM Plex Sans (UI, headings), Source Serif 4 (article body), IBM Plex Mono (code), self-hosted via Fontsource | No Google Fonts request, consistent rendering |
+| Fonts | Source Serif 4 (headings, article body), Source Sans 3 (interface), JetBrains Mono (code), self-hosted via Fontsource | No Google Fonts request, consistent rendering |
 | Styling | Plain CSS with custom properties | No build-time CSS framework, easy theming |
 | Hosting | GitHub Pages via GitHub Actions | Free, deploys on every push |
 

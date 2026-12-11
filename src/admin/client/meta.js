@@ -6,11 +6,11 @@ import { today } from '../shared/frontmatter.mjs';
 
 const field = (cls, label, control, hint) => h('label', { class: `adm-label ${cls}` }, label, control, hint && h('small', {}, hint));
 
-export function createMeta({ isNew, initial, categories, titleEl, onChange }) {
+export function createMeta({ isNew, initial, categories, titleEl, onChange, onClose }) {
   let tags = [...(initial.tags ?? [])], slugTouched = !isNew;
   const slug = h('input', { class: 'adm-input adm-mono', value: initial.slug ?? '', readonly: !isNew, placeholder: 'url-friendly-name', onInput: () => { slugTouched = true; check(); onChange(); } });
   const slugHint = h('small', {}, isNew ? 'Becomes the file name and URL: /posts/<slug>/' : 'The slug is the URL, so it cannot be changed here.');
-  const desc = h('textarea', { class: 'adm-textarea', rows: 2, placeholder: 'One or two sentences shown in lists and search results.', onInput: () => { count(); onChange(); } }, initial.description ?? '');
+  const desc = h('textarea', { class: 'adm-textarea', rows: 4, placeholder: 'One or two sentences shown in lists and search results.', onInput: () => { count(); onChange(); } }, initial.description ?? '');
   const descCount = h('small', {});
   const date = h('input', { class: 'adm-input', type: 'date', value: initial.date ?? today(), onInput: onChange });
   const updated = h('input', { class: 'adm-input', type: 'date', value: initial.updated ?? '', onInput: onChange });
@@ -20,6 +20,7 @@ export function createMeta({ isNew, initial, categories, titleEl, onChange }) {
   const status = h('select', { class: 'adm-select', onChange }, h('option', { value: 'draft' }, 'Draft (not published)'), h('option', { value: 'published' }, 'Published'));
   status.value = initial.draft ? 'draft' : 'published';
   const featured = h('input', { type: 'checkbox', checked: !!initial.featured, onChange });
+  const group = (title, ...fields) => h('div', { class: 'ed-group' }, h('h3', { class: 'ed-group-title' }, title), fields);
   const tagInput = h('input', { placeholder: tags.length ? '' : 'type a tag, press Enter', onKeydown: (e) => {
     if ((e.key === 'Enter' || e.key === ',') && tagInput.value.trim()) { e.preventDefault(); addTag(tagInput.value); }
     else if (e.key === 'Backspace' && !tagInput.value && tags.length) { tags.pop(); drawTags(); onChange(); }
@@ -31,12 +32,14 @@ export function createMeta({ isNew, initial, categories, titleEl, onChange }) {
   function check() { slug.style.outline = !slug.value || isValidSlug(slug.value) ? '' : '2px solid #d1383f'; slugHint.textContent = slug.value && !isValidSlug(slug.value) ? 'Use lowercase letters, numbers and single hyphens.' : (isNew ? 'Becomes the file name and URL: /posts/<slug>/' : 'The slug is the URL, so it cannot be changed here.'); }
   titleEl.addEventListener('input', () => { if (isNew && !slugTouched) { slug.value = slugify(titleEl.value); check(); } });
   drawTags(); count();
-  const el = h('section', { class: 'ed-meta', 'aria-label': 'Post details' },
-    field('c4', 'Slug', [slug, slugHint]),
-    field('c4', 'Subject (category)', [cat, dl]), field('c2', 'Date', date), field('c2', 'Updated', updated, 'optional'),
-    field('c12', 'Description', [desc, descCount]),
-    field('c6', 'Tags', tagBox), field('c3', 'Status', status),
-    h('label', { class: 'adm-label c3', style: { alignContent: 'end' } }, 'Featured', h('span', { style: { display: 'flex', gap: '.5rem', alignItems: 'center', fontWeight: 400 } }, featured, 'Feature on the home page')));
+  const el = h('aside', { class: 'ed-side', 'aria-label': 'Post settings' },
+    h('div', { class: 'ed-side-head' }, h('h2', {}, 'Post settings'), h('button', { class: 'adm-btn ghost sm', type: 'button', 'aria-label': 'Close post settings', onClick: () => onClose?.() }, '×')),
+    group('Publishing',
+      field('', 'Status', status),
+      h('div', { class: 'ed-pair' }, field('', 'Date', date), field('', 'Updated', updated, 'optional')),
+      h('label', { class: 'ed-check' }, featured, h('span', {}, 'Feature on the home page'))),
+    group('Organisation', field('', 'Subject', [cat, dl]), field('', 'Tags', tagBox, 'Enter or comma adds a tag')),
+    group('Summary and URL', field('', 'Description', [desc, descCount]), field('', 'Slug', [slug, slugHint])));
   return {
     el,
     values: () => ({ slug: slug.value.trim(), description: desc.value.trim(), date: date.value, updated: updated.value, category: cat.value.trim(), tags: [...tags], draft: status.value === 'draft', featured: featured.checked }),

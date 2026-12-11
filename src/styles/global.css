@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------ tokens */
 :root {
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Source Sans 3 Variable', 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Source Serif 4 Variable', 'Source Serif Pro', Charter, Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 4px;
   --radius: 8px;
@@ -90,20 +90,23 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
+/* Headings are set in the serif; interface text stays in the sans. */
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
   font-weight: 600;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 html.theme-switching *,
@@ -220,18 +223,19 @@ button {
 }
 
 .page-title {
-  margin: 0.6rem 0 0.6rem;
-  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  margin: 0.5rem 0 0.75rem;
+  font-size: clamp(2rem, 4.2vw, 2.75rem);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.022em;
+  line-height: 1.12;
+  letter-spacing: -0.018em;
 }
 
 .page-lede {
-  max-width: 62ch;
+  max-width: 60ch;
   margin: 0;
   color: var(--muted);
-  font-size: 1.05rem;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
   line-height: 1.6;
 }
 
@@ -251,6 +255,7 @@ button {
 
 .section-title {
   margin: 0;
+  font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -386,41 +391,6 @@ button {
   opacity: 0.65;
 }
 
-/* Outlined card with a soft glow that follows the cursor (see BaseLayout). */
-.glow-card {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  transition: border-color 0.25s, box-shadow 0.3s var(--ease), transform 0.3s var(--ease);
-}
-.glow-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), var(--glow), transparent 45%);
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-}
-.glow-card:hover {
-  border-color: var(--glow-border);
-  box-shadow: var(--shadow);
-  transform: translateY(-2px);
-}
-.glow-card:hover::before {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .glow-card,
-  .glow-card:hover {
-    transform: none;
-  }
-}
-
 /* Article listings are a single editorial column of rows. */
 .post-grid {
   display: grid;
@@ -442,4 +412,43 @@ code,
 kbd {
   font-variant-ligatures: none !important;
   font-feature-settings: 'calt' 0, 'liga' 0 !important;
+}
+
+/* Subject identity: a tinted block with the subject's short code (see SubjectMark.astro). */
+.subject-mark {
+  --mark-fg: hsl(var(--h) 45% 34%);
+  --mark-bg: hsl(var(--h) 55% 50% / 0.1);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding-inline: 0.4rem;
+  border-radius: var(--radius);
+  background: var(--mark-bg);
+  color: var(--mark-fg);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+[data-theme='dark'] .subject-mark {
+  --mark-fg: hsl(var(--h) 60% 74%);
+  --mark-bg: hsl(var(--h) 45% 60% / 0.12);
+}
+.subject-mark.sm {
+  min-width: 2.1rem;
+  height: 2.1rem;
+  font-size: 0.62rem;
+}
+.subject-mark.lg {
+  min-width: 3.25rem;
+  height: 3.25rem;
+  font-size: 0.8rem;
+}
+.subject-mark.muted {
+  --mark-fg: var(--muted);
+  --mark-bg: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }

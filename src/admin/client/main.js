@@ -16,7 +16,8 @@ document.getElementById('adm-theme').addEventListener('click', () => {
 });
 const badge = document.getElementById('adm-mode');
 badge.hidden = false; badge.dataset.mode = backend.mode;
-badge.textContent = backend.mode === 'dev' ? 'Local · saves to files' : backend.user() ? `@${backend.user().login} · saves to GitHub` : 'GitHub';
+badge.textContent = backend.mode === 'dev' ? 'Local files' : backend.user() ? `@${backend.user().login} · GitHub` : 'GitHub';
+badge.title = backend.mode === 'dev' ? 'Saving writes Markdown files in src/content/posts' : 'Saving commits to the GitHub repository';
 if (backend.mode !== 'dev' && backend.user()) {
   const out = document.getElementById('adm-signout'); out.hidden = false; out.addEventListener('click', () => backend.logout());
 }
@@ -25,7 +26,8 @@ function loginScreen(message) {
   app.replaceChildren(h('div', { class: 'adm-login' },
     h('h1', { class: 'adm-h1' }, 'Sign in'),
     h('p', { class: 'adm-sub' }, message ?? 'The admin saves posts by committing to your GitHub repository. Sign in with the GitHub account that owns it.'),
-    h('button', { class: 'adm-btn primary', type: 'button', onClick: () => backend.login() }, 'Sign in with GitHub')));
+    h('button', { class: 'adm-btn primary', type: 'button', onClick: () => backend.login() }, 'Sign in with GitHub'),
+    h('p', { class: 'adm-login-foot' }, h('a', { href: href('/') }, '← Back to the site'))));
 }
 
 window.addEventListener('unhandledrejection', (e) => {

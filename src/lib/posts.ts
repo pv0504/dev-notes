@@ -13,8 +13,12 @@ export async function getPosts(): Promise<Post[]> {
 }
 
 export const postHref = (post: Post) => `/posts/${post.id}/`;
+/** Stable hue for subjects that are not listed in SUBJECTS. */
+const hueFor = (name: string) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
 export const subjectFor = (name: string): Subject =>
-  SUBJECTS.find((s) => s.name === name) ?? { name, slug: slugify(name), code: name.slice(0, 4).toUpperCase(), description: '' };
+  SUBJECTS.find((s) => s.name === name) ?? { name, slug: slugify(name), code: name.slice(0, 4).toUpperCase(), description: '', hue: hueFor(name) };
+export const subjectHue = (s: Subject) => s.hue ?? hueFor(s.name);
 export const categoryHref = (name: string) => `/categories/${subjectFor(name).slug}/`;
 export const tagHref = (name: string) => `/tags/${slugify(name)}/`;
 

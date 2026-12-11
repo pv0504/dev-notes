@@ -5,12 +5,17 @@ import Icon from './Icon.astro';
 
 const current = stripBase(Astro.url.pathname);
 const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
+const social = [
+  { href: SITE.social.github, label: 'GitHub', icon: 'github', detail: SITE.social.github?.replace(/^https?:\/\/(www\.)?/, '') },
+  { href: SITE.social.linkedin, label: 'LinkedIn', icon: 'linkedin', detail: 'Profile' },
+  { href: SITE.social.email, label: 'Email', icon: 'mail', detail: SITE.social.email?.replace(/^mailto:/, '') },
+].filter((s) => s.href) as { href: string; label: string; icon: 'github' | 'linkedin' | 'mail'; detail?: string }[];
 ---
 <aside class="sidebar" id="sidebar" data-sidebar>
   <div class="profile">
-    <a href={url('/')} class="avatar" aria-label={`${SITE.title} home`}>
+    <button class="avatar" type="button" popovertarget="profile-card" aria-haspopup="dialog" aria-label={`About ${SITE.author}`} data-profile-trigger data-fallback={url('/about/')}>
       <img src={url(SITE.avatar)} alt="" width="112" height="112" />
-    </a>
+    </button>
     <a href={url('/')} class="site-title">{SITE.title}</a>
     <p class="tagline">{SITE.tagline}</p>
   </div>
@@ -40,6 +45,36 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
 </aside>
 <div class="scrim" data-sidebar-close aria-hidden="true"></div>
 
+<div id="profile-card" class="profile-card" popover role="dialog" aria-labelledby="profile-card-name" data-profile-card>
+  <div class="pc-head">
+    <img src={url(SITE.avatar)} alt="" width="64" height="64" />
+    <div>
+      <p class="pc-name" id="profile-card-name">{SITE.author}</p>
+      <p class="pc-role">Writes {SITE.title}</p>
+    </div>
+    <button class="pc-close" type="button" popovertarget="profile-card" popovertargetaction="hide" aria-label="Close">
+      <Icon name="x" size={16} />
+    </button>
+  </div>
+  <p class="pc-bio">{SITE.bio}</p>
+  <ul class="pc-links">
+    {
+      social.map((s) => (
+        <li>
+          <a href={s.href} rel="me noopener" target={s.icon === 'mail' ? undefined : '_blank'}>
+            <Icon name={s.icon} size={16} />
+            <span class="pc-label">{s.label}</span>
+            <span class="pc-detail">{s.detail}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <a class="pc-more" href={url('/about/')}>
+    More about me <Icon name="arrow-right" size={14} />
+  </a>
+</div>
+
 <script>
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
     btn.addEventListener('click', () => {
@@ -60,6 +95,43 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
   document.querySelectorAll('[data-sidebar-toggle]').forEach((b) => b.addEventListener('click', () => setOpen(!root.classList.contains('sidebar-open'))));
   document.querySelector('[data-sidebar-close]')?.addEventListener('click', () => setOpen(false));
   window.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+
+  // Profile card: a native popover (light dismiss, Esc, focus return come from the browser).
+  // On wide screens it opens beside the avatar; on narrow screens CSS centres it as a sheet.
+  const trigger = document.querySelector<HTMLButtonElement>('[data-profile-trigger]');
+  const card = document.querySelector<HTMLElement>('[data-profile-card]');
+  if (trigger && card) {
+    if (!('popover' in HTMLElement.prototype)) {
+      // Very old browsers: fall back to the About page.
+      trigger.addEventListener('click', () => (location.href = trigger.dataset.fallback!));
+    } else {
+      const wide = matchMedia('(min-width: 901px)');
+      const place = () => {
+        if (!wide.matches) {
+          card.style.removeProperty('top');
+          card.style.removeProperty('left');
+          return;
+        }
+        const r = trigger.getBoundingClientRect();
+        const h = card.offsetHeight;
+        const top = Math.max(16, Math.min(r.top, window.innerHeight - h - 16));
+        card.style.left = `${Math.round(r.right + 16)}px`;
+        card.style.top = `${Math.round(top)}px`;
+      };
+      card.addEventListener('beforetoggle', (e) => {
+        if ((e as ToggleEvent).newState !== 'open' || !wide.matches) return;
+        const r = trigger.getBoundingClientRect();
+        card.style.left = `${Math.round(r.right + 16)}px`;
+        card.style.top = `${Math.round(r.top)}px`;
+      });
+      card.addEventListener('toggle', (e) => {
+        const open = (e as ToggleEvent).newState === 'open';
+        trigger.setAttribute('aria-expanded', String(open));
+        if (open) place();
+      });
+      window.addEventListener('resize', () => card.matches(':popover-open') && place());
+    }
+  }
 </script>
 
 <style>
@@ -86,14 +158,21 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     display: block;
     width: 112px;
     height: 112px;
+    padding: 0;
     border-radius: 50%;
     overflow: hidden;
     border: 3px solid var(--surface);
-    box-shadow: 0 0 0 1px var(--border-strong), var(--shadow);
-    transition: transform 0.3s var(--ease);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border-strong);
+    cursor: pointer;
+    transition: box-shadow 0.2s;
   }
-  .avatar:hover {
-    transform: scale(1.03);
+  .avatar:hover,
+  .avatar[aria-expanded='true'] {
+    box-shadow: 0 0 0 1px var(--accent-line), 0 0 0 4px var(--accent-soft);
+  }
+  .avatar:focus-visible {
+    border-radius: 50%;
   }
   .avatar img {
     width: 100%;
@@ -102,9 +181,10 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
   }
   .site-title {
     margin-top: 1.1rem;
-    font-size: 1.45rem;
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.012em;
     color: var(--text);
   }
   .tagline {
@@ -127,15 +207,13 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     padding: 0.6rem 0.9rem;
     border-radius: var(--radius);
     color: var(--muted);
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.98rem;
+    font-weight: 500;
     transition: background 0.15s, color 0.15s;
   }
   .nav-link :global(svg) {
     flex: none;
-    opacity: 0.85;
+    opacity: 0.7;
   }
   .nav-link:hover {
     color: var(--text);
@@ -143,6 +221,7 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
   }
   .nav-link.active {
     color: var(--text);
+    font-weight: 600;
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--border);
   }
@@ -195,7 +274,145 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
     display: none;
   }
 
+  /* Profile card */
+  .profile-card {
+    position: fixed;
+    inset: auto;
+    width: min(340px, calc(100vw - 2rem));
+    margin: 0;
+    padding: 1.35rem 1.35rem 1.1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.16s ease, transform 0.16s ease, overlay 0.16s allow-discrete, display 0.16s allow-discrete;
+  }
+  .profile-card:popover-open {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .profile-card:popover-open {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  .pc-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .pc-head img {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+  .pc-name {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .pc-role {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .pc-close {
+    align-self: start;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: -0.4rem -0.4rem 0 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .pc-close:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .pc-bio {
+    margin: 1rem 0 0.9rem;
+    color: var(--text-2);
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .pc-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .pc-links li {
+    border-bottom: 1px solid var(--border);
+  }
+  .pc-links a {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.1rem;
+    font-size: 0.93rem;
+  }
+  .pc-links :global(svg) {
+    color: var(--muted);
+  }
+  .pc-label {
+    font-weight: 600;
+  }
+  .pc-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--faint);
+    font-size: 0.85rem;
+  }
+  .pc-links a:hover .pc-label,
+  .pc-links a:hover :global(svg) {
+    color: var(--accent-text);
+  }
+  .pc-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.9rem;
+    color: var(--accent-text);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .pc-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .profile-card {
+      transition: none;
+    }
+  }
+
   @media (max-width: 900px) {
+    /* Narrow screens: centred card over a dimmed page. */
+    .profile-card {
+      inset: 0;
+      margin: auto;
+      height: fit-content;
+    }
+    .profile-card::backdrop {
+      background: rgba(8, 10, 12, 0.45);
+    }
     .sidebar {
       position: fixed;
       inset: 0 auto 0 0;

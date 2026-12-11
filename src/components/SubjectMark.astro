@@ -1,0 +1,15 @@
+---
+// The small tinted code block that identifies a subject (CPP, OS, ALGO, ...).
+// Its hue comes from SUBJECTS in site.config.ts.
+import { type Subject } from '@/site.config';
+import { subjectHue } from '@/lib/posts';
+
+interface Props {
+  subject: Subject;
+  size?: 'sm' | 'md' | 'lg';
+  /** Muted, for subjects that have no articles yet. */
+  muted?: boolean;
+}
+const { subject, size = 'md', muted = false } = Astro.props;
+---
+<span class:list={['subject-mark', size, { muted }]} style={`--h: ${subjectHue(subject)}`} aria-hidden="true">{subject.code}</span>

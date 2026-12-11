@@ -1,14 +1,7 @@
 ---
 // Standalone shell for the admin pages. Same fonts, colour tokens and article styles as the public blog,
 // but none of the public sidebar/topbar. Never indexed.
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/400-italic.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource-variable/source-serif-4/opsz.css';
-import '@fontsource-variable/source-serif-4/opsz-italic.css';
+import '@/styles/fonts.css';
 import '@/styles/global.css';
 import '@/styles/prose.css';
 import 'katex/dist/katex.min.css';
@@ -39,7 +32,9 @@ const { title, page } = Astro.props;
   </head>
   <body data-page={page} data-base={import.meta.env.BASE_URL}>
     <header class="adm-bar">
-      <a class="adm-brand" href={url('/admin/')}><span class="adm-logo">&lt;/&gt;</span> {SITE.title} <span class="adm-tag">Admin</span></a>
+      <a class="adm-back" href={url('/')} title={`Back to ${SITE.title}`}><span aria-hidden="true">←</span> <span class="adm-back-label">Back to site</span></a>
+      <span class="adm-bar-sep" aria-hidden="true"></span>
+      <a class="adm-brand" href={url('/admin/')}>{SITE.title} <span class="adm-tag">Admin</span></a>
       <nav class="adm-nav" aria-label="Admin">
         <a href={url('/admin/')} data-nav="dashboard">Dashboard</a>
         <a href={url('/admin/posts/')} data-nav="posts">Posts</a>
@@ -47,8 +42,7 @@ const { title, page } = Astro.props;
       </nav>
       <div class="adm-bar-right">
         <span class="adm-mode" id="adm-mode" hidden></span>
-        <a class="adm-link" href={url('/')} target="_blank" rel="noopener">View site ↗</a>
-        <button class="adm-icon-btn" id="adm-theme" type="button" aria-label="Toggle theme" title="Toggle theme" style="width:auto;padding:0 .6rem;font-size:.8rem">Theme</button>
+        <button class="adm-icon-btn adm-theme-btn" id="adm-theme" type="button" aria-label="Toggle theme" title="Toggle theme">Theme</button>
         <button class="adm-link adm-signout" id="adm-signout" type="button" hidden>Sign out</button>
       </div>
     </header>

@@ -1,11 +1,12 @@
 ---
 import { SUBJECTS } from '@/site.config';
-import { type Post, type Group, postHref, formatShort, subjectFor } from '@/lib/posts';
+import { type Post, type Group, subjectFor } from '@/lib/posts';
 import { url } from '@/lib/url';
+import SubjectMark from './SubjectMark.astro';
 
 interface Props {
   groups: Group[];
-  /** "compact": one line per subject. "full": blurb and latest articles. */
+  /** "compact": a short index for the home page. "full": the Subjects page. */
   variant?: 'compact' | 'full';
   /** Also list configured subjects that have no articles yet. */
   showEmpty?: boolean;
@@ -17,39 +18,37 @@ const names = [...SUBJECTS.map((s) => s.name), ...groups.map((g) => g.name).filt
 const items = names
   .map((name) => ({ subject: subjectFor(name), posts: byName.get(name)?.posts ?? ([] as Post[]) }))
   .filter((i) => showEmpty || i.posts.length > 0);
+const plural = (n: number) => `${n} article${n === 1 ? '' : 's'}`;
+const Heading = variant === 'full' ? 'h2' : 'h3';
 ---
 <ul class:list={['subjects', variant]}>
   {
     items.map(({ subject, posts }) => {
       const empty = posts.length === 0;
+      const Tag = empty ? 'div' : 'a';
       return (
         <li class:list={{ 'is-empty': empty }}>
-          {empty ? (
-            <span class="head">
-              <span class="subject-code">{subject.code}</span>
-              <span class="name">{subject.name}</span>
-              <span class="count">soon</span>
+          <Tag class="item" href={empty ? undefined : url(`/categories/${subject.slug}/`)}>
+            <SubjectMark subject={subject} size={variant === 'full' ? 'lg' : 'md'} muted={empty} />
+            <span class="text">
+              <span class="top">
+                <Heading class="name">{subject.name}</Heading>
+                {variant === 'compact' && <span class="count">{empty ? 'Planned' : posts.length}</span>}
+              </span>
+              {subject.description && <span class="blurb">{subject.description}</span>}
+              {variant === 'full' &&
+                (empty ? (
+                  <span class="status">Planned. Notes on this subject are on the way.</span>
+                ) : (
+                  <span class="status">
+                    <span class="n">{plural(posts.length)}</span>
+                    <span class="latest">
+                      Latest: <span class="latest-title">{posts[0].data.title}</span>
+                    </span>
+                  </span>
+                ))}
             </span>
-          ) : (
-            <a class="head" href={url(`/categories/${subject.slug}/`)}>
-              <span class="subject-code">{subject.code}</span>
-              <span class="name">{subject.name}</span>
-              <span class="count">{posts.length}</span>
-            </a>
-          )}
-          {variant === 'full' && subject.description && <p class="blurb">{subject.description}</p>}
-          {variant === 'full' && !empty && (
-            <ol class="latest">
-              {posts.slice(0, 3).map((p) => (
-                <li>
-                  <a href={url(postHref(p))}>
-                    <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
-                    <span>{p.data.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          )}
+          </Tag>
         </li>
       );
     })
@@ -63,76 +62,114 @@ const items = names
     padding: 0;
     display: grid;
   }
-  .compact {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-    column-gap: 2rem;
+  .item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
   }
-  .compact > li {
-    border-bottom: 1px solid var(--border);
+  .text {
+    display: grid;
+    gap: 0.3rem;
+    min-width: 0;
   }
-  .head {
+  .top {
     display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.8rem 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
   }
   .name {
-    flex: 1;
-    font-weight: 500;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
     transition: color 0.15s;
   }
-  a.head:hover .name {
+  a.item:hover .name {
     color: var(--accent-text);
-  }
-  .count {
-    color: var(--faint);
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .is-empty .name,
-  .is-empty .subject-code {
-    color: var(--faint);
-    border-color: var(--border);
-  }
-
-  .full {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    gap: 0 2.5rem;
-  }
-  .full > li {
-    padding: 0.4rem 0 1.6rem;
-    border-top: 1px solid var(--border);
-  }
-  .full .name {
-    font-size: 1.15rem;
-    font-weight: 600;
   }
   .blurb {
-    margin: 0 0 0.8rem;
     color: var(--muted);
-    font-size: 0.93rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
   }
-  .latest {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.45rem;
+  .count {
+    flex: none;
+    color: var(--faint);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
   }
-  .latest a {
-    display: grid;
-    grid-template-columns: 4.2rem 1fr;
-    gap: 0.75rem;
-    font-size: 0.93rem;
+  .is-empty .name {
     color: var(--text-2);
   }
-  .latest a:hover span {
-    color: var(--accent-text);
+  .is-empty .count {
+    font-style: italic;
   }
-  .latest time {
+
+  /* Home page: two quiet columns of rows. */
+  .compact {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    column-gap: 2.5rem;
+  }
+  .compact > li {
+    border-top: 1px solid var(--border);
+  }
+  .compact .item {
+    padding: 1rem 0 1.1rem;
+  }
+  .compact .blurb {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.92rem;
+  }
+
+  /* Subjects page: more room per subject, one status line, no link lists. */
+  .full {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 0 3rem;
+  }
+  .full > li {
+    border-top: 1px solid var(--border);
+  }
+  .full .item {
+    gap: 1.25rem;
+    padding: 1.6rem 0 1.9rem;
+  }
+  .full .name {
+    font-size: 1.4rem;
+    letter-spacing: -0.012em;
+  }
+  .full .blurb {
+    max-width: 46ch;
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    color: var(--text-2);
+  }
+  .status {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.55rem;
     color: var(--faint);
-    font-size: 0.82rem;
-    font-variant-numeric: tabular-nums;
+    font-size: 0.88rem;
+  }
+  .status .n {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .latest {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .latest-title {
+    color: var(--muted);
+  }
+  .is-empty .status {
+    font-style: italic;
   }
 </style>
