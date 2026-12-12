@@ -14,7 +14,7 @@ interface Props {
 const { groups, variant = 'compact', showEmpty = true } = Astro.props;
 
 const byName = new Map(groups.map((g) => [g.name, g]));
-const names = [...SUBJECTS.map((s) => s.name), ...groups.map((g) => g.name).filter((n) => !SUBJECTS.some((s) => s.name === n))];
+const names = [...SUBJECTS.filter((s) => !s.hidden).map((s) => s.name), ...groups.map((g) => g.name).filter((n) => !SUBJECTS.some((s) => s.name === n))];
 const items = names
   .map((name) => ({ subject: subjectFor(name), posts: byName.get(name)?.posts ?? ([] as Post[]) }))
   .filter((i) => showEmpty || i.posts.length > 0);

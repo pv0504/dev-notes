@@ -82,7 +82,7 @@ test('posts: list, read, create, conflict, update, delete, deploy dispatch', asy
   const created = await put('beta', { raw: POST('Beta'), create: true, message: 'post: Beta\nsneaky second line' });
   assert.equal(created.status, 200); const c = await created.json(); assert.equal(c.created, true); assert.equal(c.deploy, 'dispatched'); assert.equal(gh.files.get('src/content/posts/beta.md').toString(), POST('Beta'));
   assert.equal((await put('beta', { raw: POST('Again'), create: true })).status, 409);
-  assert.equal((await put('beta', { raw: POST('Beta 2'), sha: 'stale' })).status, 409);
+  const stale = await put('beta', { raw: POST('Beta 2'), sha: 'stale' }); assert.equal(stale.status, 409); assert.equal((await stale.json()).sha, c.sha);   // the editor needs it to offer an overwrite
   assert.equal((await put('beta', { raw: POST('Beta 2') })).status, 400);
   assert.equal((await put('beta', { raw: POST('Beta 2'), sha: c.sha })).status, 200);
   assert.equal((await call(`/api/posts/beta`, authed(t, { method: 'DELETE' }))).status, 200); assert.ok(!gh.files.has('src/content/posts/beta.md'));

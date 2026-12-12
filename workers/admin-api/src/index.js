@@ -164,6 +164,10 @@ async function api(request, url, cfg, env, fetchImpl, session) {
       if (body.create !== true && !body.sha) throw new HttpError(400, 'Updating needs the current sha.');
       const message = oneLine(body.message, `${body.create ? 'post' : 'edit'}: ${fm.title}`) + trailer;
       const r = await gh(cfg, env, fetchImpl, 'PUT', repo(path(file)), { message, content: b64(enc.encode(body.raw)), branch: cfg.branch, ...(body.create === true ? {} : { sha: body.sha }) });
+      if (body.create !== true && (r.status === 409 || r.status === 422)) {   // tell the editor the current version, so it can offer to overwrite
+        const cur = await gh(cfg, env, fetchImpl, 'GET', `${repo(path(file))}?ref=${encodeURIComponent(cfg.branch)}`);
+        if (cur.status === 200 && cur.data.sha !== body.sha) throw Object.assign(new HttpError(409, 'The file changed on GitHub since you opened it.'), { sha: cur.data.sha });
+      }
       if (r.status !== 200 && r.status !== 201) fail(r, 'the save');
       return { slug, sha: r.data.content.sha, created: r.status === 201, commit: r.data.commit?.html_url ?? null, deploy: await deploy(cfg, env, fetchImpl) };
     }

@@ -1,6 +1,6 @@
 // Markdown snippets the editor toolbar inserts. Pure functions, so they are easy to test.
 export const CALLOUT_TYPES = [
-  ['note', 'Note'], ['tip', 'Tip'], ['important', 'Important'], ['warning', 'Warning'],
+  ['note', 'Note'], ['tip', 'Tip'], ['important', 'Important'], ['warning', 'Warning'], ['caution', 'Caution'],
   ['example', 'Example'], ['observation', 'Observation'], ['complexity', 'Complexity analysis'], ['details', 'Collapsible section'],
 ];
 

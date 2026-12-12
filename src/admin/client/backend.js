@@ -14,18 +14,18 @@ export class ApiError extends Error {
 export function captureSessionFromUrl() {
   const m = /^#token=([\w.-]+)$/.exec(location.hash);
   if (!m) return;
-  sessionStorage.setItem(TOKEN_KEY, m[1]);
+  localStorage.setItem(TOKEN_KEY, m[1]);
   history.replaceState(null, '', location.pathname + location.search);   // keep the token out of history and the address bar
 }
 
 function readSession() {
-  const token = sessionStorage.getItem(TOKEN_KEY);
+  const token = localStorage.getItem(TOKEN_KEY);
   if (!token) return null;
   try {
     const payload = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
-    if (payload.exp * 1000 < Date.now()) { sessionStorage.removeItem(TOKEN_KEY); return null; }
+    if (payload.exp * 1000 < Date.now()) { localStorage.removeItem(TOKEN_KEY); return null; }
     return { login: payload.login, exp: payload.exp, token };
-  } catch { sessionStorage.removeItem(TOKEN_KEY); return null; }
+  } catch { localStorage.removeItem(TOKEN_KEY); return null; }
 }
 
 export function createBackend() {
@@ -51,7 +51,7 @@ export function createBackend() {
     user: () => (dev ? { login: 'local' } : readSession()),
     isAuthed: () => dev || !!readSession(),
     login() { location.href = `${cfg.apiUrl}/auth/login?return=${encodeURIComponent(location.origin + BASE + '/admin/')}`; },
-    logout() { sessionStorage.removeItem(TOKEN_KEY); location.href = `${BASE}/admin/`; },
+    logout() { localStorage.removeItem(TOKEN_KEY); location.href = `${BASE}/admin/`; },
     list: async () => (await req('GET', '/posts')).posts,
     get: (slug) => req('GET', `/posts/${slug}`),
     save: ({ slug, raw, sha, create, message }) => req('PUT', `/posts/${slug}`, { body: { raw, sha, create: !!create, message } }),

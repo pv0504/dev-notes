@@ -1,4 +1,5 @@
-import { h, href, toast, openModal, confirmDialog, debounce, modKey } from './ui.js';
+import { isHiddenSubject } from '@/site.config';
+import { h, href, toast, openModal, confirmDialog, debounce, modKey, isMac } from './ui.js';
 import { createEditor } from './cm.js';
 import { createMeta } from './meta.js';
 import { getRenderer, mountHtml } from './preview.js';
@@ -8,9 +9,9 @@ import { parsePost, updatePost, createPostText, validateData, today } from '../s
 import { isValidSlug } from '../shared/slug.mjs';
 import { parseFenceInfo, fenceText, emptyFence } from '../shared/fence.mjs';
 
-const COLORS = { note: '#3b82f6', tip: '#10b981', important: '#8b5cf6', warning: '#f59e0b', example: '#64748b', observation: '#0891b2', complexity: '#ea580c', details: '#94a3b8' };
-const SHORTCUTS = [['Mod+S', 'Save'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Mod+E', 'Inline code'], ['Mod+K', 'Insert link'], ['Mod+Alt+C', 'Code block (edit when inside one)'], ['Mod+Alt+M', 'Equation'],
-  ['Mod+Alt+1…4', 'Heading 1–4'], ['Mod+Alt+0', 'Normal paragraph'], ['Mod+Shift+8', 'Bulleted list'], ['Mod+Shift+7', 'Numbered list'], ['Mod+Shift+9', 'Quote'], ['Mod+\\', 'Cycle Write / Split / Preview'], ['Mod+Z', 'Undo']];
+const COLORS = { note: '#3b82f6', tip: '#10b981', important: '#8b5cf6', warning: '#f59e0b', caution: '#ef4444', example: '#64748b', observation: '#0891b2', complexity: '#ea580c', details: '#94a3b8' };
+const SHORTCUTS = [['Mod+S', 'Save'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Mod+Shift+X', 'Strikethrough'], ['Mod+E', 'Inline code'], ['Mod+K', 'Insert link'], ['Mod+Alt+C', 'Code block (edit when inside one)'], ['Mod+Alt+M', 'Equation'],
+  ['Mod+Alt+1…4', 'Heading 1–4'], ['Mod+Alt+0', 'Normal paragraph'], ['Mod+Shift+8', 'Bulleted list'], ['Mod+Shift+7', 'Numbered list'], ['Mod+Shift+9', 'Quote'], ['Mod+\\', 'Cycle Write / Split / Preview'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo']];
 
 export async function mount({ app, backend }) {
   const slugParam = new URLSearchParams(location.search).get('slug');
@@ -35,7 +36,7 @@ export async function mount({ app, backend }) {
   const saveBtn = h('button', { class: 'adm-btn', type: 'button', 'data-action': 'save', onClick: () => save() }, 'Save');
   const publishBtn = h('button', { class: 'adm-btn primary', type: 'button', 'data-action': 'publish', onClick: () => save({ publish: metaCtl.values().draft }) }, 'Publish');
   const moreBtn = h('button', { class: 'adm-btn ghost ed-more', type: 'button', 'aria-label': 'More actions', title: 'More actions', onClick: () => openMenu(moreBtn, [
-    ['Open on site ↗', () => window.open(href(`/posts/${metaCtl.values().slug}/`), '_blank'), !isNew && !metaCtl.values().draft],
+    ['Open on site ↗', () => window.open(href(`/posts/${metaCtl.values().slug}/`), '_blank'), !isNew && !metaCtl.values().draft && !isHiddenSubject(metaCtl.values().category)],
     ['Unpublish (move to drafts)', () => save({ publish: false }), !isNew && !metaCtl.values().draft],
     ['Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS)], ['Delete post…', del, !isNew]], { alignRight: true }) }, '⋯');
   const metaBtn = h('button', { class: 'adm-btn ghost ed-settings-btn', type: 'button', 'aria-pressed': 'false', 'aria-controls': 'ed-side', title: 'Slug, subject, tags, date, status', onClick: () => setMetaOpen(metaEl.hidden) }, 'Post settings');
@@ -61,7 +62,7 @@ export async function mount({ app, backend }) {
 
   // ---------- editor
   const keys = [
-    ['Mod-s', () => save()], ['Mod-b', () => cm.wrap('**', '**', 'bold text')], ['Mod-i', () => cm.wrap('*', '*', 'italic text')], ['Mod-u', () => cm.wrap('<u>', '</u>', 'underlined')],
+    ['Mod-s', () => save()], ['Mod-b', () => cm.wrap('**', '**', 'bold text')], ['Mod-i', () => cm.wrap('*', '*', 'italic text')], ['Mod-u', () => cm.wrap('<u>', '</u>', 'underlined')], ['Mod-Shift-x', () => cm.wrap('~~', '~~', 'struck text')],
     ['Mod-e', () => cm.wrap('`', '`', 'code')], ['Mod-k', () => insertLink()], ['Mod-Alt-c', () => openCode()], ['Mod-Alt-m', () => insertMath()],
     ['Mod-Alt-0', () => cm.setHeading(0)], ['Mod-Alt-1', () => cm.setHeading(1)], ['Mod-Alt-2', () => cm.setHeading(2)], ['Mod-Alt-3', () => cm.setHeading(3)], ['Mod-Alt-4', () => cm.setHeading(4)],
     ['Mod-Shift-8', () => cm.toggleLines('ul')], ['Mod-Shift-7', () => cm.toggleLines('ol')], ['Mod-Shift-9', () => cm.toggleLines('quote')], ['Mod-\\', () => cycleView()],
@@ -102,6 +103,9 @@ export async function mount({ app, backend }) {
     ol: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5h1v4M4 9h2M4 15h2l-2 3h2"/>',
     quote: '<path d="M5 5v14"/><path d="M10 8h9M10 12h9M10 16h6"/>',
     code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
+    task: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   };
   const icon = (name) => { const s = h('span', { class: 'tb-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`; return s; };
   const tb = (label, title, run, cls = '') => h('button', { class: `tb-btn ${cls}`, type: 'button', title, 'aria-label': title, onMousedown: (e) => e.preventDefault(), onClick: run }, label);
@@ -109,18 +113,23 @@ export async function mount({ app, backend }) {
   const headingBtn = tb('Paragraph ▾', 'Text style: paragraph or heading', () => openMenu(headingBtn, [['Paragraph', () => cm.setHeading(0), true, { kbd: 'Mod+Alt+0' }], ...[1, 2, 3, 4].map((n) => [`Heading ${n}`, () => cm.setHeading(n), true, { kbd: `Mod+Alt+${n}` }])]), 'tb-text');
   const calloutBtn = tb('Callout ▾', 'Insert a tip, note, warning, example…', () => openMenu(calloutBtn, CALLOUT_TYPES.map(([t, l]) => [l, async () => { const r = await dlg.calloutDialog(t, cm.sel().text); if (r) cm.insertBlock(r); else cm.focus(); }, true, { color: COLORS[t] }])), 'tb-text');
   const codeBtn = tb('Code block', `Code block (${modKey}+Alt+C). Click inside an existing one to edit it.`, openCode, 'tb-text');
+  const moreToolsBtn = tb('More ▾', 'More formatting: highlight, footnote, divider…', () => openMenu(moreToolsBtn, [
+    ['Highlighted text', () => cm.wrap('<mark>', '</mark>', 'highlighted')], ['Keyboard key', () => cm.wrap('<kbd>', '</kbd>', 'Ctrl')],
+    ['Superscript', () => cm.wrap('<sup>', '</sup>', '2')], ['Subscript', () => cm.wrap('<sub>', '</sub>', 'i')],
+    ['Footnote', () => cm.insertFootnote()], ['Divider line', () => cm.insertBlock('---')]]), 'tb-text');
   const viewBtns = ['editor', 'split', 'preview'].map((v) => tb({ editor: 'Write', split: 'Split', preview: 'Preview' }[v], `${{ editor: 'Write', split: 'Split', preview: 'Preview' }[v]} view (${modKey}+\\ cycles)`, () => { split.dataset.view = v; syncViewBtns(); }, 'tb-seg'));
   const syncViewBtns = () => viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(['editor', 'split', 'preview'][i] === split.dataset.view)));
   toolbar.append(
+    group('History', tb(icon('undo'), `Undo (${modKey}+Z)`, () => cm.undo()), tb(icon('redo'), `Redo (${isMac ? '⌘+Shift+Z' : 'Ctrl+Y'})`, () => cm.redo())),
     group('Text style', headingBtn),
     group('Inline formatting',
       tb(h('b', {}, 'B'), `Bold (${modKey}+B)`, () => cm.wrap('**', '**', 'bold text')), tb(h('i', {}, 'I'), `Italic (${modKey}+I)`, () => cm.wrap('*', '*', 'italic text')),
-      tb(h('u', {}, 'U'), `Underline (${modKey}+U)`, () => cm.wrap('<u>', '</u>', 'underlined')), tb(icon('code'), `Inline code (${modKey}+E)`, () => cm.wrap('`', '`', 'code')), tb(icon('link'), `Link (${modKey}+K)`, insertLink)),
-    group('Blocks', tb(icon('ul'), 'Bulleted list', () => cm.toggleLines('ul')), tb(icon('ol'), 'Numbered list', () => cm.toggleLines('ol')), tb(icon('quote'), 'Blockquote', () => cm.toggleLines('quote'))),
+      tb(h('u', {}, 'U'), `Underline (${modKey}+U)`, () => cm.wrap('<u>', '</u>', 'underlined')), tb(h('s', {}, 'S'), `Strikethrough (${modKey}+Shift+X)`, () => cm.wrap('~~', '~~', 'struck text')), tb(icon('code'), `Inline code (${modKey}+E)`, () => cm.wrap('`', '`', 'code')), tb(icon('link'), `Link (${modKey}+K)`, insertLink)),
+    group('Blocks', tb(icon('ul'), 'Bulleted list', () => cm.toggleLines('ul')), tb(icon('ol'), 'Numbered list', () => cm.toggleLines('ol')), tb(icon('task'), 'Task list (checkboxes)', () => cm.toggleLines('task')), tb(icon('quote'), 'Blockquote', () => cm.toggleLines('quote'))),
     group('Insert',
       tb('Image', 'Insert or upload an image (you can also paste or drop one)', async () => { const r = await dlg.imageDialog(backend); if (r) cm.insertInline(r); else cm.focus(); }, 'tb-text'),
       codeBtn, tb('Equation', `LaTeX equation (${modKey}+Alt+M)`, insertMath, 'tb-text'),
-      tb('Table', 'Table', async () => { const r = await dlg.tableDialog(); if (r) cm.insertBlock(r); else cm.focus(); }, 'tb-text'), calloutBtn),
+      tb('Table', 'Table', async () => { const r = await dlg.tableDialog(); if (r) cm.insertBlock(r); else cm.focus(); }, 'tb-text'), calloutBtn, moreToolsBtn),
     h('span', { class: 'tb-spacer' }),
     h('div', { class: 'tb-views', role: 'group', 'aria-label': 'View' }, ...viewBtns),
     tb('?', 'Keyboard shortcuts', () => dlg.shortcutsDialog(SHORTCUTS), 'tb-help'));
@@ -150,7 +159,7 @@ export async function mount({ app, backend }) {
   // ---------- state, dirty tracking, local draft recovery
   const snapshot = () => JSON.stringify({ t: titleEl.value, m: metaCtl.values(), b: cm.getValue() });
   let saved = snapshot();
-  const draftKey = `admin:draft:${slugParam ?? 'new'}`;
+  let draftKey = `admin:draft:${slugParam ?? 'new'}`;
   const isDirty = () => snapshot() !== saved;
   const stash = debounce(() => { if (isDirty()) localStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), t: titleEl.value, m: metaCtl.values(), b: cm.getValue() })); }, 1200);
   function setStatus(text, state) { statusEl.textContent = text; statusEl.dataset.state = state; }
@@ -191,19 +200,20 @@ export async function mount({ app, backend }) {
     if (isNew && posts.some((p) => p.slug === v.slug)) errors.push(`A post with the slug “${v.slug}” already exists.`);
     if (errors.length) { setMetaOpen(true); toast(errors[0], 'error'); if (opts.publish !== undefined) metaCtl.setDraft(!(opts.publish)); return false; }
     const raw = isNew ? createPostText(data, body) : updatePost(parsed, data, leading + body);
+    const sent = snapshot();   // anything typed while the request is running stays marked as unsaved
     saving = true; setStatus('Saving…', 'clean'); refreshButtons();
     try {
       const res = await backend.save({ slug: v.slug, raw, sha, create: isNew, message: `${isNew ? 'post' : 'edit'}: ${data.title}` });
       sha = res.sha; parsed = parsePost(raw); leading = parsed.body.match(/^\s*/)[0];
-      if (isNew) { isNew = false; posts.push({ slug: v.slug }); metaCtl.lockSlug(); history.replaceState(null, '', href(`/admin/posts/edit/?slug=${v.slug}`)); }
-      saved = snapshot(); localStorage.removeItem(draftKey);
+      if (isNew) { isNew = false; posts.push({ slug: v.slug }); metaCtl.lockSlug(v.slug); localStorage.removeItem(draftKey); draftKey = `admin:draft:${v.slug}`; history.replaceState(null, '', href(`/admin/posts/edit/?slug=${v.slug}`)); }
+      saved = sent; if (isDirty()) stash(); else localStorage.removeItem(draftKey);
       toast(backend.mode === 'dev' ? `Saved src/content/posts/${v.slug}.md` : data.draft ? 'Draft committed to GitHub.' : 'Committed to GitHub. The deploy workflow will publish it shortly.');
       return true;
     } catch (e) {
       if (e.status === 409 && !isNew && e.sha) {
         const overwrite = await openModal({ title: 'The post changed elsewhere', submitLabel: 'Overwrite with my version', danger: true, cancelLabel: 'Keep editing',
           content: h('p', { style: { margin: 0 } }, 'The file was modified after you opened it (for example by editing it in your code editor or from another browser). Overwriting replaces that newer version with what is on screen.') });
-        if (overwrite) { sha = e.sha; saving = false; return save(opts); }
+        if (overwrite) { sha = e.sha; saving = false; return await save(opts); }
       } else toast(e.message, 'error');
       setStatus('Save failed', 'error'); return false;
     } finally { saving = false; refreshButtons(); }

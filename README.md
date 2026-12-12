@@ -86,6 +86,8 @@ The file name becomes the URL: `understanding-optional.md` → `/posts/understan
 { name: 'Compilers', slug: 'compilers', code: 'COMP', description: 'Parsing, IRs, optimisation passes and code generation.' },
 ```
 
+To hide a subject and all its posts from the site, add `hidden: true` to its line. To hide a single post, set `draft: true`. Both stay visible in `/admin`.
+
 The order of `SUBJECTS` is the order on the home and subjects pages. Subjects with no articles yet are shown greyed out as "soon". A category used in an article but missing from `SUBJECTS` still works; it gets an automatic slug and is listed after the configured ones.
 
 ### Markdown features

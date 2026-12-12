@@ -8,7 +8,7 @@ REPO = "pv0504/dev-notes"                       # owner/name of the repository t
 BRANCH = "main"                                  # the branch your deploy workflow listens to
 ADMIN_USERS = "pv0504"                           # comma-separated GitHub logins allowed to sign in
 ALLOWED_ORIGINS = "https://dev-notes-henna.vercel.app,https://pv0504.github.io"     # where the blog is hosted (no trailing slash, no path)
-SESSION_TTL_HOURS = "8"
+SESSION_TTL_HOURS = "720"                        # stay signed in for 30 days
 # DEPLOY_WORKFLOW = "deploy.yml"                 # only if your workflow lacks a push trigger
 
 # Secrets (never put these in this file). Set each with:  npx wrangler secret put <NAME>

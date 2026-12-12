@@ -22,8 +22,8 @@ Saving writes `src/content/posts/<slug>.md` immediately, and the dev server show
 
 ### The editor
 
-* **Toolbar**: headings, bold, italic, underline, inline code, links, lists, quotes, tables, images (upload, paste or drag in), LaTeX equations.
-* **Component menu**: Note, Tip, Important, Warning, Example, Observation, Complexity analysis (time and space fields) and Collapsible sections.
+* **Toolbar**: headings, bold, italic, underline, inline code, links, lists, quotes, tables, images (upload, paste or drag in), LaTeX equations, strikethrough, task lists, undo / redo. **More** has highlighted text, keyboard keys, superscript, subscript, footnotes and divider lines.
+* **Component menu**: Note, Tip, Important, Warning, Caution, Example, Observation, Complexity analysis (time and space fields) and Collapsible sections.
 * **Code block** (`{ } Code block`, or Ctrl/Cmd+Alt+C): pick a language and filename, paste code, then click the square next to a line to highlight it (blue), or mark it added (green) or removed (red). Type a note next to any line to show it as an inline annotation. Add "highlight this text" rules. A live preview uses the real site renderer. Put the cursor inside an existing code block and press the same button to edit it again.
 * **Live preview** is built with the same plugins and Expressive Code settings as the published site. A test renders every existing post through it and compares the HTML with what Astro built (see `src/admin/tests/render-equivalence.test.mjs`).
 * **Details** panel: slug, subject, date, updated date, description, tags, status (Draft / Published), featured.
@@ -66,7 +66,7 @@ browser (GitHub Pages)  --session token-->  Worker  --GitHub token (secret)-->  
 What it guarantees:
 
 * Only GitHub logins in `ADMIN_USERS` can sign in. Everyone else gets 403.
-* The browser only holds a signed session token (8 hours by default). The GitHub token that writes to your repo lives only in the Worker's secrets.
+* The browser only holds a signed session token, kept in `localStorage` for `SESSION_TTL_HOURS` (30 days). Use **Sign out** on a shared computer; to sign out every browser, change the `SESSION_SECRET` secret. The GitHub token that writes to your repo lives only in the Worker's secrets.
 * The Worker can only create, update or delete `src/content/posts/<slug>.md` and add images under `public/uploads/`.
 * Cross-origin access is limited to `ALLOWED_ORIGINS`. There are no cookies.
 * Updates require the file's current version, so you cannot silently overwrite a newer edit (you are asked first).

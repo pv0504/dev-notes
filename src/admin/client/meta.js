@@ -17,7 +17,7 @@ export function createMeta({ isNew, initial, categories, titleEl, onChange, onCl
   const names = [...new Set([...SUBJECTS.map((s) => s.name), ...categories])];
   const cat = h('input', { class: 'adm-input', list: 'adm-cats', value: initial.category ?? names[0] ?? '', onInput: onChange });
   const dl = h('datalist', { id: 'adm-cats' }, names.map((n) => h('option', { value: n })));
-  const status = h('select', { class: 'adm-select', onChange }, h('option', { value: 'draft' }, 'Draft (not published)'), h('option', { value: 'published' }, 'Published'));
+  const status = h('select', { class: 'adm-select', onChange }, h('option', { value: 'draft' }, 'Draft (only visible in admin)'), h('option', { value: 'published' }, 'Published'));
   status.value = initial.draft ? 'draft' : 'published';
   const featured = h('input', { type: 'checkbox', checked: !!initial.featured, onChange });
   const group = (title, ...fields) => h('div', { class: 'ed-group' }, h('h3', { class: 'ed-group-title' }, title), fields);
@@ -45,6 +45,6 @@ export function createMeta({ isNew, initial, categories, titleEl, onChange, onCl
     values: () => ({ slug: slug.value.trim(), description: desc.value.trim(), date: date.value, updated: updated.value, category: cat.value.trim(), tags: [...tags], draft: status.value === 'draft', featured: featured.checked }),
     set(v) { slug.value = v.slug ?? slug.value; desc.value = v.description ?? ''; date.value = v.date ?? ''; updated.value = v.updated ?? ''; cat.value = v.category ?? ''; tags = [...(v.tags ?? [])]; status.value = v.draft ? 'draft' : 'published'; featured.checked = !!v.featured; slugTouched = true; drawTags(); count(); check(); },
     setDraft(d) { status.value = d ? 'draft' : 'published'; },
-    lockSlug() { slug.readOnly = true; isNew = false; check(); },
+    lockSlug(value) { slug.value = value; slug.readOnly = true; isNew = false; check(); },
   };
 }

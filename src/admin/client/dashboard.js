@@ -1,3 +1,4 @@
+import { isHiddenSubject } from '@/site.config';
 import { h, href, fmtDate } from './ui.js';
 
 export async function mount({ app, backend }) {
@@ -8,7 +9,7 @@ export async function mount({ app, backend }) {
   const row = (p) => h('tr', {},
     h('td', { class: 'adm-title-cell' }, h('a', { href: href(`/admin/posts/edit/?slug=${p.slug}`) }, p.title), h('small', {}, p.slug)),
     h('td', { class: 'adm-muted hide-sm' }, p.category), h('td', { class: 'adm-muted' }, fmtDate(p.date)),
-    h('td', { style: { textAlign: 'right' } }, h('span', { class: `adm-status ${p.draft ? 'draft' : ''}` }, p.draft ? 'Draft' : 'Published')));
+    h('td', { style: { textAlign: 'right' } }, h('span', { class: `adm-status ${p.draft || isHiddenSubject(p.category) ? 'draft' : ''}` }, p.draft ? 'Draft' : isHiddenSubject(p.category) ? 'Hidden' : 'Published')));
   const table = (list) => h('table', { class: 'adm-table' }, h('tbody', {}, list.map(row)));
   app.replaceChildren(h('div', { class: 'adm-page' },
     h('div', { class: 'adm-page-head' },

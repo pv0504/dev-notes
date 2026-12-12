@@ -11,8 +11,9 @@ import rehypeBaseUrl from './src/plugins/rehype-base-url.mjs';
 import adminIntegration from './src/admin/integration.mjs';
 
 // SITE_URL and BASE_PATH are injected by the GitHub Pages workflow.
-// Locally they default to a root deployment on localhost.
-const site = process.env.SITE_URL || 'http://localhost:4321';
+// On Vercel the production domain is used. Locally they default to a root deployment on localhost.
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = process.env.SITE_URL || (vercelHost ? `https://${vercelHost}` : 'http://localhost:4321');
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({

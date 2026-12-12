@@ -1,3 +1,4 @@
+import { isHiddenSubject } from '@/site.config';
 import { h, href, fmtDate, toast, confirmDialog } from './ui.js';
 import { parsePost, updatePost } from '../shared/frontmatter.mjs';
 
@@ -36,10 +37,10 @@ export async function mount({ app, backend }) {
       h('td', { class: 'adm-title-cell' }, h('a', { href: href(`/admin/posts/edit/?slug=${p.slug}`) }, p.title), h('small', {}, p.slug)),
       h('td', { class: 'adm-muted hide-sm' }, p.category), h('td', { class: 'hide-sm adm-tag-cell' }, p.tags.slice(0, 3).join(', ')),
       h('td', { class: 'adm-muted' }, fmtDate(p.date)),
-      h('td', {}, h('span', { class: `adm-status ${p.draft ? 'draft' : ''}` }, p.draft ? 'Draft' : 'Published')),
+      h('td', {}, h('span', { class: `adm-status ${p.draft || isHiddenSubject(p.category) ? 'draft' : ''}` }, p.draft ? 'Draft' : isHiddenSubject(p.category) ? 'Hidden' : 'Published')),
       h('td', {}, h('div', { class: 'adm-row-actions' },
         h('a', { class: 'adm-btn sm ghost', href: href(`/admin/posts/edit/?slug=${p.slug}`) }, 'Edit'),
-        !p.draft && h('a', { class: 'adm-btn sm ghost', href: href(`/posts/${p.slug}/`), target: '_blank', rel: 'noopener' }, 'View'),
+        !p.draft && !isHiddenSubject(p.category) && h('a', { class: 'adm-btn sm ghost', href: href(`/posts/${p.slug}/`), target: '_blank', rel: 'noopener' }, 'View'),
         h('button', { class: 'adm-btn sm ghost', type: 'button', onClick: () => setDraft(p, !p.draft) }, p.draft ? 'Publish' : 'Unpublish'),
         h('button', { class: 'adm-btn sm ghost', type: 'button', onClick: () => del(p) }, 'Delete')))))
       : [h('tr', {}, h('td', { colspan: 6 }, h('div', { class: 'adm-empty' }, 'No posts match.')))]));

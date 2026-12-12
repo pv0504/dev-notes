@@ -1,14 +1,14 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { slug } from 'github-slugger';
 import readingTime from 'reading-time';
-import { SUBJECTS, type Subject } from '@/site.config';
+import { SUBJECTS, isHiddenSubject, type Subject } from '@/site.config';
 
 export type Post = CollectionEntry<'posts'>;
 
 export const slugify = (s: string) => slug(s).replace(/-{2,}/g, '-');
 
 export async function getPosts(): Promise<Post[]> {
-  const posts = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
+  const posts = await getCollection('posts', ({ data }) => !isHiddenSubject(data.category) && (import.meta.env.DEV || !data.draft));
   return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 

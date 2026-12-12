@@ -214,6 +214,8 @@ body { min-height: 100vh; }
 .ed-write .cm-editor .cm-scroller { font-family: var(--font-mono); line-height: 1.75; }
 .ed-write .cm-editor .cm-content { box-sizing: border-box; flex: 0 1 50rem; max-width: 50rem; margin: 0 auto; padding: 2.25rem 2.25rem 40vh; caret-color: var(--accent); }
 .ed-write .cm-editor .cm-line { padding: 0 .25rem; }
+/* CodeMirror draws its own cursor, black by default: follow the theme instead. */
+.ed-write .cm-editor .cm-cursor { border-left: 2px solid var(--text); }
 .ed-write .cm-editor .cm-activeLine { background: transparent; }
 .ed-write .cm-editor.cm-focused .cm-activeLine { background: color-mix(in srgb, var(--text) 3.5%, transparent); }
 .cm-fence { background: var(--code-bg); }

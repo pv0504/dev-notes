@@ -48,6 +48,8 @@ export interface Subject {
   description: string;
   /** Hue (0-360) of the subject's mark. Optional: unlisted subjects get one derived from their name. */
   hue?: number;
+  /** Hide the subject and all its posts from the site. They stay visible in /admin. */
+  hidden?: boolean;
 }
 
 export const SUBJECTS: Subject[] = [
@@ -59,3 +61,5 @@ export const SUBJECTS: Subject[] = [
   { name: 'System Design', slug: 'system-design', code: 'SD', description: 'Trade-offs in building large services: caching, queues, sharding and scale.', hue: 340 },
   { name: 'Algorithms', slug: 'algorithms', code: 'ALGO', description: 'Data structures and algorithms, with proofs and complexity where it matters.', hue: 145 },
 ];
+
+export const isHiddenSubject = (name: string) => SUBJECTS.some((s) => s.name === name && s.hidden);

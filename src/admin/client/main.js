@@ -31,7 +31,7 @@ function loginScreen(message) {
 }
 
 window.addEventListener('unhandledrejection', (e) => {
-  if (e.reason instanceof ApiError && e.reason.status === 401 && backend.mode !== 'dev') { sessionStorage.removeItem('admin:session'); loginScreen('Your session expired. Please sign in again.'); }
+  if (e.reason instanceof ApiError && e.reason.status === 401 && backend.mode !== 'dev') { localStorage.removeItem('admin:session'); loginScreen('Your session expired. Please sign in again.'); }
 });
 
 const loaders = { dashboard: () => import('./dashboard.js'), posts: () => import('./posts.js'), editor: () => import('./editor.js') };
