@@ -7,14 +7,28 @@ tags: ["c++", "memory-management", "low-level-c++"]
 draft: true
 ---
 
-So this is the implementation related to small vector which was used in low latency code, i.e. here $$N$$ elements live in the object itself not in heap, but beyond that it moves to heap buffer and doubles.
-Low-latency code always uses this buffer actually because it always tries to avoid ``malloc``
+A `SmallVec<T, N>` is a vector-like container that stores its first `N` elements inside the object itself instead of allocating memory on the heap.
+
+When it needs more than `N` elements, it moves to heap memory and typically doubles its capacity.
+
+This helps reduce heap allocations and can improve performance in low-latency applications.
 
 > [!NOTE] Concepts
-> - Storage is not Objects
-> - what is std::lanuderer?
-> - Raw heap memory
-> - std::move_if_noexcept
-> - Aliasing
-> - Moves of inline storage cannot steal.
-
+>
+> - **Storage Is Not Objects**
+>   - Allocating memory doesn't automatically create objects. We construct objects inside that memory when needed.
+>
+> - **What Is `std::launder`?**
+>   - It helps obtain a valid pointer to an existing object in certain situations involving reused memory.
+>
+> - **Raw Heap Memory**
+>   - Understanding how to allocate memory on the heap and construct objects inside it.
+>
+> - **`std::move_if_noexcept`**
+>   - Decides whether to move or copy an object based on whether its move constructor can throw.
+>
+> - **Aliasing**
+>   - When two pointers or references refer to the same object or memory.
+>
+> - **Moving Inline Storage Cannot Steal**
+>   - Inline storage belongs to the original object. When moving, we must construct the elements in the destination's own storage.
