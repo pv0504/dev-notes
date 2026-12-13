@@ -7,82 +7,216 @@ tags: ["c++", "memory-management", "low-level-c++"]
 draft: true
 ---
 
-A `SmallVec<T, N>` is a vector-like container that stores its first `N` elements inside the object itself instead of allocating memory on the heap.
+A `SmallVec<T, N>` is a vector-like container that stores its first `N` elements inside the object itself, instead of allocating memory on the heap.
 
-When it needs more than `N` elements, it moves to heap memory and typically doubles its capacity.
+When it needs more than `N` elements, it moves to heap memory and typically doubles its capacity. For small sizes this avoids heap allocations completely, which helps in low-latency applications.
 
-This helps reduce heap allocations and can improve performance in low-latency applications.
+> [!NOTE] Concepts used in this post
+>
+> - **Storage is not objects:** allocating memory doesn't automatically give us a usable `T`. We construct objects inside that memory when needed.
+> - **Placement new:** constructs an object at an address we already have.
+> - **`std::launder`:** gives a usable pointer to an object that already exists at an address. It does not create one.
+> - **`std::move_if_noexcept`:** moves if the move constructor can't throw, otherwise copies. If the type can't be copied, it moves anyway.
+> - **Aliasing:** two pointers or references refer to the same object.
 
-> [!NOTE] Concepts
->
-> - **Storage Is Not Objects**
->   - Allocating memory doesn't automatically create objects. We construct objects inside that memory when needed.
->
-> - **What Is `std::launder`?**
->   - It helps obtain a valid pointer to an existing object in certain situations involving reused memory.
->
-> - **Raw Heap Memory**
->   - Understanding how to allocate memory on the heap and construct objects inside it.
->
-> - **`std::move_if_noexcept`**
->   - Decides whether to move or copy an object based on whether its move constructor can throw.
->
-> - **Aliasing**
->   - When two pointers or references refer to the same object or memory.
->
-> - **Moving Inline Storage Cannot Steal**
->   - Inline storage belongs to the original object. When moving, we must construct the elements in the destination's own storage.
+## Where do the first N elements live?
 
+Inside the object, in an array of raw bytes.
 
-```cpp mark={2,7}
+```cpp title="small_vec.hpp" mark={6}
 private:
-    T* inline_ptr() noexcept { return std::launder(reinterpret_cast<T*>(storage_)); }
-    const T* inline_ptr() const noexcept { return std::launder(reinterpret_cast<const T*>(storage_)); }
+    T* inline_ptr() noexcept { return reinterpret_cast<T*>(storage_); }
 
-    // Raw, correctly aligned bytes for N objects. No T is constructed here
-    // until you placement-new one.
+    // Raw, correctly aligned bytes for N objects.
+    // No T exists here until we placement-new one.
     alignas(T) std::byte storage_[N * sizeof(T)];
-    T* data_;
-    std::size_t size_ = 0;
-    std::size_t cap_;
+    T* data_;                 // points to storage_ or to the heap
+    std::size_t size_ = 0;    // how many elements exist
+    std::size_t cap_;         // how many elements fit
 ```
 
-1. so here general whenever new is there , it first allocates the memory and then creates  the object in that memory, but here in the line7 you are creating a variable named storage_ and also ensuring that it alignas(T) so that exactly T bytes a particular element is being started.
-2. - **The problem:** At construction time, storage_ is just raw byte storage. No T object exists there yet.
-   - std::launder does not create an object. It expects an appropriate object to already exist at that address.
-   - What should you do?
+A normal `new T` does two things: it allocates memory, then creates the object in that memory. Here we want only the first part, so the two steps are separated:
 
-Remember: reinterpret_cast gives you a pointer representation; placement new creates the object; std::launder helps obtain a usable pointer in certain object-reuse situations.
+- `N * sizeof(T)` gives enough **room** for `N` elements.
+- `alignas(T)` makes the array start at an **address** that is valid for a `T`.
 
-> [!IMPORTANT]
-> reinterpret_cast gives you a pointer representation.
-> placement new creates the object.
-> std::launder helps obtain a usable pointer in certain object-reuse situations.
+A new `SmallVec` starts empty and points to its own storage:
 
-> [!DETAILS]
-> #### What is the syntax of creating an object of type T in that raw memory
+```cpp title="small_vec.hpp"
+public:
+    SmallVec() noexcept : data_(inline_ptr()), cap_(N) {}
+```
+
+## How do I create an object in raw memory?
+
+With placement new. It doesn't allocate anything, it only runs the constructor at the address we give it.
+
+```cpp
+new (address) T(arguments...);
+
+::new (static_cast<void*>(data_ + size_)) T(args...);
+```
+
+> [!DETAILS] Why convert the pointer to void*?
+> A `void*` says "treat this as raw memory, without any type", which is what the standard placement new takes.
 >
-> ```cpp
-> new (static_cast<void*>(data_  size_) T(args...)
-> ```
-> #### Why you are converting into ```void*```
-> So, in C++, you convert a pointer to void* when you want to say, "just treat this as raw memory, without any type." That's exactly what placement new wants: a void* pointing to the raw memory. That's why you see this pattern: static_cast to void*, then placement new constructs your T object in that address.
+> A `T*` converts to `void*` automatically, so the code often works without the cast. But a class can provide its own `operator new`. Writing `::new` with a `void*` makes sure we always get the standard one.
 
-```cpp
-SmallVec(SmallVec&& o) noexcept(std::is_nothrow_move_constructible_v<T>) 
-    : SmallVec() {}      
+## Why not use std::launder in inline_ptr()?
+
+My first version was this:
+
+```cpp del={1}
+T* inline_ptr() noexcept { return std::launder(reinterpret_cast<T*>(storage_)); }
 ```
-It is a move constructor.
 
-- noexcept(std::is_nothrow_move_constructible_v<T>) means this constructor is marked noexcept when moving a T is guaranteed not to throw.
-- SmallVec() calls this class’s default constructor first, so the new object starts empty with its inline storage set up.
+The problem is that `std::launder` expects a `T` to already exist at that address. When the `SmallVec` is empty, `storage_` is only raw bytes, so this is undefined behaviour.
 
+`inline_ptr()` only needs the address, so the cast is enough. `std::launder` belongs where we access an element that really exists:
 
-### Question: how to check whether SmallVec is currently using its internal inline storage or heap memory?
-
-```cpp
-bool is_inline() const noexcept {
-    return data_ == inline_ptr();
-}
+```cpp title="small_vec.hpp"
+    T& operator[](std::size_t i) noexcept { return *std::launder(data_ + i); }
+    std::size_t size() const noexcept { return size_; }
 ```
-it is because ``inline_ptr()`` gives you the address of the SmallVec's internal storage.
+
+> [!IMPORTANT] Remember
+> - `reinterpret_cast` only changes how we look at the address.
+> - Placement new creates the object.
+> - `std::launder` gives a usable pointer to an object that already exists.
+
+## How do I know if it is using inline storage or the heap?
+
+Check whether `data_` points to our own storage.
+
+```cpp title="small_vec.hpp"
+    bool is_inline() const noexcept {
+        return static_cast<const void*>(data_) == static_cast<const void*>(storage_);
+    }
+```
+
+We only compare addresses here, so it works even when the container is empty.
+
+## How do I add an element?
+
+If there is space, construct the element at the end. If not, grow first.
+
+```cpp title="small_vec.hpp" mark={4-5}
+    template <class... Args>
+    T& emplace_back(Args&&... args) {
+        if (size_ == cap_) return grow_and_emplace(std::forward<Args>(args)...);
+        T* p = ::new (static_cast<void*>(data_ + size_)) T(std::forward<Args>(args)...);
+        ++size_;
+        return *p;
+    }
+```
+
+> [!WARNING] Increase size_ only after construction
+> If we write `data_[size_++]` and the constructor of `T` throws, `size_` counts an element that doesn't exist. The destructor would then destroy an object that was never created.
+
+## What happens when it is full?
+
+We allocate a bigger block, construct the new element, move the old elements, and then free the old memory.
+
+```cpp title="small_vec.hpp" mark={10,13}
+private:
+    template <class... Args>
+    T& grow_and_emplace(Args&&... args) {
+        const std::size_t new_cap = cap_ * 2;
+        T* fresh = allocate(new_cap);
+        std::size_t built = 0;
+        T* p = nullptr;
+        try {
+            // 1. New element first: args may refer to an old element.
+            p = ::new (static_cast<void*>(fresh + size_)) T(std::forward<Args>(args)...);
+            // 2. Then bring the old elements over.
+            for (; built < size_; ++built)
+                ::new (static_cast<void*>(fresh + built)) T(std::move_if_noexcept((*this)[built]));
+        } catch (...) {
+            std::destroy_n(fresh, built);
+            if (p) std::destroy_at(p);
+            deallocate(fresh);
+            throw;
+        }
+        // 3. Nothing can throw now, so drop the old elements and switch.
+        std::destroy_n(data_, size_);
+        if (!is_inline()) deallocate(data_);
+        data_ = fresh;
+        cap_ = new_cap;
+        ++size_;
+        return *p;
+    }
+
+    static T* allocate(std::size_t n) {
+        return static_cast<T*>(::operator new(n * sizeof(T), std::align_val_t{alignof(T)}));
+    }
+    static void deallocate(T* p) noexcept {
+        ::operator delete(p, std::align_val_t{alignof(T)});
+    }
+```
+
+> [!DETAILS] Why construct the new element first?
+> Because of aliasing. In `v.emplace_back(v[0])`, the argument refers to an element inside the old memory. If we moved the old elements first, `v[0]` would already be moved-from when we copy it.
+
+> [!DETAILS] Why std::move_if_noexcept and not std::move?
+> If a move throws halfway, some old elements are already changed and we can't go back. Copying leaves the old elements untouched, so the container stays as it was. When moving can't throw, we move because it is faster.
+
+## How does moving a SmallVec work?
+
+It depends on where the elements live. On the heap we can steal the pointer. Inline we can't, because the memory belongs to the other object.
+
+```cpp title="small_vec.hpp" mark={4,9}
+public:
+    SmallVec(SmallVec&& o) noexcept(std::is_nothrow_move_constructible_v<T>) : SmallVec() {
+        if (o.is_inline()) {
+            std::uninitialized_move_n(o.data_, o.size_, data_);
+            size_ = o.size_;
+            std::destroy_n(o.data_, o.size_);
+            o.size_ = 0;
+        } else {
+            data_ = std::exchange(o.data_, o.inline_ptr());
+            size_ = std::exchange(o.size_, 0);
+            cap_ = std::exchange(o.cap_, N);
+        }
+    }
+```
+
+- `: SmallVec()` runs the default constructor first, so the new object starts empty with its inline storage ready.
+- `noexcept(std::is_nothrow_move_constructible_v<T>)` promises not to throw only when moving a `T` can't throw.
+- The moved-from object is left empty and can be used again.
+
+So moving a `std::vector` is always `O(1)`, but moving an inline `SmallVec` is `O(n)`.
+
+## How is everything cleaned up?
+
+Destroy the elements, then free the memory only if it came from the heap.
+
+```cpp title="small_vec.hpp"
+    ~SmallVec() {
+        std::destroy_n(data_, size_);
+        if (!is_inline()) deallocate(data_);
+    }
+```
+
+We created the objects by hand, so we must destroy them by hand. The inline bytes disappear together with the `SmallVec`.
+
+This version can't be copied: because we wrote a move constructor, the compiler deletes the copy operations.
+
+## When is SmallVec a bad choice?
+
+- **`N` is too big:** every `SmallVec` carries `N * sizeof(T)` bytes, even when empty.
+- **It usually grows past `N`:** we pay for the inline space and also for the heap.
+- **It is moved often while inline:** each element has to be moved one by one.
+
+## Test yourself
+
+> [!DETAILS] What is the difference between alignas(T) and N * sizeof(T)?
+> `alignas(T)` controls where the storage starts. `N * sizeof(T)` controls how big it is.
+
+> [!DETAILS] Does std::launder create an object?
+> No. Placement new creates it. `std::launder` needs the object to already exist.
+
+> [!DETAILS] Why can't we steal inline storage?
+> The elements live inside the old object, and that memory goes away with it.
+
+> [!DETAILS] Why is ++size_ written after placement new?
+> If the constructor throws, `size_` must not count an element that was never created.
