@@ -220,3 +220,19 @@ This version can't be copied: because we wrote a move constructor, the compiler 
 
 > [!DETAILS] Why is ++size_ written after placement new?
 > If the constructor throws, `size_` must not count an element that was never created.
+
+## what is wrong in this code?
+
+```cpp mark={5}
+SmallVec(std::initializer_list<T> il) : SmallVec() {
+    if (il.size() > N) {
+        throw std::length_error("initializer_list size exceeds inline capacity");
+    }
+    size_ = il.size();
+    for (const auto& x : il) {
+        push_back(x);
+    }
+} 
+```
+- you set ``size_`` to ``it.size()`` initally, but even in ``push_back()`` ``size_`` increases.
+- so it is double increase in size.
