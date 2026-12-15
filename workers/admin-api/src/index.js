@@ -9,7 +9,7 @@
 //  - Writes use GITHUB_TOKEN, a fine-grained token kept as a Worker secret, limited to one repository.
 //  - The Worker can only touch src/content/posts/<slug>.md and public/uploads/<image>, nothing else in the repo.
 //  - CORS only allows the origins in ALLOWED_ORIGINS; there are no cookies, so no CSRF surface.
-import { assertSlug, validatePostText, summarize, HttpError, POSTS_DIR } from '../../../src/admin/shared/validate.mjs';
+import { assertSlug, validatePostText, readFrontmatter, summarize, HttpError, POSTS_DIR } from '../../../src/admin/shared/validate.mjs';
 import { slugify } from '../../../src/admin/shared/slug.mjs';
 
 const enc = new TextEncoder();
@@ -56,6 +56,7 @@ function config(env) {
     admins: list(env.ADMIN_USERS).map((s) => s.toLowerCase()), origins: list(env.ALLOWED_ORIGINS).map((o) => o.replace(/\/+$/, '')),
     repo: env.REPO, branch: env.BRANCH || 'main', ttl: Number(env.SESSION_TTL_HOURS || 8) * 3600,
     api: env.GITHUB_API || 'https://api.github.com', oauth: env.GITHUB_OAUTH || 'https://github.com', workflow: env.DEPLOY_WORKFLOW || '',
+    squashDrafts: String(env.SQUASH_DRAFTS ?? '').toLowerCase() === 'true',
   };
 }
 
@@ -131,6 +132,39 @@ const fail = (r, what) => { throw new HttpError(r.status === 404 ? 404 : r.statu
 const path = (...p) => p.map((s) => s.split('/').map(encodeURIComponent).join('/')).join('/');
 const oneLine = (s, fallback) => String(s ?? fallback).replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || fallback;
 
+// ---------- draft squashing
+const HEAD_QUERY = `query($o:String!,$n:String!,$ref:String!,$file:String!){repository(owner:$o,name:$n){id ref(qualifiedName:$ref){target{... on Commit{
+  oid message changedFilesIfAvailable tree{oid} file(path:$file){oid object{... on Blob{text}}} parents(first:2){nodes{oid file(path:$file){oid}}}}}}}}`;
+const UPDATE_REF = 'mutation($repo:ID!,$name:GitRefname!,$before:GitObjectID!,$after:GitObjectID!){updateRefs(input:{repositoryId:$repo,refUpdates:[{name:$name,beforeOid:$before,afterOid:$after,force:true}]}){clientMutationId}}';
+
+/**
+ * Saving a draft again replaces its previous commit instead of adding another one. This rewrites the branch tip, so it
+ * only happens when the newest commit was made by this editor and this user, changed this post and nothing else, and
+ * left it a draft. The branch moves only if its tip is still that commit, so a newer push is never lost.
+ * Returns null whenever any of that does not hold; the caller then makes an ordinary commit.
+ */
+async function amendDraft(cfg, env, fetchImpl, { file, raw, sha, message, title, trailer }) {
+  const [owner, name] = cfg.repo.split('/'), ref = `refs/heads/${cfg.branch}`;
+  const q = await gh(cfg, env, fetchImpl, 'POST', '/graphql', { query: HEAD_QUERY, variables: { o: owner, n: name, ref, file } });
+  const repository = q.data?.data?.repository, head = repository?.ref?.target, parents = head?.parents?.nodes ?? [], parent = parents[0];
+  if (q.status !== 200 || q.data?.errors || !head || parents.length !== 1) return null;
+  if (!head.message.trimEnd().endsWith(trailer.trim()) || head.changedFilesIfAvailable !== 1) return null;
+  if (head.file?.oid !== sha || parent.file?.oid === sha) return null;
+  if (readFrontmatter(head.file.object?.text ?? '')?.draft !== true) return null;
+
+  const git = (kind, body) => gh(cfg, env, fetchImpl, 'POST', `/repos/${cfg.repo}/git/${kind}`, body);
+  const blob = await git('blobs', { content: raw, encoding: 'utf-8' });
+  if (blob.status !== 201 || blob.data.sha === parent.file?.oid) return null;   // back to the older text: nothing would be left to commit
+  const tree = await git('trees', { base_tree: head.tree.oid, tree: [{ path: file, mode: '100644', type: 'blob', sha: blob.data.sha }] });
+  if (tree.status !== 201) return null;
+  const text = head.message.startsWith('post: ') ? `post: ${oneLine(title, 'draft')}${trailer}` : message;   // still the commit that adds the post
+  const commit = await git('commits', { message: text, tree: tree.data.sha, parents: [parent.oid] });
+  if (commit.status !== 201) return null;
+  const moved = await gh(cfg, env, fetchImpl, 'POST', '/graphql', { query: UPDATE_REF, variables: { repo: repository.id, name: ref, before: head.oid, after: commit.data.sha } });
+  if (moved.status !== 200 || moved.data?.errors || !moved.data?.data?.updateRefs) return null;
+  return { sha: blob.data.sha, commit: commit.data.html_url ?? null };
+}
+
 async function readBody(request, limit) {
   const buf = new Uint8Array(await request.arrayBuffer());
   if (buf.length > limit) throw new HttpError(413, 'Request body is too large.');
@@ -163,6 +197,10 @@ async function api(request, url, cfg, env, fetchImpl, session) {
       const fm = validatePostText(body.raw);
       if (body.create !== true && !body.sha) throw new HttpError(400, 'Updating needs the current sha.');
       const message = oneLine(body.message, `${body.create ? 'post' : 'edit'}: ${fm.title}`) + trailer;
+      if (cfg.squashDrafts && body.create !== true) {
+        const amended = await amendDraft(cfg, env, fetchImpl, { file, raw: body.raw, sha: body.sha, message, title: fm.title, trailer });
+        if (amended) return { slug, ...amended, created: false, squashed: true, deploy: await deploy(cfg, env, fetchImpl) };
+      }
       const r = await gh(cfg, env, fetchImpl, 'PUT', repo(path(file)), { message, content: b64(enc.encode(body.raw)), branch: cfg.branch, ...(body.create === true ? {} : { sha: body.sha }) });
       if (body.create !== true && (r.status === 409 || r.status === 422)) {   // tell the editor the current version, so it can offer to overwrite
         const cur = await gh(cfg, env, fetchImpl, 'GET', `${repo(path(file))}?ref=${encodeURIComponent(cfg.branch)}`);

@@ -96,6 +96,8 @@ To turn it off, delete the `ADMIN_API_URL` variable. The next deploy contains no
 
 * Hosted editing needs a deploy to show the result, so use `npm run dev` when you want instant feedback.
 * Drafts (`draft: true`) are committed too but are excluded from the production build.
+* With `SQUASH_DRAFTS = "true"` in `wrangler.toml`, saving a draft again replaces its previous commit, so a draft (and then publishing it) is one commit. This only happens while that draft is the newest commit on the branch; after any other commit, the next save starts a new one. Edits to published posts always get their own commit.
+  It rewrites the tip of `BRANCH`, so the branch must allow force pushes, and local clones should update with `git pull --rebase`. Set it to `"false"` to keep every save.
 * If two people (or you in two places) edit the same post, the second save is stopped with a "changed elsewhere" prompt.
 * Images are committed to `public/uploads/`. Keep them reasonably small.
 

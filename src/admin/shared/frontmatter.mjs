@@ -88,4 +88,5 @@ export function validateData(d) {
 }
 
 export const isDraft = (data) => data.draft === true;
-export const today = () => new Date().toISOString().slice(0, 10);
+/** Today's date where the author is (toISOString alone would give the UTC date). */
+export const today = (now = new Date()) => new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);

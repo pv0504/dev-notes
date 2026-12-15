@@ -194,11 +194,13 @@ export async function mount({ app, backend }) {
   }
   async function save(opts = {}) {
     if (saving) return false;
+    const wasDraft = metaCtl.values().draft;
+    const restoreStatus = () => { if (opts.publish !== undefined) { metaCtl.setDraft(wasDraft); refreshButtons(); updateHeader(); } };   // nothing was saved, so undo the status change
     const { v, data, body } = compose(opts);
     const errors = validateData(data);
     if (isNew && !isValidSlug(v.slug)) errors.push('Slug: use lowercase letters, numbers and single hyphens.');
     if (isNew && posts.some((p) => p.slug === v.slug)) errors.push(`A post with the slug “${v.slug}” already exists.`);
-    if (errors.length) { setMetaOpen(true); toast(errors[0], 'error'); if (opts.publish !== undefined) metaCtl.setDraft(!(opts.publish)); return false; }
+    if (errors.length) { setMetaOpen(true); toast(errors[0], 'error'); restoreStatus(); return false; }
     const raw = isNew ? createPostText(data, body) : updatePost(parsed, data, leading + body);
     const sent = snapshot();   // anything typed while the request is running stays marked as unsaved
     saving = true; setStatus('Saving…', 'clean'); refreshButtons();
@@ -210,6 +212,7 @@ export async function mount({ app, backend }) {
       toast(backend.mode === 'dev' ? `Saved src/content/posts/${v.slug}.md` : data.draft ? 'Draft committed to GitHub.' : 'Committed to GitHub. The deploy workflow will publish it shortly.');
       return true;
     } catch (e) {
+      restoreStatus();
       if (e.status === 409 && !isNew && e.sha) {
         const overwrite = await openModal({ title: 'The post changed elsewhere', submitLabel: 'Overwrite with my version', danger: true, cancelLabel: 'Keep editing',
           content: h('p', { style: { margin: 0 } }, 'The file was modified after you opened it (for example by editing it in your code editor or from another browser). Overwriting replaces that newer version with what is on screen.') });

@@ -18,7 +18,7 @@ export function linkDialog(selected = '') {
 export function imageDialog(backend) {
   const url = input({ placeholder: 'https://… or choose a file below' }), alt = input({ placeholder: 'Describe the image (for accessibility)' }), title = input({ placeholder: 'Optional caption/tooltip' });
   const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp', hidden: true });
-  const status = h('p', { class: 'adm-help' }, 'PNG, JPG, GIF or WebP up to 8 MB. Uploaded files are saved to public/uploads/.');
+  const status = h('p', { class: 'adm-help' }, `PNG, JPG, GIF or WebP up to ${backend.mode === 'dev' ? 8 : 5} MB. Uploaded files are saved to public/uploads/.`);
   file.addEventListener('change', async () => {
     if (!file.files[0]) return;
     status.textContent = 'Uploading…';

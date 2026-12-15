@@ -18,7 +18,7 @@ A `UniquePtr` is a promise that exactly one object frees the resource. Copying w
 UniquePtr(const UniquePtr&) = delete;
 UniquePtr& operator=(const UniquePtr&) = delete;
 
-UniquePtr* release() noexcept {
+T* release() noexcept {
     T* old = ptr_;
     ptr_ = nullptr;
     return old;
