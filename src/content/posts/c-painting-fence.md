@@ -2,8 +2,8 @@
 title: "C. Painting Fence"
 description: "recurrence problem on segments of fixed length."
 date: 2026-12-11
-category: "codeforces"
-tags: []
+category: "Competitive Programming"
+tags: ["codeforces"]
 ---
 
 [Problem](https://codeforces.com/contest/448/problem/C)
