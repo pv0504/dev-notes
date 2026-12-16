@@ -3,8 +3,7 @@ title: "I Built an Object Pool in C++: What Broke and What I Learned"
 description: "Build a fixed-capacity object pool in C++ with placement new and an intrusive free list, and learn why trading systems avoid malloc on the hot path."
 date: 2026-12-16
 category: "C++"
-tags: ["object-pool"]
-draft: true
+tags: ["hft", "low-latency", "memory-management"]
 ---
 
 ## What is the problem with `new`?
@@ -108,3 +107,192 @@ the point is here, union does not remember which one it is. so our code has to k
 so all free_ pointers would form a linked list. free_ points to the first slot and every slot points to next free_ slot, and this is intrusive because links live inside the slots, so they need no extra money.
 
 ![image](/uploads/image-3.png)
+
+## What must happen first in `create()`?
+
+The link and the object share the same bytes, so constructing a `T` overwrites `next`. That means we must read `next` first:
+
+1. Take the slot that `free_` points to.
+2. Move `free_` to that slot's `next`.
+3. Construct the `T` in the slot.
+
+If we constructed first, `next` would be lost, and so would the rest of the free list.
+
+## What must happen first in `destroy()`?
+
+Here it is the other way round, because writing `next` overwrites the `T`:
+
+1. Run the destructor, `~T()`.
+2. Set the slot's `next` to the current `free_`.
+3. Point `free_` at this slot.
+
+If we wrote `next` first, the destructor would run on a corrupted object.
+
+## how does returning of a object is done.
+
+If you call `create()`, you must remember to call `destroy()`. 
+Forget, and that slot stays occupied until the pool dies. A smart pointer fixes this by doing the cleanup when it goes out of scope.
+
+But <mark>UniquePtr normally cleans up with delete p</mark>, which tries to free the memory. Here the <mark>memory belongs to the pool</mark>, so we want <mark>pool->destroy(p) instead.</mark> A custom deleter is how you tell UniquePtr to do that:
+
+```cpp note="5|This only destroys the object, but memory is not deallocated."
+struct Deleter {
+    ObjectPool* pool = nullptr;
+    Deleter(ObjectPool* p) : pool(p) {}
+    void operator()(T* p) const noexcept {
+        if(pool) pool->destroy(p); 
+      } 
+};
+using Ptr = UniquePtr<T, Deleter>;
+```
+
+## what is wrong in this constructor?
+
+```cpp mark={3}
+    explicit ObjectPool(std::size_t capacity) : cap_(capacity) {
+        slots_ = static_cast<Slot*>(::operator new(cap_ * sizeof(Slot), std::align_val_t(alignof(Slot))));
+        live_ = new bool[cap_]; 
+        for(std::size_t i = 0; i < cap_; ++i){
+            live_[i] = false;
+            slots_[i].next = (i + 1 < cap_) ? &slots_[i + 1] : nullptr;
+        }
+        free_ = cap_ ? slots_ : nullptr;
+    }
+```
+
+**Possible leak in the constructor.** If <mark>new bool[cap_] throws</mark>, slots_ is never freed, because <mark>the destructor doesn’t run for a half-built object</mark>. The easiest fix is to <mark>allocate live_ first</mark>, then free it if the slots_ allocation throws:
+
+```cpp
+live_ = new bool[cap_]{};    // {} sets all to false
+try {
+    slots_ = static_cast<Slot*>(::operator new(
+        cap_ * sizeof(Slot), std::align_val_t(alignof(Slot))));
+} catch (...) {
+    delete[] live_;
+    throw;
+}
+```
+
+
+## CODE
+
+```cpp
+#pragma once
+#include <cstddef>
+#include <memory>
+#include <new>
+#include <type_traits>
+#include <utility>
+#include "unique_ptr.hpp" // your milestone 02
+
+namespace hft {
+
+
+template <class T>
+class ObjectPool {
+    union Slot {
+        Slot* next;                               
+        alignas(T) std::byte storage[sizeof(T)];   
+    };
+
+public:
+    explicit ObjectPool(std::size_t capacity) : cap_(capacity) {
+        live_ = new bool[cap_]{};    // {} sets all to false
+        try {
+            slots_ = static_cast<Slot*>(::operator new(cap_ * sizeof(Slot), std::align_val_t(alignof(Slot))));
+            for (std::size_t i = 0; i < cap_; ++i) {
+                slots_[i].next = (i + 1 < cap_) ? &slots_[i + 1] : nullptr;
+            }
+        } catch (...) {
+            delete[] live_;
+            throw;
+        }
+        free_ = cap_ ? slots_ : nullptr;
+    }
+
+    ObjectPool(const ObjectPool&) = delete;
+    ObjectPool& operator=(const ObjectPool&) = delete;
+    ObjectPool(ObjectPool&&) = delete;
+    ObjectPool& operator=(ObjectPool&&) = delete;
+
+    ~ObjectPool() {
+        for(std::size_t i = 0; i < cap_; ++i){
+            if(live_[i]){
+                T* obj = reinterpret_cast<T*>(slots_[i].storage);
+                obj->~T();
+            }
+        }
+        ::operator delete(slots_, std::align_val_t(alignof(Slot)));
+        delete[] live_;
+    }
+
+    template <class... Args>
+    T* create(Args&&... args) {
+        if(!free_) return nullptr;
+        ++in_use_;
+        Slot* slot = free_;
+        free_ = slot->next;
+        std::size_t index = slot - slots_;
+        try{
+            T* obj = ::new (static_cast<void*>(slot->storage)) T(std::forward<Args>(args)...);
+            live_[index] = true;
+            return obj;
+        } catch(...) {
+            live_[index] = false;
+            slot->next = free_;
+            free_ = slot;
+            --in_use_;
+            throw;
+        }
+    }
+
+    void destroy(T* p) noexcept {
+        if (!p) return;
+        Slot* slot = reinterpret_cast<Slot*>(p);
+        std::size_t i = static_cast<std::size_t>(slot - slots_);
+        if (!live_[i]) return;   // already destroyed
+        p->~T();
+        live_[i] = false;
+        slot->next = free_;
+        free_ = slot;
+        --in_use_;
+    }
+
+    // true if p points at a slot of this pool
+    bool owns(const T* p) const noexcept {
+        auto addr  = reinterpret_cast<std::uintptr_t>(p);
+        auto begin = reinterpret_cast<std::uintptr_t>(slots_);
+        return addr >= begin && addr < begin + cap_ * sizeof(Slot)
+            && (addr - begin) % sizeof(Slot) == 0;
+    }
+
+    // RAII handle: returns the object to the pool when it goes out of scope.
+    struct Deleter {
+        ObjectPool* pool = nullptr;
+        Deleter(ObjectPool* p) : pool(p) {}
+        void operator()(T* p) const noexcept {
+            if(pool) pool->destroy(p); 
+        } 
+    };
+    using Ptr = UniquePtr<T, Deleter>;
+
+    template <class... Args>
+    Ptr make(Args&&... args) {
+        T* obj = create(std::forward<Args>(args)...);
+        return Ptr(obj, Deleter(this));
+    }
+
+    std::size_t capacity() const noexcept { return cap_; }
+    std::size_t in_use() const noexcept { return in_use_; }
+    std::size_t available() const noexcept { return cap_ - in_use_; }
+
+private:
+    Slot* slots_ = nullptr;
+    bool* live_ = nullptr;   // live_[i] == true while slot i holds a T
+    Slot* free_ = nullptr;   // head of the free list
+    std::size_t cap_ = 0;
+    std::size_t in_use_ = 0;
+};
+
+} // namespace hft
+```
