@@ -5,7 +5,6 @@ date: 2026-12-17
 category: "Cuda"
 tags: []
 draft: true
-draft: true
 ---
 
 If you are new to GPUs, it is tempting to jump straight into the syntax: `<<<blocks, threads>>>`, `cudaMalloc`, `threadIdx.x`. That works for a day, and then everything starts to feel arbitrary. Questions like these come up:
