@@ -4,6 +4,7 @@ description: "Your GPU Has 10,752 Cores and Can Still Lose to One CPU Core"
 date: 2026-12-17
 category: "Cuda"
 tags: []
+draft: true
 ---
 
 If you are new to GPU, it is tempting to jump straight into syntax 
@@ -86,6 +87,41 @@ An SM is one of the fundamental processing units inside an NVIDIA GPU.
 - **A big register file**: holds the live variables of hundreds of threads at once, which is why switching warps takes 1 cycle with no OS overhead.
 - **On-chip Shared Memory / L1 cache**: small, fast SRAM that only threads on that SM can see
 
+Three practical rules follow directly from how SMs work:
+
+- A block is assigned whole to one SM and never moves. Because every thread in a block lives on the same physical SM, they can share fast __shared__ memory and wait for each other at a barrier (__syncthreads()).
+- Blocks can run in any order, and an SM runs multiple blocks at once. As long as an SM has enough registers, shared memory, and warp slots, it packs multiple blocks onto itself so its warp schedulers always have ready warps to switch to. Because blocks are independent, the exact same binary scales from an 8-SM laptop GPU to an 84-SM A40.
+- Launching fewer blocks than SMs wastes the chip. If you launch only 10 blocks on an 84-SM A40, 74 SMs sit completely empty.
+
+You can actually watch the hardware scheduler spread your blocks across SMs using the %smid register:
+
+```cpp mark={2}
+__device__ unsigned int get_smid() {
+  unsigned int smid;
+  asm("mov.u32 %0, %%smid;" : "=r"(smid));
+  return smid;
+}
+ 
+__global__ void showBlocks() {
+  if (threadIdx.x == 0) {
+    printf("Block %d ran on SM %u\n", blockIdx.x, get_smid());
+  }
+}
+```
+
+
+Run twice and you will see blocks land on different SMs in a non-deterministic order. That single experiment makes the GPU's block scheduler feel real instead of abstract.
+
+```cpp
+showBlocks<<<16, 32>>>(); cudaDeviceSynchronize(); 
+```
+
+
+
+![image](/uploads/image-10.png)
+
+__shared__ memory is the orange bar right below the 4 partitions, labeled "Shared Memory / L1 Cache (Fast On-Chip SRAM)
+
 ![image](/uploads/image-9.png)
 
 Take an **NVIDIA A40** as a concrete example:
@@ -149,9 +185,6 @@ Grid (one kernel launch)            GPU (84 SMs on an A40)
 
 ## 2.2 How Software Maps to Hardware
 
-When launching a CUDA kernel, we organize our work into a **Grid of Blocks**, where each Block contains multiple Threads.
-
-The GPU executes these threads in fixed groups of 32, called **Warps**.
 
 ### CUDA Software Hierarchy vs GPU Hardware
 
@@ -180,14 +213,6 @@ flowchart LR
     style HW fill:#e3f8e5,stroke:#777
 ```
 
-### Understanding the Mapping
-
-| CUDA Software | GPU Hardware | Description |
-|---|---|---|
-| Grid | Entire GPU | A grid represents all blocks launched by a kernel. |
-| Block | SM (Streaming Multiprocessor) | A block is assigned to one SM and stays there until completion. |
-| Warp (32 threads) | Warp Scheduler | The scheduler selects ready warps for execution. |
-| Thread | CUDA Core Lane | Threads execute instructions through the SM's execution units using SIMT. |
 
 ### Example
 
@@ -205,14 +230,38 @@ This launches:
 
 Since each Warp contains 32 threads:
 
-\[
-\text{Warps per Block} = \frac{256}{32} = 8
-\]
+$$\text{Warps per Block} = \frac{256}{32} = 8$$
 
-\[
-\text{Total Warps} = 4 \times 8 = 32
-\]
+$$\text{Total Warps} = 4 \times 8 = 32$$
+
 
 The GPU scheduler distributes the 4 blocks across available SMs. Each block is assigned to one SM, and its 8 warps are scheduled for execution by that SM's warp schedulers.
 
 **Key Takeaway:** CUDA provides the software abstraction (Grid, Block, Warp, Thread), while the GPU hardware (SMs, Warp Schedulers, CUDA Cores) is responsible for executing that work.
+
+### 2.3 SIMT Execution (Single Instruction, Multiple Threads)
+
+All active threads in a warp execute the same instruction on different data, while maintaining their own registers and thread IDs.
+
+- **No Warp Divergence:** When all 32 threads follow the same execution path, the warp executes efficiently.
+- **Warp Divergence:** When threads take different branches of an `if/else`, the GPU executes each path separately, masking inactive threads during each path.
+
+### 3. Host Memory vs Device Memory
+
+In CUDA:
+- **Host:** CPU and its system RAM.
+- **Device:** GPU and its dedicated VRAM.
+
+They have separate memory spaces connected through PCIe.
+
+- **Separate Pointers:** `malloc()` allocates host memory, while `cudaMalloc()` allocates device memory. The CPU cannot directly dereference a regular device pointer.
+- **PCIe Bottleneck:** On an NVIDIA A40, GPU memory bandwidth is approximately 696 GB/s, while PCIe Gen4 x16 provides around 25 GB/s in practice. Therefore, frequent data transfers can significantly reduce performance. Keep data on the GPU across multiple operations whenever possible.
+
+**Basic CUDA Program Lifecycle:**
+
+1. Allocate GPU memory using `cudaMalloc()`.
+2. Copy inputs from Host to Device (`cudaMemcpyHostToDevice`).
+3. Launch the GPU kernel.
+4. Copy results from Device to Host (`cudaMemcpyDeviceToHost`).
+5. Free GPU memory using `cudaFree()`.
+
