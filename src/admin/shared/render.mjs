@@ -14,6 +14,7 @@ import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import rehypeExpressiveCode from 'rehype-expressive-code';
 import remarkCallouts from '../../plugins/remark-callouts.mjs';
+import remarkMermaid from '../../plugins/remark-mermaid.mjs';
 import rehypeEnhance from '../../plugins/rehype-enhance.mjs';
 import rehypeBaseUrl from '../../plugins/rehype-base-url.mjs';
 import ecOptions from '../../../ec.options.mjs';
@@ -45,6 +46,7 @@ export function createRenderer({ base = '/', ec = ecOptions } = {}) {
     .use(remarkSmartypants)
     .use(remarkMath, { singleDollarTextMath: false })
     .use(remarkCallouts)
+    .use(remarkMermaid)
     .use(remarkRehype, { allowDangerousHtml: true, passThrough: [] })
     .use(rehypeKatex)
     .use(rehypeBaseUrl, { base })

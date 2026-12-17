@@ -144,8 +144,11 @@ const hasMath = post.body?.includes('$$') ?? false;
 </BaseLayout>
 
 <script>
+  import { renderDiagrams } from '@/scripts/mermaid.js';
+
   const bar = document.querySelector<HTMLElement>('[data-progress]');
   const prose = document.querySelector<HTMLElement>('[data-prose]');
+  if (prose) renderDiagrams(prose);
   if (bar && prose) {
     const update = () => {
       const r = prose.getBoundingClientRect();

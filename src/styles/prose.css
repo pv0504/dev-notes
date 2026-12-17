@@ -34,6 +34,7 @@
 .prose .table-wrap,
 .prose .expressive-code,
 .prose aside.callout,
+.prose .mermaid-diagram,
 .prose figure {
   margin-block: 0 1.4em;
 }
@@ -419,4 +420,39 @@
   .prose h2 {
     font-size: 1.32rem;
   }
+}
+
+/* Mermaid diagrams (src/plugins/remark-mermaid.mjs + src/scripts/mermaid.js) */
+.prose .mermaid-diagram {
+  overflow-x: auto;
+  text-align: center;
+}
+.prose .mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+.prose .mermaid-source {
+  margin: 0;
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  line-height: 1.55;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.prose .mermaid-error {
+  margin: 0 0 0.5em;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  color: #c2410c;
+}
+[data-theme='dark'] .prose .mermaid-error {
+  color: #fb923c;
 }

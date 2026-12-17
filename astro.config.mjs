@@ -6,6 +6,7 @@ import expressiveCode from 'astro-expressive-code';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import remarkCallouts from './src/plugins/remark-callouts.mjs';
+import remarkMermaid from './src/plugins/remark-mermaid.mjs';
 import rehypeEnhance from './src/plugins/rehype-enhance.mjs';
 import rehypeBaseUrl from './src/plugins/rehype-base-url.mjs';
 import adminIntegration from './src/admin/integration.mjs';
@@ -24,7 +25,7 @@ export default defineConfig({
   markdown: {
     processor: unified({
       // Inline math is written $$x^2$$ (double dollars only), so prices and shell prompts in prose are never read as math.
-      remarkPlugins: [[remarkMath, { singleDollarTextMath: false }], remarkCallouts],
+      remarkPlugins: [[remarkMath, { singleDollarTextMath: false }], remarkCallouts, remarkMermaid],
       rehypePlugins: [rehypeKatex, [rehypeBaseUrl, { base }], rehypeEnhance],
     }),
   },

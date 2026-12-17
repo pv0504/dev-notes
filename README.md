@@ -29,7 +29,7 @@ src/
   layouts/                     BaseLayout (shell) and PostLayout (article page)
   lib/                         post helpers (sorting, grouping, related posts), url helper
   pages/                       routes: /, /articles, /posts/[slug], /categories, /tags, /archive, /about
-  plugins/                     remark callouts, rehype heading anchors + table wrappers
+  plugins/                     remark callouts + mermaid blocks, rehype heading anchors + table wrappers
   styles/                      global.css (tokens, shared UI), prose.css (article typography)
 ```
 
@@ -112,7 +112,14 @@ $ ./main                  # "shell" with a $ prompt for command + output
 
 > [!NOTE]
 > Callouts: NOTE, TIP, IMPORTANT, WARNING, CAUTION. Text after the marker becomes a custom title.
+
+```mermaid
+flowchart LR
+    A[Source] --> B[Diagram]
+```
 ````
+
+`mermaid` code blocks are drawn as diagrams ([syntax](https://mermaid.js.org/intro/)), in the editor preview too. They follow the light/dark theme, so avoid hard-coded `style … fill:` colours, which only suit one of them. A diagram with a mistake shows its source and the error instead.
 
 Tables, footnotes and task lists (GitHub-flavoured Markdown) work too. Images go in `public/images/` and are referenced as `/images/name.png`.
 
