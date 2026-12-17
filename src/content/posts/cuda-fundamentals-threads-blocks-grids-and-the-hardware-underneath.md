@@ -62,6 +62,7 @@ The Key Difference
 - <mark>GPU:</mark> Switches to another ready warp while the current warp waits for memory.
 Both approaches aim to keep the execution units busy rather than wasting cycles waiting for data. This technique is called <mark>latency hiding through multithreading</mark>.
 
+![image](/uploads/image-6.png)
 | Property | CPU | GPU (NVIDIA A40) |
 |---|---|---|
 | Primary goal | Minimize single-thread latency | Maximize parallel throughput |
@@ -69,3 +70,140 @@ Both approaches aim to keep the execution units busy rather than wasting cycles 
 | Context switch | OS-managed (thousands of cycles) | Hardware warp switch (1 cycle) |
 | Memory bandwidth | ≈ 40 to 100 GB/s (DDR4/DDR5) | ≈ 696 GB/s (48 GB GDDR6) |
 | Best workload | Branchy, sequential, small tasks | Regular, data-parallel, large tasks |
+
+## 2 Inside the GPU Hardware
+### 2.1 First, understand the big picture
+A GPU is not one giant processor. It consists of multiple smaller processing units called **<mark>Streaming Multiprocessors (SMs).</mark>**
+
+### 2.2 Streaming Multiprocessor (SM)
+
+An SM is one of the fundamental processing units inside an NVIDIA GPU.
+
+**What's inside a single SM?**
+
+- **4 warp schedulers (partitions)**: each one picks a ready warp (32 threads) every clock cycle.
+- **128 CUDA cores (32 per partition)**: the math lanes (84 x 128 = 10,752 total on an A40).
+- **A big register file**: holds the live variables of hundreds of threads at once, which is why switching warps takes 1 cycle with no OS overhead.
+- **On-chip Shared Memory / L1 cache**: small, fast SRAM that only threads on that SM can see
+
+![image](/uploads/image-9.png)
+
+Take an **NVIDIA A40** as a concrete example:
+
+> - It has 84 SMs.
+> - Each SM is split into 4 partitions, each with its own warp scheduler and 32 CUDA cores (128 cores per SM).
+> - Across the whole chip: 84 x 128 = 10,752 FP32 CUDA cores.
+
+When you launch a CUDA function (called a kernel), you organize your work into a Grid of Blocks, and each Block contains Threads. The hardware executes threads in fixed groups of 32 called Warps.
+```
+Grid (one kernel launch)            GPU (84 SMs on an A40)
+  -> Block (e.g., 256 threads)      -> Assigned whole to ONE SM (never split)
+       -> Warp (32 threads)         -> Runs on 1 of the SM's 4 warp schedulers
+            -> Thread               -> One lane on the CUDA cores
+```
+
+
+![image](/uploads/image-5.png)
+
+### Differences and Similarities
+
+![image](/uploads/image-7.png)
+
+> [!NOTE]
+> - A single CPU package consists of cores that contains separate data and instruction layer-1 caches, supported by the layer-2 cache.
+> - The layer-3 cache, or last level cache, is shared across multiple cores. 
+> - If data is not residing in the cache layers, it will fetch the
+> data from the global DDR-4 memory. 
+> - The numbers of cores per CPU can go up to 28 or 32 that run up to 2.5 GHz or 3.8 GHz with Turbo mode, depending on make and model. 
+> - Caches sizes range up to 2MB L2 cache per core
+
+
+![image](/uploads/image-8.png)
+
+> [!NOTE]
+> A single GPU device consists of multiple Processor Clusters (PC) that contain multiple Streaming Multiprocessors (SM). Each SM
+> accommodates a layer-1 instruction cache layer with its associated cores. Typically, one SM uses a dedicated layer-1 cache and a
+> shared layer-2 cache before pulling data from global GDDR-5 (or GDDR-6 in newer GPU models) memory. Its architecture is
+> tolerant of memory latency.
+> Compared to a CPU, a GPU works with fewer, and relatively small, memory cache layers. Reason being is that a GPU has more
+> transistors dedicated to computation meaning it cares less how long it takes the retrieve data from memory. The potential memory
+> Exploring the GPU Architecture
+> access ‘latency’ is masked as long as the GPU has enough computations at hand, keeping it busy.
+> A GPU is optimized for data parallel throughput computations.
+
+## Are cores and threads are same?
+
+**NO**
+- **CUDA core = hardware**: a physical math unit (ALU) on the chip. An A40 has a fixed number of them: 128 per SM (10,752 total).
+- **Thread = software (a unit of work)**: one execution of your kernel function with its own index i and its own register variables. You can launch millions of threads in one kernel, far more than the number of cores.
+- **How they connect**: Threads take turns running on the physical CUDA cores in groups of 32 (warps). Think of cores as desks and threads as students taking turns at those desks.
+
+## 2.2 How Software Maps to Hardware
+
+When launching a CUDA kernel, we organize our work into a **Grid of Blocks**, where each Block contains multiple Threads.
+
+The GPU executes these threads in fixed groups of 32, called **Warps**.
+
+### CUDA Software Hierarchy vs GPU Hardware
+
+```mermaid
+flowchart LR
+    subgraph SW["CUDA Software Abstraction"]
+        G["Grid<br/>(One kernel launch)"]
+        B["Block<br/>(e.g., 256 threads)"]
+        W["Warp<br/>(32 consecutive threads)"]
+        T["Thread<br/>(One loop iteration / element)"]
+    end
+
+    subgraph HW["NVIDIA A40 Physical Hardware"]
+        GPU["Entire GPU<br/>(84 SMs)"]
+        SM["One SM<br/>(Block stays on one SM)"]
+        PART["One SM Partition<br/>(Warp scheduler)"]
+        CORE["CUDA Core Lane<br/>(SIMT execution)"]
+    end
+
+    G -->|"Runs on"| GPU
+    B -->|"Assigned whole to"| SM
+    W -->|"Scheduled by"| PART
+    T -->|"Executes through"| CORE
+
+    style SW fill:#e8e5ff,stroke:#777
+    style HW fill:#e3f8e5,stroke:#777
+```
+
+### Understanding the Mapping
+
+| CUDA Software | GPU Hardware | Description |
+|---|---|---|
+| Grid | Entire GPU | A grid represents all blocks launched by a kernel. |
+| Block | SM (Streaming Multiprocessor) | A block is assigned to one SM and stays there until completion. |
+| Warp (32 threads) | Warp Scheduler | The scheduler selects ready warps for execution. |
+| Thread | CUDA Core Lane | Threads execute instructions through the SM's execution units using SIMT. |
+
+### Example
+
+Consider the following kernel launch:
+
+```cpp
+myKernel<<<4, 256>>>();
+```
+
+This launches:
+
+- **4 Blocks**
+- **256 Threads per Block**
+- **1024 Total Threads**
+
+Since each Warp contains 32 threads:
+
+\[
+\text{Warps per Block} = \frac{256}{32} = 8
+\]
+
+\[
+\text{Total Warps} = 4 \times 8 = 32
+\]
+
+The GPU scheduler distributes the 4 blocks across available SMs. Each block is assigned to one SM, and its 8 warps are scheduled for execution by that SM's warp schedulers.
+
+**Key Takeaway:** CUDA provides the software abstraction (Grid, Block, Warp, Thread), while the GPU hardware (SMs, Warp Schedulers, CUDA Cores) is responsible for executing that work.
