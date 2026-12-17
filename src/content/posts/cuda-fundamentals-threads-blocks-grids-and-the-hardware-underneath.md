@@ -138,6 +138,15 @@ Grid (one kernel launch)            GPU (84 SMs on an A40)
 - **Thread = software (a unit of work)**: one execution of your kernel function with its own index i and its own register variables. You can launch millions of threads in one kernel, far more than the number of cores.
 - **How they connect**: Threads take turns running on the physical CUDA cores in groups of 32 (warps). Think of cores as desks and threads as students taking turns at those desks.
 
+
+## How a 256-thread block fits on a 128-core SM (A40)
+- **128 CUDA cores = active per cycle, NOT max capacity.** An A40 SM has 4 partitions (4 warp schedulers x 32 cores), so it issues instructions for **4 warps (128 threads)** on any single clock cycle.
+- **Max resident capacity on 1 A40 SM = 48 warps (1,536 threads).** That is up to **12 warps per partition**, all kept alive in the SM's 256 KB register file.
+- **1 block of 256 threads = 8 warps**, split as **2 warps per partition**.
+- **Multiple blocks fit on 1 SM:** `1,536 / 256 = up to 6 blocks` on a single SM at once (if registers and shared memory do not run out first).
+- **Why over-subscribe cores with extra warps?** When Warp 0 stalls waiting ~400 cycles for DRAM, its partition switches to Warp 4 in 1 cycle on the same 32 CUDA cores, keeping the hardware busy.
+
+
 ## 2.2 How Software Maps to Hardware
 
 When launching a CUDA kernel, we organize our work into a **Grid of Blocks**, where each Block contains multiple Threads.
