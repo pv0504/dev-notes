@@ -34,7 +34,7 @@ const categories = groupByCategory(posts);
     </div>
 
     <div class="post-grid" data-filter-list>
-      {posts.map((post) => <PostCard post={post} />)}
+      {posts.map((post) => <PostCard post={post} showDescription />)}
     </div>
     <p class="empty" data-filter-empty hidden>Nothing matches that filter yet. Maybe that is tomorrow's article.</p>
   </section>

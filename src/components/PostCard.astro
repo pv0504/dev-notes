@@ -5,15 +5,17 @@ import { url } from '@/lib/url';
 interface Props {
   post: Post;
   showCategory?: boolean;
+  /** Show the description as one muted line (Articles page). Other lists show only the title. */
+  showDescription?: boolean;
 }
-const { post, showCategory = true } = Astro.props;
+const { post, showCategory = true, showDescription = false } = Astro.props;
 const { title, description, date, category, tags } = post.data;
 ---
 <article class="row" data-filter-item data-category={category} data-text={`${title} ${description} ${tags.join(' ')} ${category}`.toLowerCase()}>
   <time class="date" datetime={date.toISOString()}>{formatDate(date)}</time>
   <div class="body">
     <h3 class="title"><a href={url(postHref(post))} class="stretched">{title}</a></h3>
-    <p class="desc">{description}</p>
+    {showDescription && <p class="desc">{description}</p>}
     <div class="meta">
       {showCategory && <a class="cat" href={url(categoryHref(category))}>{subjectFor(category).name}</a>}
       {showCategory && <span class="sep">·</span>}
@@ -59,11 +61,17 @@ const { title, description, date, category, tags } = post.data;
     z-index: 1;
   }
   .desc {
-    margin: 0.35rem 0 0.6rem;
+    margin: 0.3rem 0 0.55rem;
     max-width: 68ch;
-    color: var(--muted);
-    font-size: 0.95rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--faint);
+    font-size: 0.93rem;
     line-height: 1.6;
+  }
+  .title + .meta {
+    margin-top: 0.4rem;
   }
   .cat {
     position: relative;
@@ -76,7 +84,7 @@ const { title, description, date, category, tags } = post.data;
   }
   @media (max-width: 640px) {
     .row {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0.25rem;
     }
   }

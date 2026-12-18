@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PostCard from '@/components/PostCard.astro';
 import Icon from '@/components/Icon.astro';
 import SubjectMark from '@/components/SubjectMark.astro';
+import YearList from '@/components/YearList.astro';
 import { url } from '@/lib/url';
 import { getPosts, groupByCategory, subjectFor, type Group } from '@/lib/posts';
 
@@ -11,23 +11,53 @@ export async function getStaticPaths() {
 }
 const { group } = Astro.props as { group: Group };
 const subject = subjectFor(group.name);
+const n = group.posts.length;
 ---
 <BaseLayout title={subject.name} description={subject.description || `Articles about ${subject.name}.`}>
-  <header class="container page-head">
+  <header class="container page-head narrow">
     <a href={url('/categories/')} class="link-arrow"><Icon name="arrow-left" size={14} /> All subjects</a>
     <div class="title-row">
       <SubjectMark subject={subject} size="lg" />
       <h1 class="page-title">{subject.name}</h1>
     </div>
-    <p class="page-lede">{subject.description || 'Everything filed under this subject.'}</p>
-    <p class="count">{group.posts.length} article{group.posts.length === 1 ? '' : 's'}</p>
+    {subject.description && <p class="blurb">{subject.description}</p>}
+    <div class="meta">
+      <span>{n} article{n === 1 ? '' : 's'}</span>
+      {
+        n > 1 && (
+          <span class="order" role="group" aria-label="Order">
+            <button type="button" data-order="newest" aria-pressed="true">Newest first</button>
+            <button type="button" data-order="oldest" aria-pressed="false">Oldest first</button>
+          </span>
+        )
+      }
+    </div>
   </header>
-  <section class="container">
-    <div class="post-grid">{group.posts.map((post) => <PostCard post={post} showCategory={false} />)}</div>
+  <section class="container narrow">
+    <YearList posts={group.posts} />
   </section>
 </BaseLayout>
 
+<script>
+  // Newest/Oldest switch: reversing the years and the rows inside each year flips the whole order.
+  const list = document.querySelector<HTMLElement>('[data-year-list]');
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-order]')];
+  let current = 'newest';
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      if (!list || btn.dataset.order === current) return;
+      current = btn.dataset.order!;
+      for (const year of [...list.children].reverse()) list.append(year);
+      for (const ol of list.querySelectorAll('ol')) for (const li of [...ol.children].reverse()) ol.append(li);
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === btn));
+    });
+  }
+</script>
+
 <style>
+  .narrow {
+    max-width: calc(860px + var(--gutter) * 2);
+  }
   .title-row {
     display: flex;
     align-items: center;
@@ -37,12 +67,46 @@ const subject = subjectFor(group.name);
   .title-row .page-title {
     margin: 0;
   }
-  .page-lede {
-    margin-top: 1rem;
+  .blurb {
+    max-width: 60ch;
+    margin: 0.9rem 0 0;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.55;
   }
-  .count {
-    margin: 0.75rem 0 0;
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
     color: var(--faint);
     font-size: 0.88rem;
+  }
+  .order {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .order button {
+    padding: 0.25rem 0.7rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .order button:hover {
+    color: var(--text);
+  }
+  .order button[aria-pressed='true'] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
   }
 </style>

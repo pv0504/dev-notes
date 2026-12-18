@@ -26,7 +26,7 @@ export async function mount({ app, backend }) {
     leading = parsed.body.match(/^\s*/)[0];
   }
   const d0 = parsed?.data ?? {};
-  const initial = { slug: slugParam ?? '', description: d0.description ?? '', date: d0.date ?? today(), updated: d0.updated ?? '', category: d0.category ?? '', tags: d0.tags ?? [], draft: isNew ? true : d0.draft === true, featured: d0.featured === true };
+  const initial = { slug: slugParam ?? '', description: d0.description ?? '', date: d0.date ?? today(), updated: d0.updated ?? '', order: d0.order ?? '', category: d0.category ?? '', tags: d0.tags ?? [], draft: isNew ? true : d0.draft === true, featured: d0.featured === true };
   const initialTitle = d0.title ?? '', initialBody = parsed ? parsed.body.slice(leading.length) : '';
 
   // ---------- layout
@@ -188,6 +188,7 @@ export async function mount({ app, backend }) {
     if (publish !== undefined) { v.draft = !publish; metaCtl.setDraft(v.draft); }
     const data = { ...orig, title: titleEl.value.trim(), description: v.description, date: v.date, category: v.category, tags: v.tags };
     if (v.updated) data.updated = v.updated; else delete data.updated;
+    if (v.order !== '' && v.order !== undefined) data.order = Number(v.order); else delete data.order;
     if (v.draft) data.draft = true; else delete data.draft;
     if (v.featured) data.featured = true; else if ('featured' in orig) data.featured = false; else delete data.featured;
     return { v, data, body: cm.getValue() };

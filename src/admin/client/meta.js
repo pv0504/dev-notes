@@ -14,6 +14,7 @@ export function createMeta({ isNew, initial, categories, titleEl, onChange, onCl
   const descCount = h('small', {});
   const date = h('input', { class: 'adm-input', type: 'date', value: initial.date ?? today(), onInput: onChange });
   const updated = h('input', { class: 'adm-input', type: 'date', value: initial.updated ?? '', onInput: onChange });
+  const order = h('input', { class: 'adm-input', type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: '–', value: initial.order ?? '', onInput: onChange });
   const names = [...new Set([...SUBJECTS.map((s) => s.name), ...categories])];
   const cat = h('input', { class: 'adm-input', list: 'adm-cats', value: initial.category ?? names[0] ?? '', onInput: onChange });
   const dl = h('datalist', { id: 'adm-cats' }, names.map((n) => h('option', { value: n })));
@@ -37,13 +38,14 @@ export function createMeta({ isNew, initial, categories, titleEl, onChange, onCl
     group('Publishing',
       field('', 'Status', status),
       h('div', { class: 'ed-pair' }, field('', 'Date', date), field('', 'Updated', updated, 'optional')),
+      field('', 'Order on this date', order, 'optional: 1, 2, 3… sets the reading order of posts with the same date'),
       h('label', { class: 'ed-check' }, featured, h('span', {}, 'Feature on the home page'))),
     group('Organisation', field('', 'Subject', [cat, dl]), field('', 'Tags', tagBox, 'Enter or comma adds a tag')),
     group('Summary and URL', field('', 'Description', [desc, descCount]), field('', 'Slug', [slug, slugHint])));
   return {
     el,
-    values: () => ({ slug: slug.value.trim(), description: desc.value.trim(), date: date.value, updated: updated.value, category: cat.value.trim(), tags: [...tags], draft: status.value === 'draft', featured: featured.checked }),
-    set(v) { slug.value = v.slug ?? slug.value; desc.value = v.description ?? ''; date.value = v.date ?? ''; updated.value = v.updated ?? ''; cat.value = v.category ?? ''; tags = [...(v.tags ?? [])]; status.value = v.draft ? 'draft' : 'published'; featured.checked = !!v.featured; slugTouched = true; drawTags(); count(); check(); },
+    values: () => ({ slug: slug.value.trim(), description: desc.value.trim(), date: date.value, updated: updated.value, order: order.value.trim(), category: cat.value.trim(), tags: [...tags], draft: status.value === 'draft', featured: featured.checked }),
+    set(v) { slug.value = v.slug ?? slug.value; desc.value = v.description ?? ''; date.value = v.date ?? ''; updated.value = v.updated ?? ''; order.value = v.order ?? ''; cat.value = v.category ?? ''; tags = [...(v.tags ?? [])]; status.value = v.draft ? 'draft' : 'published'; featured.checked = !!v.featured; slugTouched = true; drawTags(); count(); check(); },
     setDraft(d) { status.value = d ? 'draft' : 'published'; },
     lockSlug(value) { slug.value = value; slug.readOnly = true; isNew = false; check(); },
   };

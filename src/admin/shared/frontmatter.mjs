@@ -6,7 +6,7 @@ import { parseDocument } from 'yaml';
 
 const FM_RE = /^(---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*)(\r?\n|$)/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const KEY_ORDER = ['title', 'description', 'date', 'updated', 'category', 'tags', 'draft', 'featured'];
+const KEY_ORDER = ['title', 'description', 'date', 'updated', 'order', 'category', 'tags', 'draft', 'featured'];
 
 export function splitPost(raw) {
   const m = FM_RE.exec(raw);
@@ -84,6 +84,7 @@ export function validateData(d) {
   date('date', 'Date', true); date('updated', 'Updated date', false);
   if (d.tags !== undefined && !(Array.isArray(d.tags) && d.tags.every((t) => typeof t === 'string' && t.trim()))) errors.push('Tags must be a list of words.');
   for (const k of ['draft', 'featured']) if (d[k] !== undefined && typeof d[k] !== 'boolean') errors.push(`${k} must be true or false.`);
+  if (d.order !== undefined && !(Number.isInteger(d.order) && d.order > 0)) errors.push('Order must be a whole number from 1 up.');
   return errors;
 }
 

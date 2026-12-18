@@ -9,8 +9,16 @@ export const slugify = (s: string) => slug(s).replace(/-{2,}/g, '-');
 
 export async function getPosts(): Promise<Post[]> {
   const posts = await getCollection('posts', ({ data }) => !isHiddenSubject(data.category) && (import.meta.env.DEV || !data.draft));
-  return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  return posts.sort(newestFirst);
 }
+
+/**
+ * Newest first. Posts with the same date are ordered by `order` (1 is read first, so it comes last here;
+ * posts without one count as 0), then by file name, so the order never changes between builds.
+ * Reversing this list gives the reading order.
+ */
+export const newestFirst = (a: Post, b: Post) =>
+  b.data.date.valueOf() - a.data.date.valueOf() || (b.data.order ?? 0) - (a.data.order ?? 0) || b.id.localeCompare(a.id);
 
 export const postHref = (post: Post) => `/posts/${post.id}/`;
 /** Stable hue for subjects that are not listed in SUBJECTS. */

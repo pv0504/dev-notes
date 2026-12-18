@@ -13,6 +13,8 @@ const posts = defineCollection({
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
     featured: z.boolean().default(false),
+    /** Reading order among posts with the same date: 1 comes first. Optional. */
+    order: z.number().int().positive().optional(),
   }),
 });
 

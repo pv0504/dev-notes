@@ -69,6 +69,7 @@ title: "Understanding std::optional"        # required
 description: "One or two sentences."        # required, used on cards, search and link previews
 date: 2026-12-01                            # required, YYYY-MM-DD
 updated: 2026-12-05                         # optional
+order: 2                                    # optional, reading order among posts with the same date (1 first)
 category: "C++"                             # required, one subject per article
 tags: ["optional", "cpp17"]                 # optional
 draft: false                                # true = visible in `npm run dev` only

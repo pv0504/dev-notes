@@ -1,0 +1,129 @@
+---
+// Posts grouped by year: one row each (date, title, reading time), newest first.
+// Used by the Archive page (with each post's subject) and by each subject's page.
+import { url } from '@/lib/url';
+import { postHref, categoryHref, formatShort, readingMinutes, subjectFor, type Post } from '@/lib/posts';
+
+interface Props {
+  posts: Post[];
+  /** Show each post's subject under its title (Archive). */
+  showSubject?: boolean;
+}
+const { posts, showSubject = false } = Astro.props;
+
+const years = new Map<number, Post[]>();
+for (const p of posts) {
+  const y = p.data.date.getUTCFullYear();
+  years.set(y, [...(years.get(y) ?? []), p]);
+}
+---
+<div class:list={['year-list', { 'with-subject': showSubject }]} data-year-list>
+  {
+    [...years].map(([year, list]) => (
+      <section class="year">
+        <h2>
+          <span>{year}</span>
+          <small>{list.length} article{list.length === 1 ? '' : 's'}</small>
+        </h2>
+        <ol>
+          {list.map((p) => (
+            <li>
+              <a href={url(postHref(p))} class="row">
+                <time datetime={p.data.date.toISOString()}>{formatShort(p.data.date)}</time>
+                <span class="t">{p.data.title}</span>
+                <span class="m">{readingMinutes(p)} min</span>
+              </a>
+              {showSubject && <a class="c" href={url(categoryHref(p.data.category))}>{subjectFor(p.data.category).name}</a>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .year + .year {
+    margin-top: 3rem;
+  }
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin: 0 0 0.75rem;
+    font-weight: 600;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  h2 small {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  li {
+    position: relative;
+    border-bottom: 1px solid var(--border);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 5rem 1fr auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 0.75rem;
+    border-radius: 10px;
+    transition: background 0.2s;
+  }
+  .with-subject .row {
+    padding-bottom: 2.1rem;
+  }
+  .row:hover {
+    background: var(--surface);
+  }
+  time,
+  .m {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--faint);
+  }
+  .t {
+    font-weight: 560;
+    font-size: 1.02rem;
+    letter-spacing: -0.01em;
+    transition: color 0.2s;
+  }
+  .row:hover .t {
+    color: var(--accent-text);
+  }
+  .c {
+    position: absolute;
+    left: calc(5rem + 1.75rem);
+    bottom: 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .c:hover {
+    color: var(--accent-text);
+  }
+  @media (max-width: 560px) {
+    .row {
+      grid-template-columns: 1fr auto;
+      gap: 0.25rem 1rem;
+    }
+    time {
+      grid-column: 1 / -1;
+    }
+    .c {
+      left: 0.75rem;
+    }
+  }
+</style>

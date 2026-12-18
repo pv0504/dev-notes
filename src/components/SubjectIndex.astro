@@ -1,175 +1,107 @@
 ---
+// A quiet list of subjects: one row each (mark, name, article count).
+// Used on the Subjects page (one column) and the home page (two columns).
+// Subjects with no articles yet go on a single "Planned" line after the list.
 import { SUBJECTS } from '@/site.config';
-import { type Post, type Group, subjectFor } from '@/lib/posts';
+import { type Group, subjectFor } from '@/lib/posts';
 import { url } from '@/lib/url';
 import SubjectMark from './SubjectMark.astro';
 
 interface Props {
   groups: Group[];
-  /** "compact": a short index for the home page. "full": the Subjects page. */
-  variant?: 'compact' | 'full';
-  /** Also list configured subjects that have no articles yet. */
-  showEmpty?: boolean;
+  /** Two columns on wide screens (home page). */
+  twoColumns?: boolean;
+  /** Add the "Planned" line for configured subjects that have no articles yet. */
+  showPlanned?: boolean;
 }
-const { groups, variant = 'compact', showEmpty = true } = Astro.props;
+const { groups, twoColumns = false, showPlanned = true } = Astro.props;
 
-const byName = new Map(groups.map((g) => [g.name, g]));
-const names = [...SUBJECTS.filter((s) => !s.hidden).map((s) => s.name), ...groups.map((g) => g.name).filter((n) => !SUBJECTS.some((s) => s.name === n))];
-const items = names
-  .map((name) => ({ subject: subjectFor(name), posts: byName.get(name)?.posts ?? ([] as Post[]) }))
-  .filter((i) => showEmpty || i.posts.length > 0);
+const active = groups.map((g) => ({ subject: subjectFor(g.name), count: g.posts.length }));
+const planned = SUBJECTS.filter((s) => !s.hidden && !groups.some((g) => g.name === s.name));
 const plural = (n: number) => `${n} article${n === 1 ? '' : 's'}`;
-const Heading = variant === 'full' ? 'h2' : 'h3';
 ---
-<ul class:list={['subjects', variant]}>
+<ul class:list={['subject-list', { two: twoColumns }]}>
   {
-    items.map(({ subject, posts }) => {
-      const empty = posts.length === 0;
-      const Tag = empty ? 'div' : 'a';
-      return (
-        <li class:list={{ 'is-empty': empty }}>
-          <Tag class="item" href={empty ? undefined : url(`/categories/${subject.slug}/`)}>
-            <SubjectMark subject={subject} size={variant === 'full' ? 'lg' : 'md'} muted={empty} />
-            <span class="text">
-              <span class="top">
-                <Heading class="name">{subject.name}</Heading>
-                {variant === 'compact' && <span class="count">{empty ? 'Planned' : posts.length}</span>}
-              </span>
-              {subject.description && <span class="blurb">{subject.description}</span>}
-              {variant === 'full' &&
-                (empty ? (
-                  <span class="status">Planned. Notes on this subject are on the way.</span>
-                ) : (
-                  <span class="status">
-                    <span class="n">{plural(posts.length)}</span>
-                    <span class="latest">
-                      Latest: <span class="latest-title">{posts[0].data.title}</span>
-                    </span>
-                  </span>
-                ))}
-            </span>
-          </Tag>
-        </li>
-      );
-    })
+    active.map(({ subject, count }) => (
+      <li>
+        <a href={url(`/categories/${subject.slug}/`)} title={subject.description || undefined}>
+          <span class="mark"><SubjectMark subject={subject} size="sm" /></span>
+          <span class="name">{subject.name}</span>
+          <span class="count" aria-label={plural(count)}>{count}</span>
+        </a>
+      </li>
+    ))
   }
 </ul>
+{
+  showPlanned && planned.length > 0 && (
+    <p class="planned">
+      <span class="label">Planned</span> {planned.map((s) => s.name).join(' · ')}
+    </p>
+  )
+}
 
 <style>
-  .subjects {
+  .subject-list {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
+    max-width: var(--measure);
   }
-  .item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    gap: 1rem;
+  .subject-list li {
+    border-bottom: 1px solid var(--border);
   }
-  .text {
-    display: grid;
-    gap: 0.3rem;
-    min-width: 0;
+  .subject-list:not(.two) {
+    border-top: 1px solid var(--border);
   }
-  .top {
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    column-gap: 2.5rem;
+    max-width: none;
+  }
+  .two li {
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  a {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.85rem 0.25rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .mark {
+    display: flex;
+    flex: none;
+    width: 2.6rem;
   }
   .name {
-    margin: 0;
-    font-size: 1.1rem;
+    flex: 1;
+    min-width: 0;
+    font-size: 1.05rem;
     font-weight: 600;
-    line-height: 1.3;
-    color: var(--text);
     transition: color 0.15s;
   }
-  a.item:hover .name {
+  a:hover .name {
     color: var(--accent-text);
   }
-  .blurb {
-    color: var(--muted);
-    font-size: 0.95rem;
-    line-height: 1.55;
-  }
   .count {
-    flex: none;
     color: var(--faint);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
   }
-  .is-empty .name {
-    color: var(--text-2);
-  }
-  .is-empty .count {
-    font-style: italic;
-  }
-
-  /* Home page: two quiet columns of rows. */
-  .compact {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-    column-gap: 2.5rem;
-  }
-  .compact > li {
-    border-top: 1px solid var(--border);
-  }
-  .compact .item {
-    padding: 1rem 0 1.1rem;
-  }
-  .compact .blurb {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-size: 0.92rem;
-  }
-
-  /* Subjects page: more room per subject, one status line, no link lists. */
-  .full {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-    gap: 0 3rem;
-  }
-  .full > li {
-    border-top: 1px solid var(--border);
-  }
-  .full .item {
-    gap: 1.25rem;
-    padding: 1.6rem 0 1.9rem;
-  }
-  .full .name {
-    font-size: 1.4rem;
-    letter-spacing: -0.012em;
-  }
-  .full .blurb {
-    max-width: 46ch;
-    font-family: var(--font-serif);
-    font-size: 1.02rem;
-    color: var(--text-2);
-  }
-  .status {
-    display: grid;
-    gap: 0.15rem;
-    margin-top: 0.55rem;
+  .planned {
+    max-width: var(--measure);
+    margin: 1.25rem 0 0;
     color: var(--faint);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
   }
-  .status .n {
+  .label {
+    margin-right: 0.4rem;
     color: var(--muted);
     font-weight: 600;
-  }
-  .latest {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .latest-title {
-    color: var(--muted);
-  }
-  .is-empty .status {
-    font-style: italic;
   }
 </style>
