@@ -196,6 +196,9 @@ They have **separate memory spaces**, connected over PCIe.
 
 ![Host and device memory connected by PCIe, and the five steps of a CUDA program](/uploads/cuda-host-device.png)
 
+![Gemini Generated Image cc9bb77d0ef97e5f](/uploads/gemini-generated-image-cc9bb77d0ef97e5f.png)
+
+
 - **Separate pointers:** `malloc()` gives host memory and `cudaMalloc()` gives device memory. A device pointer holds a GPU address that means nothing to the CPU, so dereferencing it on the CPU crashes or reads garbage.
 - **PCIe is the bottleneck:** the A40 reads its own memory at ~696 GB/s, but PCIe Gen4 x16 moves only ~25 GB/s in practice. Keep data on the GPU across several kernels instead of copying back and forth.
 
