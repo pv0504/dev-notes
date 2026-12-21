@@ -22,7 +22,7 @@ const options = {
     borderColor: 'var(--border)',
     codeBackground: 'var(--code-bg)',
     codeFontFamily: 'var(--font-mono)',
-    codeFontSize: '0.84rem',
+    codeFontSize: 'calc(0.84rem * var(--text-scale))',
     codeLineHeight: '1.65',
     codePaddingBlock: '1.1rem',
     codePaddingInline: '1.25rem',

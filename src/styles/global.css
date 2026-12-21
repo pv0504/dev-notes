@@ -8,6 +8,7 @@
   --radius: 8px;
   --radius-lg: 10px;
   --container: 1120px;
+  --text-scale: 1; /* article text and code size; readers can change it */
   --post-w: 900px; /* width of an article's text column */
   --measure: 700px;
   --gutter: clamp(1.15rem, 4vw, 2rem);

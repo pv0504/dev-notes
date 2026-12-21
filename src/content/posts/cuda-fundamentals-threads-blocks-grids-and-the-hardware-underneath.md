@@ -171,7 +171,7 @@ They have **separate memory spaces**, connected over PCIe.
 
 ![Host and device memory connected by PCIe, and the five steps of a CUDA program](/uploads/cuda-host-device.svg)
 
-![Gemini Generated Image cc9bb77d0ef97e5f](/uploads/gemini-generated-image-cc9bb77d0ef97e5f.png)
+![Gemini Generated Image cc9bb77d0ef97e5f](/uploads/gemini-generated-image-cc9bb77d0ef97e5f.webp)
 
 
 - **Separate pointers:** `malloc()` gives host memory and `cudaMalloc()` gives device memory. A device pointer holds a GPU address that means nothing to the CPU, so dereferencing it on the CPU crashes or reads garbage.

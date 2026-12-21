@@ -1,5 +1,5 @@
 ---
-// "Aa" menu: each reader picks a text and a code font, remembered in their own browser.
+// "Aa" menu: each reader picks a text font, a code font and a text size, remembered in their own browser.
 // The first option in each group is the default. The fonts are defined in styles/fonts.css.
 const groups = [
   {
@@ -22,8 +22,14 @@ const groups = [
     ],
   },
 ];
+const sizes = [
+  { value: 'small', label: 'Small', px: 14 },
+  { value: 'medium', label: 'Medium', px: 17 },
+  { value: 'large', label: 'Large', px: 20 },
+  { value: 'xlarge', label: 'Extra large', px: 24 },
+];
 ---
-<button class="font-btn" type="button" popovertarget="font-menu" aria-label="Change font" title="Change font">Aa</button>
+<button class="font-btn" type="button" popovertarget="font-menu" aria-label="Font and text size" title="Font and text size">Aa</button>
 <div id="font-menu" class="font-menu" popover data-font-menu>
   {
     groups.map((g) => (
@@ -38,6 +44,17 @@ const groups = [
       </fieldset>
     ))
   }
+  <fieldset>
+    <legend>Size</legend>
+    <div class="sizes">
+      {sizes.map((s) => (
+        <label title={s.label} style={`font-size: ${s.px}px`}>
+          <input type="radio" name="textSize" value={s.value} checked={s.value === 'medium'} aria-label={s.label} />
+          <span aria-hidden="true">A</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
 </div>
 
 <script>
@@ -121,5 +138,36 @@ const groups = [
   input {
     margin: 0;
     accent-color: var(--accent);
+  }
+  .sizes {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.25rem;
+    padding-top: 0.2rem;
+  }
+  .sizes label {
+    position: relative;
+    justify-content: center;
+    height: 2.2rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-serif);
+    line-height: 1;
+  }
+  .sizes label:has(:checked) {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .sizes label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .sizes input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
   }
 </style>

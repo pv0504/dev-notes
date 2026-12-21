@@ -47,9 +47,10 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
         const stored = localStorage.getItem('theme');
         const theme = stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = theme;
-        // Reader's fonts, set before first paint (see FontPicker.astro)
+        // Reader's fonts and text size, set before first paint (see FontPicker.astro)
         document.documentElement.dataset.font = localStorage.getItem('font') || 'calibri';
         document.documentElement.dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
+        document.documentElement.dataset.textSize = localStorage.getItem('textSize') || 'medium';
       })();
     </script>
     {import.meta.env.PROD && SITE.goatcounter && (

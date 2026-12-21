@@ -121,3 +121,6 @@ html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif;
 html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; }
 html[data-font='comic'] { --font-serif: 'Reader Comic', 'Comic Sans MS', cursive; }
 html[data-code-font='jetbrains'] { --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace; }
+html[data-text-size='small'] { --text-scale: 0.9; }
+html[data-text-size='large'] { --text-scale: 1.12; }
+html[data-text-size='xlarge'] { --text-scale: 1.25; }

@@ -37,7 +37,7 @@ add_1d<<<(n + 255) / 256, 256>>>(a, b, c, n);
 
 Consecutive threads cover consecutive elements. For a 256 × 256 matrix with 256 threads per block, each block happens to cover exactly one row.
 
-![CUDA 1-D vector addition: blocks and threads cover consecutive indices.](/uploads/cuda-1d-vector-indexing.png)
+![CUDA 1-D vector addition: blocks and threads cover consecutive indices.](/uploads/cuda-1d-vector-indexing.webp)
 
 ## How does a 2D grid cover it?
 
@@ -60,7 +60,7 @@ add_2d<<<grid, block>>>(a, b, c, rows, cols);
 
 Each block covers one tile of the matrix:
 
-![CUDA 2-D indexing: blocks cover matrix tiles, with x mapped to columns and y to rows.](/uploads/cuda-2d-matrix-indexing.png)
+![CUDA 2-D indexing: blocks cover matrix tiles, with x mapped to columns and y to rows.](/uploads/cuda-2d-matrix-indexing.webp)
 
 Worked example for block `(1, 1)`, thread `(2, 0)`:
 

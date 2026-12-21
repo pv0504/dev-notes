@@ -40,7 +40,7 @@ Graphics and AI are happy with FP32 or less. Scientific simulations (weather, ph
 
 The biggest systems put an NVIDIA CPU (Grace, based on Arm) and a GPU (Hopper) in one module:
 
-![NVIDIA Grace Hopper Superchip: Grace CPU and Hopper GPU joined by NVLink-C2C](/uploads/image-11.png)
+![NVIDIA Grace Hopper Superchip: Grace CPU and Hopper GPU joined by NVLink-C2C](/uploads/image-11.webp)
 *Image: NVIDIA*
 
 Read the figure from the middle out:
@@ -92,7 +92,7 @@ The H200 is the same chip with more and faster memory, which helps with very lar
 
 ### Blackwell (B200, B300): AI first
 
-![NVIDIA B300 (Blackwell Ultra)](/uploads/image-13.png)
+![NVIDIA B300 (Blackwell Ultra)](/uploads/image-13.webp)
 *Image: NVIDIA*
 
 Blackwell aims at training and serving large language models. Its Tensor Cores add **FP4**, a 4-bit format. Smaller numbers mean more operations per second, less memory and less power, and AI models usually tolerate the lost precision.
