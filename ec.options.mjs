@@ -21,7 +21,7 @@ const options = {
     borderRadius: '6px',
     borderColor: 'var(--border)',
     codeBackground: 'var(--code-bg)',
-    codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace",
+    codeFontFamily: 'var(--font-mono)',
     codeFontSize: '0.84rem',
     codeLineHeight: '1.65',
     codePaddingBlock: '1.1rem',

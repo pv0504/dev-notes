@@ -2,6 +2,7 @@
 import { NAV } from '@/site.config';
 import { url, stripBase } from '@/lib/url';
 import Icon from './Icon.astro';
+import FontPicker from './FontPicker.astro';
 
 interface Props {
   title?: string;
@@ -40,6 +41,7 @@ if (path !== '/') {
         )
       }
     </nav>
+    <FontPicker />
     <button class="search-trigger" type="button" data-search-open aria-label="Search articles">
       <Icon name="search" size={15} />
       <span class="label">Search…</span>

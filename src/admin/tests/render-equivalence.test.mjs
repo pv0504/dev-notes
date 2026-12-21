@@ -35,7 +35,7 @@ test('new features render: math, extra callouts, folding, line notes, base-path 
   ].join('\n'));
   assert.equal((html.match(/class="katex"/g) ?? []).length, 2); assert.match(html, /\$5 stays text/);
   assert.match(html, /<aside class="callout callout-example"/); assert.match(html, /<aside class="callout callout-complexity"/);
-  assert.match(html, /<details class="callout callout-note">\s*<summary class="callout-title">Folded/); assert.match(html, /<details class="callout callout-details" open>/);
+  assert.match(html, /<details class="callout callout-note">\s*<summary class="callout-title" data-kind="Note">Folded/); assert.match(html, /<details class="callout callout-details" open>/);
   assert.match(html, /<span class="ec-note">Entering<\/span>/); assert.match(html, /<figcaption class="header">[\s\S]*a\.cpp/);
   assert.match(html, /src="\/dev-notes\/uploads\/a\.png"/); assert.match(html, /href="\/dev-notes\/posts\/x\/"/); assert.match(html, /href="https:\/\/example\.com"[^>]*target="_blank"/);
 });

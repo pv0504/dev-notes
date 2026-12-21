@@ -1,0 +1,130 @@
+---
+// "Aa" menu: each reader picks a text and a code font, remembered in their own browser.
+// The fonts themselves are defined in styles/fonts.css.
+const groups = [
+  {
+    key: 'font',
+    legend: 'Text',
+    options: [
+      { value: '', label: 'Source Serif', family: "'Source Serif 4 Variable', serif" },
+      { value: 'calibri', label: 'Calibri Light', family: "'Reader Calibri', sans-serif" },
+      { value: 'sans', label: 'Sans-serif', family: 'var(--font-sans)' },
+      { value: 'inter', label: 'Inter', family: "'Inter Variable', sans-serif" },
+      { value: 'lora', label: 'Lora', family: "'Lora Variable', serif" },
+    ],
+  },
+  {
+    key: 'codeFont',
+    legend: 'Code',
+    options: [
+      { value: '', label: 'JetBrains Mono', family: "'JetBrains Mono Variable', monospace" },
+      { value: 'consolas', label: 'Consolas', family: "'Reader Consolas', monospace" },
+    ],
+  },
+];
+---
+<button class="font-btn" type="button" popovertarget="font-menu" aria-label="Change font" title="Change font">Aa</button>
+<div id="font-menu" class="font-menu" popover data-font-menu>
+  {
+    groups.map((g) => (
+      <fieldset>
+        <legend>{g.legend}</legend>
+        {g.options.map((o) => (
+          <label style={`font-family: ${o.family}`}>
+            <input type="radio" name={g.key} value={o.value} checked={o.value === ''} />
+            {o.label}
+          </label>
+        ))}
+      </fieldset>
+    ))
+  }
+</div>
+
+<script>
+  const root = document.documentElement;
+  const menu = document.querySelector<HTMLElement>('[data-font-menu]')!;
+  const button = document.querySelector<HTMLElement>('[popovertarget="font-menu"]')!;
+
+  menu.querySelectorAll<HTMLInputElement>('input').forEach((input) => {
+    input.checked = input.value === (root.dataset[input.name] ?? '');
+    input.addEventListener('change', () => {
+      if (input.value) {
+        root.dataset[input.name] = input.value;
+        localStorage.setItem(input.name, input.value);
+      } else {
+        delete root.dataset[input.name];
+        localStorage.removeItem(input.name);
+      }
+    });
+  });
+
+  // Open just below the button, right edges aligned, but never off the left of the screen.
+  menu.addEventListener('beforetoggle', () => {
+    const r = button.getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 8)}px`;
+    menu.style.left = `${Math.max(16, Math.round(r.right - 208))}px`;
+  });
+  window.addEventListener('resize', () => menu.matches(':popover-open') && menu.hidePopover());
+</script>
+
+<style>
+  .font-btn {
+    flex: none;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    cursor: pointer;
+  }
+  .font-btn:hover {
+    color: var(--text);
+  }
+  .font-menu {
+    position: fixed;
+    inset: auto;
+    width: 208px;
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  fieldset + fieldset {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--border);
+  }
+  legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0.2rem;
+    padding: 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  label {
+    clear: both;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.28rem 0;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  input {
+    margin: 0;
+    accent-color: var(--accent);
+  }
+</style>

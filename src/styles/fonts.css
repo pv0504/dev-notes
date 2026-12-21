@@ -10,3 +10,60 @@
 @import '@fontsource-variable/source-sans-3/wght.css';
 @import '@fontsource-variable/source-sans-3/wght-italic.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/lora/wght.css';
+@import '@fontsource-variable/lora/wght-italic.css';
+
+/* Calibri and Consolas belong to Microsoft and can't be hosted here. Readers who have
+   them installed get the real ones; everyone else gets the closest free match. */
+@font-face {
+  font-family: 'Reader Calibri';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: local('Calibri Light'), local('Calibri-Light'), url('@fontsource/lato/files/lato-latin-300-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Calibri';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: local('Calibri Light Italic'), local('Calibri-LightItalic'), url('@fontsource/lato/files/lato-latin-300-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Calibri';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: local('Calibri Bold'), local('Calibri-Bold'), url('@fontsource/lato/files/lato-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Calibri';
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: local('Calibri Bold Italic'), local('Calibri-BoldItalic'), url('@fontsource/lato/files/lato-latin-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Consolas';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: local('Consolas'), url('@fontsource-variable/inconsolata/files/inconsolata-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Consolas';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: local('Consolas Bold'), local('Consolas-Bold'), url('@fontsource-variable/inconsolata/files/inconsolata-latin-wght-normal.woff2') format('woff2');
+}
+
+/* The reader's choice from the "Aa" menu (components/FontPicker.astro). A font is only
+   downloaded once something on the page uses it. */
+html[data-font='calibri'] { --font-serif: 'Reader Calibri', Calibri, Carlito, sans-serif; }
+html[data-font='sans'] { --font-serif: var(--font-sans); }
+html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif; }
+html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; }
+html[data-code-font='consolas'] { --font-mono: 'Reader Consolas', Consolas, monospace; }
