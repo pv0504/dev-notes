@@ -26,7 +26,7 @@ const options = {
     codeLineHeight: '1.65',
     codePaddingBlock: '1.1rem',
     codePaddingInline: '1.25rem',
-    uiFontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif",
+    uiFontFamily: 'var(--font-sans)',
     uiFontSize: '0.78rem',
     frames: {
       editorTabBarBackground: 'var(--code-chrome)',

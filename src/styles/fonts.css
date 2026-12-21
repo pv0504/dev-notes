@@ -97,9 +97,26 @@
   size-adjust: 120%;
 }
 
+/* Source Sans 3 for interface text, regular weight only: labels, menus and dates are never
+   bold, whatever font-weight they ask for. */
+@font-face {
+  font-family: 'UI Sans';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'UI Sans';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-italic.woff2') format('woff2');
+}
+
 /* The reader's choice from the "Aa" menu (components/FontPicker.astro). Calibri Light and
    Consolas are the defaults, set in global.css. A font is only downloaded once it is used. */
-html[data-font='sans'] { --font-serif: var(--font-sans); }
+html[data-font='sans'] { --font-serif: 'Source Sans 3 Variable', system-ui, sans-serif; }
 html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif; }
 html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; }
 html[data-font='comic'] { --font-serif: 'Reader Comic', 'Comic Sans MS', cursive; }
