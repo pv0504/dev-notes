@@ -104,8 +104,6 @@ export async function mount({ app, backend }) {
     quote: '<path d="M5 5v14"/><path d="M10 8h9M10 12h9M10 16h6"/>',
     code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
     task: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/>',
-    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
-    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   };
   const icon = (name) => { const s = h('span', { class: 'tb-ico', 'aria-hidden': 'true' }); s.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`; return s; };
   const tb = (label, title, run, cls = '') => h('button', { class: `tb-btn ${cls}`, type: 'button', title, 'aria-label': title, onMousedown: (e) => e.preventDefault(), onClick: run }, label);
@@ -120,7 +118,6 @@ export async function mount({ app, backend }) {
   const viewBtns = ['editor', 'split', 'preview'].map((v) => tb({ editor: 'Write', split: 'Split', preview: 'Preview' }[v], `${{ editor: 'Write', split: 'Split', preview: 'Preview' }[v]} view (${modKey}+\\ cycles)`, () => { split.dataset.view = v; syncViewBtns(); }, 'tb-seg'));
   const syncViewBtns = () => viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(['editor', 'split', 'preview'][i] === split.dataset.view)));
   toolbar.append(
-    group('History', tb(icon('undo'), `Undo (${modKey}+Z)`, () => cm.undo()), tb(icon('redo'), `Redo (${isMac ? '⌘+Shift+Z' : 'Ctrl+Y'})`, () => cm.redo())),
     group('Text style', headingBtn),
     group('Inline formatting',
       tb(h('b', {}, 'B'), `Bold (${modKey}+B)`, () => cm.wrap('**', '**', 'bold text')), tb(h('i', {}, 'I'), `Italic (${modKey}+I)`, () => cm.wrap('*', '*', 'italic text')),

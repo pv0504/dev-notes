@@ -48,10 +48,8 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
         const theme = stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = theme;
         // Reader's fonts, set before first paint (see FontPicker.astro)
-        for (const key of ['font', 'codeFont']) {
-          const value = localStorage.getItem(key);
-          if (value) document.documentElement.dataset[key] = value;
-        }
+        document.documentElement.dataset.font = localStorage.getItem('font') || 'calibri';
+        document.documentElement.dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
       })();
     </script>
     {import.meta.env.PROD && SITE.goatcounter && (

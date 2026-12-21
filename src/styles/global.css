@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------ tokens */
 :root {
   --font-sans: 'Source Sans 3 Variable', 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Source Serif 4 Variable', 'Source Serif Pro', Charter, Georgia, serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: 'Reader Calibri', Calibri, Carlito, sans-serif; /* article text and headings; readers can change it */
+  --font-mono: 'Reader Consolas', 'Reader Inconsolata', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-sm: 4px;
   --radius: 8px;

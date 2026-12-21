@@ -1,5 +1,5 @@
 ---
-import { type Post, postHref, categoryHref, tagHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
+import { type Post, postHref, categoryHref, formatDate, readingMinutes, subjectFor } from '@/lib/posts';
 import { url } from '@/lib/url';
 
 interface Props {
@@ -20,8 +20,6 @@ const { title, description, date, category, tags } = post.data;
       {showCategory && <a class="cat" href={url(categoryHref(category))}>{subjectFor(category).name}</a>}
       {showCategory && <span class="sep">·</span>}
       <span>{readingMinutes(post)} min read</span>
-      {tags.length > 0 && <span class="sep">·</span>}
-      <ul class="tag-list">{tags.slice(0, 4).map((t) => <li><a class="tag" href={url(tagHref(t))}>{t}</a></li>)}</ul>
     </div>
   </div>
 </article>

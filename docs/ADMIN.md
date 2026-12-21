@@ -22,7 +22,7 @@ Saving writes `src/content/posts/<slug>.md` immediately, and the dev server show
 
 ### The editor
 
-* **Toolbar**: headings, bold, italic, underline, inline code, links, lists, quotes, tables, images (upload, paste or drag in), LaTeX equations, strikethrough, task lists, undo / redo. **More** has highlighted text, keyboard keys, superscript, subscript, footnotes and divider lines.
+* **Toolbar**: headings, bold, italic, underline, inline code, links, lists, quotes, tables, images (upload, paste or drag in), LaTeX equations, strikethrough, task lists. **More** has highlighted text, keyboard keys, superscript, subscript, footnotes and divider lines.
 * **Component menu**: Note, Tip, Important, Warning, Caution, Example, Observation, Complexity analysis (time and space fields) and Collapsible sections.
 * **Code block** (`{ } Code block`, or Ctrl/Cmd+Alt+C): pick a language and filename, paste code, then click the square next to a line to highlight it (blue), or mark it added (green) or removed (red). Type a note next to any line to show it as an inline annotation. Add "highlight this text" rules. A live preview uses the real site renderer. Put the cursor inside an existing code block and press the same button to edit it again.
 * **Live preview** is built with the same plugins and Expressive Code settings as the published site. A test renders every existing post through it and compares the HTML with what Astro built (see `src/admin/tests/render-equivalence.test.mjs`).

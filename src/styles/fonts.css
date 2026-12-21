@@ -1,12 +1,9 @@
 /* Type families, self-hosted through Fontsource (no external requests).
- *  - Source Serif 4: headings and long-form reading. Variable optical size keeps
- *    display headings crisp and body text sturdy.
- *  - Source Sans 3: interface text (navigation, metadata, labels). Same design
- *    family as the serif, so the two sit together without competing.
- *  - JetBrains Mono: code, with clear distinctions between 0/O, 1/l/I.
+ *  - Calibri Light: headings and article text by default.
+ *  - Consolas: code by default.
+ *  - Source Sans 3: interface text (navigation, metadata, labels).
+ *  - The rest are choices in the reader's "Aa" menu.
  */
-@import '@fontsource-variable/source-serif-4/opsz.css';
-@import '@fontsource-variable/source-serif-4/opsz-italic.css';
 @import '@fontsource-variable/source-sans-3/wght.css';
 @import '@fontsource-variable/source-sans-3/wght-italic.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
@@ -15,7 +12,7 @@
 @import '@fontsource-variable/lora/wght.css';
 @import '@fontsource-variable/lora/wght-italic.css';
 
-/* Calibri and Consolas belong to Microsoft and can't be hosted here. Readers who have
+/* Calibri, Consolas and Comic Sans belong to Microsoft and can't be hosted here. Readers who have
    them installed get the real ones; everyone else gets the closest free match. */
 @font-face {
   font-family: 'Reader Calibri';
@@ -46,24 +43,64 @@
   src: local('Calibri Bold Italic'), local('Calibri-BoldItalic'), url('@fontsource/lato/files/lato-latin-700-italic.woff2') format('woff2');
 }
 @font-face {
+  font-family: 'Reader Comic';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: local('Comic Sans MS'), local('ComicSansMS'), url('@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Comic';
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: local('Comic Sans MS Italic'), local('ComicSansMS-Italic'), url('@fontsource/comic-neue/files/comic-neue-latin-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Comic';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: local('Comic Sans MS Bold'), local('ComicSansMS-Bold'), url('@fontsource/comic-neue/files/comic-neue-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Comic';
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  src: local('Comic Sans MS Bold Italic'), local('ComicSansMS-BoldItalic'), url('@fontsource/comic-neue/files/comic-neue-latin-700-italic.woff2') format('woff2');
+}
+/* Both code fonts are drawn small, so size-adjust brings them up to match the text.
+   Inconsolata (the free stand-in) needs more of it than the real Consolas. */
+@font-face {
   font-family: 'Reader Consolas';
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: local('Consolas'), url('@fontsource-variable/inconsolata/files/inconsolata-latin-wght-normal.woff2') format('woff2');
+  src: local('Consolas');
+  size-adjust: 110%;
 }
 @font-face {
   font-family: 'Reader Consolas';
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  src: local('Consolas Bold'), local('Consolas-Bold'), url('@fontsource-variable/inconsolata/files/inconsolata-latin-wght-normal.woff2') format('woff2');
+  src: local('Consolas Bold'), local('Consolas-Bold');
+  size-adjust: 110%;
+}
+@font-face {
+  font-family: 'Reader Inconsolata';
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/inconsolata/files/inconsolata-latin-wght-normal.woff2') format('woff2');
+  size-adjust: 120%;
 }
 
-/* The reader's choice from the "Aa" menu (components/FontPicker.astro). A font is only
-   downloaded once something on the page uses it. */
-html[data-font='calibri'] { --font-serif: 'Reader Calibri', Calibri, Carlito, sans-serif; }
+/* The reader's choice from the "Aa" menu (components/FontPicker.astro). Calibri Light and
+   Consolas are the defaults, set in global.css. A font is only downloaded once it is used. */
 html[data-font='sans'] { --font-serif: var(--font-sans); }
 html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif; }
 html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; }
-html[data-code-font='consolas'] { --font-mono: 'Reader Consolas', Consolas, monospace; }
+html[data-font='comic'] { --font-serif: 'Reader Comic', 'Comic Sans MS', cursive; }
+html[data-code-font='jetbrains'] { --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace; }

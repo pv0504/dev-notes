@@ -34,10 +34,7 @@ export default function remarkCallouts() {
 
       const type = match[1].toLowerCase();
       const fold = match[2];
-      const custom = match[3].trim();
-      const title = custom || CALLOUT_LABELS[type];
-      // With a custom title the CSS prints the kind before it: "Warning. The name is a trap".
-      const kind = custom && type !== 'details' ? { 'data-kind': CALLOUT_LABELS[type] } : {};
+      const title = match[3].trim() || CALLOUT_LABELS[type];
       const foldable = fold !== '' || type === 'details';
       text.value = text.value.slice(match[0].length);
       if (!text.value) first.children.shift();
@@ -54,7 +51,7 @@ export default function remarkCallouts() {
           };
       node.children.unshift({
         type: 'paragraph',
-        data: { hName: foldable ? 'summary' : 'p', hProperties: { className: ['callout-title'], ...kind } },
+        data: { hName: foldable ? 'summary' : 'p', hProperties: { className: ['callout-title'] } },
         children: [{ type: 'text', value: title }],
       });
     });

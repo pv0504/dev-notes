@@ -1,6 +1,6 @@
-/* Typography for rendered Markdown articles: serif body, sans headings, mono code. */
+/* Typography for rendered Markdown articles. The text font is the reader's choice (styles/fonts.css). */
 .prose {
-  --prose-size: 1.125rem;
+  --prose-size: 1.2rem; /* Calibri Light runs small */
   font-family: var(--font-serif);
   font-optical-sizing: auto;
   font-size: var(--prose-size);
@@ -10,21 +10,8 @@
   hanging-punctuation: first;
 }
 
-.prose li,
-.prose td,
-.prose th,
-.prose table,
-.prose .table-wrap {
-  font-family: var(--font-sans);
-}
-/* ...except when the reader picked a font: then lists and tables use it too. */
-html[data-font] .prose :is(li, td, th, table, .table-wrap),
-.prose .callout li {
-  font-family: var(--font-serif);
-}
-/* Calibri Light runs small, so give it a little more size. */
-html[data-font='calibri'] .prose {
-  --prose-size: 1.2rem;
+html[data-font]:not([data-font='calibri']) .prose {
+  --prose-size: 1.125rem;
 }
 
 .prose > :first-child {
@@ -225,59 +212,52 @@ html[data-font='calibri'] .prose {
   border: 1px solid var(--border);
 }
 
-/* Callouts, set like the notes in a textbook: a thin rule above and below, and a
-   coloured label that runs into the title. No box, no icon. */
+/* Callouts: a softly tinted box in the colour of its kind, no icon. */
 .prose .callout {
-  --c: var(--accent-text);
+  --c: var(--accent);
   margin-block: 0 1.4em;
-  padding-block: 0.85em;
-  border-block: 1px solid var(--border-strong);
+  padding: 0.95rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--c) 6%, var(--surface));
   color: var(--text-2);
   font-size: 0.95em;
+  line-height: 1.65;
 }
 .prose .callout > :last-child {
   margin-bottom: 0;
 }
 .prose .callout-title {
-  margin: 0 0 0.3em;
+  margin: 0 0 0.35rem;
   color: var(--text);
-  font-style: italic;
-  line-height: 1.45;
-}
-/* "Warning. The name is a trap": the plugin sets data-kind only when there is a custom title. */
-.prose .callout-title[data-kind]::before {
-  content: attr(data-kind) '. ';
-}
-.prose .callout-title[data-kind]::before,
-.prose .callout-title:not([data-kind]) {
-  color: var(--c);
-  font-style: normal;
   font-weight: 600;
+  line-height: 1.4;
 }
-.prose .callout-note { --c: #2458b8; }
-.prose .callout-tip { --c: #17754a; }
-.prose .callout-important { --c: #6a3fb8; }
-.prose .callout-warning { --c: #9a5800; }
-.prose .callout-caution { --c: #b42318; }
-.prose .callout-example { --c: #4b5a70; }
-.prose .callout-observation { --c: #0b6b82; }
-.prose .callout-complexity { --c: #b0440b; }
-.prose .callout-details { --c: var(--text); }
+.prose .callout-note { --c: #3b82f6; }
+.prose .callout-tip { --c: #10b981; }
+.prose .callout-important { --c: #8b5cf6; }
+.prose .callout-warning { --c: #f59e0b; }
+.prose .callout-caution { --c: #ef4444; }
+.prose .callout-example { --c: #64748b; }
+.prose .callout-observation { --c: #0891b2; }
+.prose .callout-complexity { --c: #ea580c; }
+.prose .callout-details { --c: var(--muted); }
 [data-theme='dark'] .prose .callout-note { --c: #7aa7ff; }
-[data-theme='dark'] .prose .callout-tip { --c: #5fcf9c; }
+[data-theme='dark'] .prose .callout-tip { --c: #4ade9f; }
 [data-theme='dark'] .prose .callout-important { --c: #b195ff; }
-[data-theme='dark'] .prose .callout-warning { --c: #e9b04f; }
-[data-theme='dark'] .prose .callout-caution { --c: #ff8a80; }
-[data-theme='dark'] .prose .callout-example { --c: #a3b1c6; }
-[data-theme='dark'] .prose .callout-observation { --c: #56c7dc; }
-[data-theme='dark'] .prose .callout-complexity { --c: #f59a5b; }
+[data-theme='dark'] .prose .callout-warning { --c: #fbbf4a; }
+[data-theme='dark'] .prose .callout-caution { --c: #ff7b7b; }
+[data-theme='dark'] .prose .callout-example { --c: #94a3b8; }
+[data-theme='dark'] .prose .callout-observation { --c: #22d3ee; }
+[data-theme='dark'] .prose .callout-complexity { --c: #fb923c; }
 .prose .callout-complexity p:not(.callout-title) { margin: 0.2rem 0; }
 
 /* Collapsible callouts: > [!NOTE]- Title */
 .prose details.callout > summary {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin: 0;
-  padding-right: 1.75rem;
   cursor: pointer;
   list-style: none;
 }
@@ -285,23 +265,21 @@ html[data-font='calibri'] .prose {
   display: none;
 }
 .prose details.callout > summary::after {
-  content: '+';
-  position: absolute;
-  top: 0;
-  right: 0.2rem;
-  color: var(--muted);
-  font-style: normal;
-  font-weight: 400;
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
 }
 .prose details.callout[open] > summary {
-  margin-bottom: 0.5em;
+  margin-bottom: 0.6rem;
 }
 .prose details.callout[open] > summary::after {
-  content: '\2212';
-}
-/* Several in a row share their rules and read as one list. */
-.prose details.callout + details.callout {
-  margin-top: calc(-1.4em - 1px);
+  transform: rotate(-135deg);
 }
 
 /* Math (KaTeX) */

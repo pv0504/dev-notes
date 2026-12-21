@@ -1,7 +1,7 @@
 // CodeMirror wrapper: a Markdown editor plus the text-editing helpers the toolbar uses.
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, drawSelection, highlightActiveLine, placeholder, Decoration, ViewPlugin } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { syntaxHighlighting, HighlightStyle, syntaxTree } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
@@ -77,8 +77,6 @@ export function createEditor(parent, { doc = '', onChange, onSelection, keys = [
       const mapped = view.state.changes(changes), head = mapped.mapPos(to, 1);
       dispatch(changes, { anchor: from === to ? head : mapped.mapPos(from, -1), head });   // keep the cursor after the new marker
     },
-    undo() { undo(view); view.focus(); },
-    redo() { redo(view); view.focus(); },
     /** Puts [^n] at the cursor and its definition at the end of the post, ready to type. */
     insertFootnote() {
       const text = c.getValue(), { to } = sel(), end = text.trimEnd().length;
