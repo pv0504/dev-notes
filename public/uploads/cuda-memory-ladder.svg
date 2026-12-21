@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 486" width="880" height="486" role="img">
+<title>CPU and GPU memory hierarchies side by side</title><desc>CPU: registers, L1 and L2 at 5 to 12 cycles, L3 at 25 to 35 cycles, main memory at 200 or more cycles. GPU, NVIDIA A40: 256 KB of registers per SM, 128 KB of L1 and shared memory per SM at roughly 20 to 35 cycles, 6 MB of L2 shared by 84 SMs and 48 GB of GDDR6, each roughly 200 to 300 cycles.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect width="880" height="486" fill="#ffffff"/>
+<text class="s" x="40" y="36" font-size="15" font-weight="700" fill="#111418">CPU</text>
+<text class="s" x="40" y="54" font-size="12" fill="#5f6670">a typical workstation core; one or two threads</text>
+<rect x="145.0" y="74" width="170" height="58" rx="6" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="230" y="99" font-size="13.5" font-weight="600" fill="#1f47ab" text-anchor="middle">Registers</text>
+<text class="s" x="230" y="118" font-size="12" fill="#5f6670" text-anchor="middle">a few hundred bytes</text>
+<line x1="230" y1="132" x2="230" y2="164" stroke="#d6dae0" stroke-width="2"/>
+<text class="s" x="242" y="152" font-size="12" font-weight="600" fill="#111418">5–12 cycles</text>
+<rect x="120.0" y="164" width="220" height="58" rx="6" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="230" y="189" font-size="13.5" font-weight="600" fill="#1f47ab" text-anchor="middle">L1 / L2 cache</text>
+<text class="s" x="230" y="208" font-size="12" fill="#5f6670" text-anchor="middle">48 KB + 1.25 MB per core</text>
+<line x1="230" y1="222" x2="230" y2="254" stroke="#d6dae0" stroke-width="2"/>
+<text class="s" x="242" y="242" font-size="12" font-weight="600" fill="#111418">25–35 cycles</text>
+<rect x="85.0" y="254" width="290" height="58" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="230" y="279" font-size="13.5" font-weight="600" fill="#111418" text-anchor="middle">L3 cache</text>
+<text class="s" x="230" y="298" font-size="12" fill="#5f6670" text-anchor="middle">12–30 MB, shared by cores</text>
+<line x1="230" y1="312" x2="230" y2="344" stroke="#d6dae0" stroke-width="2"/>
+<text class="s" x="242" y="332" font-size="12" font-weight="600" fill="#111418">200+ cycles</text>
+<rect x="40.0" y="344" width="380" height="58" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="230" y="369" font-size="13.5" font-weight="600" fill="#111418" text-anchor="middle">Main memory</text>
+<text class="s" x="230" y="388" font-size="12" fill="#5f6670" text-anchor="middle">32–128 GB · 60–180 GB/s</text>
+<text class="s" x="460" y="36" font-size="15" font-weight="700" fill="#111418">GPU (NVIDIA A40)</text>
+<text class="s" x="460" y="54" font-size="12" fill="#5f6670">84 SMs, up to 1,536 threads on each</text>
+<rect x="525.0" y="74" width="250" height="58" rx="6" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="650" y="99" font-size="13.5" font-weight="600" fill="#1f47ab" text-anchor="middle">Registers</text>
+<text class="s" x="650" y="118" font-size="12" fill="#5f6670" text-anchor="middle">256 KB per SM</text>
+<line x1="650" y1="132" x2="650" y2="164" stroke="#d6dae0" stroke-width="2"/>
+<text class="s" x="662" y="152" font-size="12" font-weight="600" fill="#111418">~20–35 cycles</text>
+<rect x="550.0" y="164" width="200" height="58" rx="6" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="650" y="189" font-size="13.5" font-weight="600" fill="#1f47ab" text-anchor="middle">L1 cache / shared memory</text>
+<text class="s" x="650" y="208" font-size="12" fill="#5f6670" text-anchor="middle">128 KB per SM</text>
+<line x1="650" y1="222" x2="650" y2="254" stroke="#d6dae0" stroke-width="2"/>
+<text class="s" x="662" y="242" font-size="12" font-weight="600" fill="#111418">~200–300 cycles</text>
+<rect x="505.0" y="254" width="290" height="58" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="650" y="279" font-size="13.5" font-weight="600" fill="#111418" text-anchor="middle">L2 cache</text>
+<text class="s" x="650" y="298" font-size="12" fill="#5f6670" text-anchor="middle">6 MB, shared by 84 SMs</text>
+<line x1="650" y1="312" x2="650" y2="344" stroke="#d6dae0" stroke-width="2"/>
+<text class="s" x="662" y="332" font-size="12" font-weight="600" fill="#111418">another ~200–300 cycles</text>
+<rect x="460.0" y="344" width="380" height="58" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="650" y="369" font-size="13.5" font-weight="600" fill="#111418" text-anchor="middle">Device memory</text>
+<text class="s" x="650" y="388" font-size="12" fill="#5f6670" text-anchor="middle">48 GB GDDR6 · 696 GB/s</text>
+<line x1="440" y1="24" x2="440" y2="412" stroke="#e3e6ea" stroke-width="1"/>
+<line x1="40" y1="428" x2="840" y2="428" stroke="#e3e6ea" stroke-width="1"/>
+<text class="s" x="40" y="450" font-size="12.5" fill="#5f6670">Blue = private to one CPU core or one SM. Widths are only a hint, not to scale.</text>
+<text class="s" x="40" y="469" font-size="12.5" fill="#5f6670">Cycle counts are rough figures from Giles, Lecture 2; the GPU ones are for an H100, a newer chip, so read them as orders of magnitude.</text>
+</svg>
