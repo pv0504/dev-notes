@@ -27,6 +27,10 @@ export const SITE = {
 
   // Recent articles listed on the home page under the featured one.
   homePostCount: 4,
+
+  // Private visitor count: the account name of your https://www.goatcounter.com dashboard.
+  // Empty means nothing is counted.
+  goatcounter: 'revanth-devnotes',
 };
 export const NAV = [
   { label: 'Home', href: '/', icon: 'home' },
