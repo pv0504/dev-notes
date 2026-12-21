@@ -8,12 +8,11 @@
   --radius: 8px;
   --radius-lg: 10px;
   --container: 1120px;
-  --text-scale: 1; /* article text and code size; readers can change it */
   --post-w: 900px; /* width of an article's text column */
   --measure: 700px;
   --gutter: clamp(1.15rem, 4vw, 2rem);
-  --header-h: 60px;
-  --sidebar-w: 260px;
+  --header-h: 3.75rem;
+  --sidebar-w: 16.25rem;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -98,7 +97,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-synthesis-weight: none; /* no fake bold: 'UI Sans' only has a regular weight */
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

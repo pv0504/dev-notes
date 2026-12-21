@@ -12,7 +12,7 @@
 @import '@fontsource-variable/lora/wght.css';
 @import '@fontsource-variable/lora/wght-italic.css';
 
-/* Calibri, Consolas and Comic Sans belong to Microsoft and can't be hosted here. Readers who have
+/* Calibri and Consolas belong to Microsoft and can't be hosted here. Readers who have
    them installed get the real ones; everyone else gets the closest free match. */
 @font-face {
   font-family: 'Reader Calibri';
@@ -42,33 +42,35 @@
   font-display: swap;
   src: local('Calibri Bold Italic'), local('Calibri-BoldItalic'), url('@fontsource/lato/files/lato-latin-700-italic.woff2') format('woff2');
 }
+/* Comic Neue (the free Comic Sans lookalike) with its strokes thinned a little, for both the
+   text and the bold. Modified under the Open Font License: assets/fonts/comic-soft-LICENSE.txt */
 @font-face {
   font-family: 'Reader Comic';
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: local('Comic Sans MS'), local('ComicSansMS'), url('@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2') format('woff2');
+  src: url('../assets/fonts/comic-soft-400-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Reader Comic';
   font-weight: 400;
   font-style: italic;
   font-display: swap;
-  src: local('Comic Sans MS Italic'), local('ComicSansMS-Italic'), url('@fontsource/comic-neue/files/comic-neue-latin-400-italic.woff2') format('woff2');
+  src: url('../assets/fonts/comic-soft-400-italic.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Reader Comic';
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-  src: local('Comic Sans MS Bold'), local('ComicSansMS-Bold'), url('@fontsource/comic-neue/files/comic-neue-latin-700-normal.woff2') format('woff2');
+  src: url('../assets/fonts/comic-soft-700-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Reader Comic';
   font-weight: 700;
   font-style: italic;
   font-display: swap;
-  src: local('Comic Sans MS Bold Italic'), local('ComicSansMS-BoldItalic'), url('@fontsource/comic-neue/files/comic-neue-latin-700-italic.woff2') format('woff2');
+  src: url('../assets/fonts/comic-soft-700-italic.woff2') format('woff2');
 }
 /* Both code fonts are drawn small, so size-adjust brings them up to match the text.
    Inconsolata (the free stand-in) needs more of it than the real Consolas. */
@@ -121,6 +123,7 @@ html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif;
 html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; }
 html[data-font='comic'] { --font-serif: 'Reader Comic', 'Comic Sans MS', cursive; }
 html[data-code-font='jetbrains'] { --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace; }
-html[data-text-size='small'] { --text-scale: 0.9; }
-html[data-text-size='large'] { --text-scale: 1.12; }
-html[data-text-size='xlarge'] { --text-scale: 1.25; }
+/* Text size: sizes across the site are in rem, so changing the root size scales every page. */
+html[data-text-size='small'] { font-size: 90%; }
+html[data-text-size='large'] { font-size: 112%; }
+html[data-text-size='xlarge'] { font-size: 125%; }

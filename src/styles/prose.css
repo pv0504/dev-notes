@@ -3,7 +3,7 @@
   --prose-size: 1.2rem; /* Calibri Light runs small */
   font-family: var(--font-serif);
   font-optical-sizing: auto;
-  font-size: calc(var(--prose-size) * var(--text-scale)); /* scale: the reader's choice, styles/fonts.css */
+  font-size: var(--prose-size);
   line-height: 1.7;
   color: var(--text-2);
   overflow-wrap: break-word;
@@ -43,17 +43,17 @@ html[data-font]:not([data-font='calibri']) .prose {
 
 .prose h2 {
   margin: 2.2em 0 0.7em;
-  font-size: calc(1.6rem * var(--text-scale));
+  font-size: 1.6rem;
 }
 
 .prose h3 {
   margin: 1.8em 0 0.5em;
-  font-size: calc(1.2rem * var(--text-scale));
+  font-size: 1.2rem;
 }
 
 .prose h4 {
   margin: 1.6em 0 0.4em;
-  font-size: calc(1.02rem * var(--text-scale));
+  font-size: 1.02rem;
   text-transform: none;
 }
 
@@ -125,7 +125,7 @@ html[data-font]:not([data-font='calibri']) .prose {
   content: '· · ·';
   color: var(--faint);
   letter-spacing: 0.6em;
-  font-size: calc(1.1rem * var(--text-scale));
+  font-size: 1.1rem;
 }
 
 .prose blockquote {
@@ -327,7 +327,7 @@ html[data-font]:not([data-font='calibri']) .prose {
     --prose-size: 1.0625rem;
   }
   .prose h2 {
-    font-size: calc(1.32rem * var(--text-scale));
+    font-size: 1.32rem;
   }
 }
 
