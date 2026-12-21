@@ -309,22 +309,7 @@ That's the question to ask about any kernel, before you optimise anything: **how
 5. **Local memory** is off-chip, whatever its name says. Check `lmem`.
 6. More variables per thread can mean fewer warps on the SM.
 
-### Test yourself
 
-**1.** 32 threads read `a[4 * i]` from an aligned float array. How many sectors move, and how much of that is useful?
-
-> [!DETAILS] Answer
-> The reads span 128 floats. Each 8-float sector holds 2 useful ones, so **16 sectors**, **25% useful**.
-
-**2.** 32 threads read `s[tid * 12]` from shared memory. How many rounds does it take?
-
-> [!DETAILS] Answer
-> gcd(12, 32) = 4, so **4 rounds**. It's a 4-way bank conflict.
-
-**3.** You delete the second `__syncthreads()` in the tiled kernel. What can go wrong?
-
-> [!DETAILS] Answer
-> A fast thread starts the next step and overwrites part of a tile that a slower thread is still multiplying with. The answer is wrong, possibly only on some runs.
 
 *The A40 speeds here are peak figures calculated from its specifications, not my own measurements. The V100 results are NVIDIA's.*
 
