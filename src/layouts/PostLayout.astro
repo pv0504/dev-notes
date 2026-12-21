@@ -180,11 +180,11 @@ const hasMath = post.body?.includes('$$') ?? false;
     transform: scaleX(0);
   }
   .post-head {
-    max-width: calc(1060px + var(--gutter) * 2);
+    max-width: calc(var(--post-w) + 300px + var(--gutter) * 2);
     padding-block: clamp(2.5rem, 6vw, 4rem) clamp(1.75rem, 3vw, 2.25rem);
   }
   .post-head > * {
-    max-width: 720px;
+    max-width: var(--post-w);
   }
   .crumbs a {
     color: var(--muted);
@@ -244,15 +244,15 @@ const hasMath = post.body?.includes('$$') ?? false;
 
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 720px) 220px;
+    grid-template-columns: minmax(0, var(--post-w)) 220px;
     justify-content: start;
     gap: clamp(2.5rem, 6vw, 5rem);
     padding-top: 2.5rem;
     border-top: 1px solid var(--border);
-    max-width: calc(1060px + var(--gutter) * 2);
+    max-width: calc(var(--post-w) + 300px + var(--gutter) * 2);
   }
   .layout.no-toc {
-    grid-template-columns: minmax(0, 720px);
+    grid-template-columns: minmax(0, var(--post-w));
   }
   .main {
     min-width: 0;
@@ -326,12 +326,12 @@ const hasMath = post.body?.includes('$$') ?? false;
   }
   .related {
     margin-top: clamp(3.5rem, 8vw, 5rem);
-    max-width: calc(1060px + var(--gutter) * 2);
+    max-width: calc(var(--post-w) + 300px + var(--gutter) * 2);
   }
 
   @media (max-width: 1100px) {
     .layout {
-      grid-template-columns: minmax(0, 720px);
+      grid-template-columns: minmax(0, var(--post-w));
     }
     .side {
       display: none;

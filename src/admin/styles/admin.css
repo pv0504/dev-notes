@@ -159,7 +159,7 @@ body { min-height: 100vh; }
 .ed-split[data-view='editor'] .ed-write { border-right: 0; }
 .ed-write .cm-editor { flex: 1; min-height: 0; font-size: .92rem; }
 .ed-preview { min-width: 0; overflow: auto; padding: 2.5rem 2.5rem 6rem; background: var(--surface); }
-.ed-preview .pv-article { max-width: 680px; margin: 0 auto; }
+.ed-preview .pv-article { max-width: var(--post-w); margin: 0 auto; }
 .pv-crumbs { font-size: .8rem; color: var(--muted); }
 .pv-crumbs .s { color: var(--accent-text); font-weight: 600; }
 .pv-title { font-family: var(--font-serif); font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 600; line-height: 1.12; letter-spacing: -.018em; margin: .6rem 0 .7rem; }

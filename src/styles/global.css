@@ -8,11 +8,17 @@
   --radius: 8px;
   --radius-lg: 10px;
   --container: 1120px;
+  --post-w: 900px; /* width of an article's text column */
   --measure: 700px;
   --gutter: clamp(1.15rem, 4vw, 2rem);
   --header-h: 60px;
   --sidebar-w: 260px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* On article pages the top bar and footer line up with the wider article. */
+.main-col:has(> main > .post) {
+  --container: calc(var(--post-w) + 300px + var(--gutter) * 2);
 }
 
 :root,
