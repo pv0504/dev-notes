@@ -30,7 +30,7 @@ Every chip has a limited number of transistors. The main design decision is how 
 | Memory bandwidth | ≈ 40 to 100 GB/s (DDR4/DDR5) | ≈ 696 GB/s (48 GB GDDR6) |
 | Best workload | Branchy, sequential, small tasks | Regular, data-parallel, large tasks |
 
-![CPU vs GPU: transistor budget, latency hiding, and small vs large workloads](/uploads/image-4.png)
+![A CPU spends its chip on control logic and large caches around a few ALUs; a GPU spends it on many simple arithmetic units.](/uploads/cuda-transistor-budget.svg)
 
 ## How CPUs and GPUs hide memory latency
 
@@ -52,6 +52,8 @@ Instead of waiting for `a`, out-of-order execution computes `b` first.
 2. The scheduler picks another ready warp, say Warp 2, and runs it.
 3. If Warp 2 also stalls, it picks Warp 3 or Warp 4.
 4. When Warp 1's data arrives, Warp 1 is ready to run again.
+
+![A stalled CPU thread waits hundreds of cycles; on a GPU SM, other warps run while warp 0 waits for memory.](/uploads/cuda-latency-hiding.svg)
 
 This is called <mark>latency hiding through multithreading</mark>. It only works when the SM has enough ready warps to choose from.
 
@@ -75,7 +77,7 @@ Each SM contains:
 - **A large register file (256 KB)** that holds the variables of every resident thread. Because nothing has to be saved or restored, switching warps takes about one cycle.
 - **Shared memory / L1 cache**: small, fast on-chip memory that only threads on that SM can see.
 
-![Inside an A40 SM: 4 partitions, register files, CUDA cores and shared memory](/uploads/image-10.png)
+![Inside an A40 SM: 4 partitions, each with a warp scheduler, a 64 KB register file and 32 CUDA cores, plus shared memory / L1.](/uploads/cuda-sm-anatomy.svg)
 
 Three practical rules follow from this:
 
@@ -85,7 +87,7 @@ Three practical rules follow from this:
 
 You can watch the scheduler spread your blocks across SMs by reading the `%smid` register:
 
-```cpp mark={3}
+```c mark={3}
 __device__ unsigned int get_smid() {
     unsigned int smid;
     asm("mov.u32 %0, %%smid;" : "=r"(smid));
@@ -114,34 +116,11 @@ Run it twice and the blocks land on different SMs, in a different order.
 
 When you launch a kernel, you organize the work as a **grid** of **blocks**, and each block contains **threads**. The hardware runs threads in fixed groups of 32 called **warps**.
 
-```mermaid
-flowchart LR
-    subgraph SW["CUDA software"]
-        G["Grid<br/>(one kernel launch)"]
-        B["Block<br/>(e.g., 256 threads)"]
-        W["Warp<br/>(32 consecutive threads)"]
-        T["Thread<br/>(one element of work)"]
-    end
-
-    subgraph HW["NVIDIA A40 hardware"]
-        GPU["Entire GPU<br/>(84 SMs)"]
-        SM["One SM<br/>(the block stays here)"]
-        PART["One SM partition<br/>(warp scheduler)"]
-        CORE["CUDA core lane"]
-    end
-
-    G -->|"runs on"| GPU
-    B -->|"assigned whole to"| SM
-    W -->|"scheduled by"| PART
-    T -->|"executes on"| CORE
-
-    style SW fill:#e8e5ff,stroke:#777
-    style HW fill:#e3f8e5,stroke:#777
-```
+![Grid runs on the GPU, a block is assigned to one SM, a warp is scheduled by an SM partition, a thread executes on a CUDA core.](/uploads/cuda-software-hardware.svg)
 
 ### Example: myKernel<<<4, 256>>>
 
-```cpp
+```c
 myKernel<<<4, 256>>>();
 ```
 
@@ -163,7 +142,7 @@ The GPU gives each block to one SM, and that SM's warp schedulers run its 8 warp
 
 Every thread runs the same kernel code, so each one must work out which element is its own. For a 1D grid:
 
-```cpp
+```c
 int i = blockIdx.x * blockDim.x + threadIdx.x;
 ```
 
@@ -171,7 +150,7 @@ int i = blockIdx.x * blockDim.x + threadIdx.x;
 - `blockDim.x`: how many threads each block has.
 - `threadIdx.x`: this thread's position inside its block.
 
-![Global thread index: blocks of 4 threads covering 10 elements](/uploads/cuda-thread-index.png)
+![Global thread index: three blocks of 4 threads covering 10 elements; threads 10 and 11 do nothing.](/uploads/cuda-thread-index.svg)
 
 The number of blocks is rounded up so that every element gets a thread, so the last block usually has extra threads. Always guard with `if (i < n)`.
 
@@ -181,11 +160,7 @@ All 32 threads in a warp run **the same instruction at the same time**, each on 
 
 **Why 32?** It is a fixed hardware design choice. One instruction drives the 32 lanes of a partition, so the cost of fetching and decoding it is shared by 32 threads. In practice, choose block sizes that are multiples of 32, or part of a warp goes unused.
 
-**Warp divergence:** when threads in one warp take different sides of an `if/else`, the warp runs both sides one after the other, switching off the threads that didn't take each side.
-
-![Warp divergence: threads 0–15 run A, then threads 16–31 run B](/uploads/cuda-warp-divergence.png)
-
-Divergence only happens inside a warp. Different warps taking different branches costs nothing extra.
+What happens when threads in one warp take different sides of an `if`? That's **warp divergence**, covered in [Part 2](/posts/cuda-fundamentals-part-2/).
 
 ## Host and device memory
 
@@ -194,7 +169,7 @@ Divergence only happens inside a warp. Different warps taking different branches
 
 They have **separate memory spaces**, connected over PCIe.
 
-![Host and device memory connected by PCIe, and the five steps of a CUDA program](/uploads/cuda-host-device.png)
+![Host and device memory connected by PCIe, and the five steps of a CUDA program](/uploads/cuda-host-device.svg)
 
 ![Gemini Generated Image cc9bb77d0ef97e5f](/uploads/gemini-generated-image-cc9bb77d0ef97e5f.png)
 
@@ -204,7 +179,7 @@ They have **separate memory spaces**, connected over PCIe.
 
 Putting it all together, here is a complete vector addition:
 
-```cpp title="vector_add.cu" mark={2-3,17}
+```c title="vector_add.cu" mark={2-3,17}
 __global__ void add(const float* a, const float* b, float* c, int n) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) c[i] = a[i] + b[i];

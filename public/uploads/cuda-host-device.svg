@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 372" width="880" height="372" role="img">
+<title>Host and device memory</title><desc>The host (CPU and system RAM) and the device (GPU and VRAM) have separate memory, connected by PCIe Gen4 x16 at about 25 GB/s in practice, while the GPU reads its own VRAM at about 696 GB/s. A CUDA program allocates, copies in, launches, copies out and frees.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect width="880" height="372" fill="#ffffff"/>
+<rect x="40" y="24" width="300" height="220" rx="8" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="58" y="50" font-size="15" font-weight="700" fill="#111418">Host</text>
+<text class="s" x="58" y="68" font-size="12" fill="#5f6670">the CPU and its system RAM</text>
+<rect x="58" y="84" width="264" height="42" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="190" y="110" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">CPU</text>
+<line x1="190" y1="126" x2="190" y2="148" stroke="#d6dae0" stroke-width="2"/>
+<rect x="58" y="148" width="264" height="80" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="190" y="172" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">System RAM</text>
+<text class="m" x="190" y="194" font-size="12" fill="#111418" text-anchor="middle">malloc() → h_a</text>
+<text class="s" x="190" y="215" font-size="11.5" fill="#5f6670" text-anchor="middle">CPU can use h_a directly</text>
+<rect x="540" y="24" width="300" height="220" rx="8" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="558" y="50" font-size="15" font-weight="700" fill="#111418">Device</text>
+<text class="s" x="558" y="68" font-size="12" fill="#5f6670">the GPU and its own memory</text>
+<rect x="558" y="84" width="264" height="42" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="690" y="110" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">GPU · 84 SMs on an A40</text>
+<line x1="690" y1="126" x2="690" y2="148" stroke="#2552c4" stroke-width="3"/>
+<rect x="558" y="148" width="264" height="80" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="690" y="172" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">VRAM · 48 GB GDDR6</text>
+<text class="m" x="690" y="194" font-size="12" fill="#111418" text-anchor="middle">cudaMalloc() → d_a</text>
+<text class="s" x="690" y="215" font-size="11.5" fill="#5f6670" text-anchor="middle">CPU must not dereference d_a</text>
+<text class="s" x="698" y="141" font-size="11.5" font-weight="600" fill="#1f47ab">~696 GB/s</text>
+<line x1="340" y1="188" x2="540" y2="188" stroke="#2552c4" stroke-width="3"/>
+<text class="s" x="440" y="176" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">PCIe Gen4 x16</text>
+<text class="s" x="440" y="208" font-size="12" fill="#5f6670" text-anchor="middle">~25 GB/s in practice</text>
+<text class="s" x="40" y="282" font-size="13.5" font-weight="700" fill="#111418">Lifecycle of a CUDA program</text>
+<rect x="40" y="296" width="148" height="38" rx="5" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="m" x="114" y="320" font-size="12" font-weight="600" fill="#111418" text-anchor="middle">1. cudaMalloc</text>
+<text class="s" x="114" y="354" font-size="11.5" fill="#5f6670" text-anchor="middle">reserve GPU memory</text>
+<path d="M192 310 L200 315 L192 320 Z" fill="#5f6670"/>
+<rect x="204" y="296" width="148" height="38" rx="5" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="m" x="278" y="320" font-size="12" font-weight="600" fill="#111418" text-anchor="middle">2. cudaMemcpy</text>
+<text class="s" x="278" y="354" font-size="11.5" fill="#5f6670" text-anchor="middle">host → device</text>
+<path d="M356 310 L364 315 L356 320 Z" fill="#5f6670"/>
+<rect x="368" y="296" width="148" height="38" rx="5" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="m" x="442" y="320" font-size="12" font-weight="600" fill="#1f47ab" text-anchor="middle">3. kernel&lt;&lt;&lt;…&gt;&gt;&gt;</text>
+<text class="s" x="442" y="354" font-size="11.5" fill="#5f6670" text-anchor="middle">compute on the GPU</text>
+<path d="M520 310 L528 315 L520 320 Z" fill="#5f6670"/>
+<rect x="532" y="296" width="148" height="38" rx="5" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="m" x="606" y="320" font-size="12" font-weight="600" fill="#111418" text-anchor="middle">4. cudaMemcpy</text>
+<text class="s" x="606" y="354" font-size="11.5" fill="#5f6670" text-anchor="middle">device → host</text>
+<path d="M684 310 L692 315 L684 320 Z" fill="#5f6670"/>
+<rect x="696" y="296" width="148" height="38" rx="5" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="m" x="770" y="320" font-size="12" font-weight="600" fill="#111418" text-anchor="middle">5. cudaFree</text>
+<text class="s" x="770" y="354" font-size="11.5" fill="#5f6670" text-anchor="middle">release GPU memory</text>
+</svg>

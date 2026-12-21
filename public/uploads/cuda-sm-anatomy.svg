@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 372" width="880" height="372" role="img">
+<title>Inside an NVIDIA A40 streaming multiprocessor</title><desc>The A40 has 84 SMs sharing a 6 MB L2 cache and 48 GB of GDDR6 memory. Each SM has 4 partitions, each with a warp scheduler, a 64 KB register file and 32 CUDA cores, plus shared memory / L1 for the whole SM.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect width="880" height="372" fill="#ffffff"/>
+<text class="s" x="40" y="44" font-size="15" font-weight="700" fill="#111418">NVIDIA A40</text>
+<text class="s" x="40" y="62" font-size="12.5" fill="#5f6670">84 identical SMs</text>
+<rect x="40" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="80" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="80" width="16" height="16" rx="3" fill="#2552c4"/>
+<rect x="40" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="100" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="40" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="120" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="40" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="140" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="40" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="160" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="40" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="180" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="40" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="60" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="80" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="100" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="120" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="140" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="160" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="180" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="200" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="220" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="240" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="260" y="200" width="16" height="16" rx="3" fill="#e7e9ed"/>
+<rect x="40" y="232" width="236" height="40" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="158" y="249" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">L2 cache · 6 MB</text>
+<text class="s" x="158" y="264" font-size="11" fill="#5f6670" text-anchor="middle">shared by all SMs</text>
+<rect x="40" y="282" width="236" height="40" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="158" y="299" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">VRAM · 48 GB GDDR6</text>
+<text class="s" x="158" y="314" font-size="11" fill="#5f6670" text-anchor="middle">~696 GB/s, ~400 cycles away</text>
+<path d="M276 80 L308 26 M276 96 L308 346" stroke="#9fb1dd" stroke-dasharray="4 3" fill="none"/>
+<rect x="308" y="26" width="544" height="320" rx="8" fill="#ffffff" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="326" y="50" font-size="15" font-weight="700" fill="#111418">One SM</text>
+<text class="s" x="834" y="50" font-size="12.5" fill="#5f6670" text-anchor="end">4 partitions · 128 CUDA cores</text>
+<rect x="326" y="64" width="120" height="214" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="386" y="82" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">Partition 0</text>
+<rect x="334" y="92" width="104" height="36" rx="4" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="386" y="107" font-size="11.5" font-weight="600" fill="#1f47ab" text-anchor="middle">Warp scheduler</text>
+<text class="s" x="386" y="121" font-size="10.5" fill="#5f6670" text-anchor="middle">1 warp per cycle</text>
+<rect x="334" y="136" width="104" height="36" rx="4" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="386" y="151" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">Register file</text>
+<text class="s" x="386" y="165" font-size="10.5" fill="#5f6670" text-anchor="middle">64 KB</text>
+<rect x="335" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="348" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="361" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="374" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="387" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="400" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="413" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="426" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="335" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="348" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="361" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="374" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="387" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="400" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="413" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="426" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="335" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="348" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="361" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="374" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="387" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="400" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="413" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="426" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="335" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="348" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="361" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="374" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="387" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="400" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="413" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="426" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<text class="s" x="386" y="254" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">32 CUDA cores</text>
+<text class="s" x="386" y="268" font-size="10.5" fill="#5f6670" text-anchor="middle">one full warp wide</text>
+<rect x="454" y="64" width="120" height="214" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="514" y="82" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">Partition 1</text>
+<rect x="462" y="92" width="104" height="36" rx="4" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="514" y="107" font-size="11.5" font-weight="600" fill="#1f47ab" text-anchor="middle">Warp scheduler</text>
+<text class="s" x="514" y="121" font-size="10.5" fill="#5f6670" text-anchor="middle">1 warp per cycle</text>
+<rect x="462" y="136" width="104" height="36" rx="4" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="514" y="151" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">Register file</text>
+<text class="s" x="514" y="165" font-size="10.5" fill="#5f6670" text-anchor="middle">64 KB</text>
+<rect x="463" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="476" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="489" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="502" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="515" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="528" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="541" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="554" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="463" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="476" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="489" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="502" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="515" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="528" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="541" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="554" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="463" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="476" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="489" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="502" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="515" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="528" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="541" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="554" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="463" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="476" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="489" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="502" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="515" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="528" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="541" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="554" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<text class="s" x="514" y="254" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">32 CUDA cores</text>
+<text class="s" x="514" y="268" font-size="10.5" fill="#5f6670" text-anchor="middle">one full warp wide</text>
+<rect x="582" y="64" width="120" height="214" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="642" y="82" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">Partition 2</text>
+<rect x="590" y="92" width="104" height="36" rx="4" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="642" y="107" font-size="11.5" font-weight="600" fill="#1f47ab" text-anchor="middle">Warp scheduler</text>
+<text class="s" x="642" y="121" font-size="10.5" fill="#5f6670" text-anchor="middle">1 warp per cycle</text>
+<rect x="590" y="136" width="104" height="36" rx="4" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="642" y="151" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">Register file</text>
+<text class="s" x="642" y="165" font-size="10.5" fill="#5f6670" text-anchor="middle">64 KB</text>
+<rect x="591" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="604" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="617" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="630" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="643" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="656" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="669" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="682" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="591" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="604" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="617" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="630" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="643" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="656" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="669" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="682" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="591" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="604" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="617" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="630" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="643" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="656" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="669" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="682" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="591" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="604" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="617" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="630" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="643" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="656" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="669" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="682" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<text class="s" x="642" y="254" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">32 CUDA cores</text>
+<text class="s" x="642" y="268" font-size="10.5" fill="#5f6670" text-anchor="middle">one full warp wide</text>
+<rect x="710" y="64" width="120" height="214" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="770" y="82" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">Partition 3</text>
+<rect x="718" y="92" width="104" height="36" rx="4" fill="#eef1f8" stroke="#9fb1dd" stroke-width="1"/>
+<text class="s" x="770" y="107" font-size="11.5" font-weight="600" fill="#1f47ab" text-anchor="middle">Warp scheduler</text>
+<text class="s" x="770" y="121" font-size="10.5" fill="#5f6670" text-anchor="middle">1 warp per cycle</text>
+<rect x="718" y="136" width="104" height="36" rx="4" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="770" y="151" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">Register file</text>
+<text class="s" x="770" y="165" font-size="10.5" fill="#5f6670" text-anchor="middle">64 KB</text>
+<rect x="719" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="732" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="745" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="758" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="771" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="784" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="797" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="810" y="184" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="719" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="732" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="745" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="758" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="771" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="784" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="797" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="810" y="197" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="719" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="732" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="745" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="758" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="771" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="784" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="797" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="810" y="210" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="719" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="732" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="745" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="758" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="771" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="784" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="797" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<rect x="810" y="223" width="10" height="10" rx="2" fill="#2552c4"/>
+<text class="s" x="770" y="254" font-size="11.5" font-weight="600" fill="#111418" text-anchor="middle">32 CUDA cores</text>
+<text class="s" x="770" y="268" font-size="10.5" fill="#5f6670" text-anchor="middle">one full warp wide</text>
+<rect x="326" y="290" width="504" height="42" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="578" y="308" font-size="12.5" font-weight="600" fill="#111418" text-anchor="middle">Shared memory / L1 cache</text>
+<text class="s" x="578" y="323" font-size="11" fill="#5f6670" text-anchor="middle">fast, on-chip, visible only to blocks running on this SM</text>
+</svg>

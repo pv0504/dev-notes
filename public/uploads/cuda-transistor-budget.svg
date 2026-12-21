@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 318" width="880" height="318" role="img">
+<title>CPU and GPU transistor budgets</title><desc>A CPU spends its chip area on control logic and large caches around a few arithmetic units. A GPU spends it on many simple arithmetic units with small control and cache.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect width="880" height="318" fill="#ffffff"/>
+<text class="s" x="40" y="40" font-size="15" font-weight="700" fill="#111418">CPU</text>
+<text class="s" x="40" y="58" font-size="12.5" fill="#5f6670">A few fast cores: makes one thread fast</text>
+<text class="s" x="470" y="40" font-size="15" font-weight="700" fill="#111418">GPU</text>
+<text class="s" x="470" y="58" font-size="12.5" fill="#5f6670">Many simple cores: keeps thousands of threads moving</text>
+<rect x="40" y="74" width="370" height="196" rx="8" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<rect x="52" y="86" width="170" height="84" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="137" y="124" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">Control</text>
+<text class="s" x="137" y="142" font-size="11" fill="#5f6670" text-anchor="middle">branch prediction, out-of-order</text>
+<rect x="234" y="86" width="80" height="40" rx="5" fill="#2552c4"/>
+<text class="s" x="274" y="110.5" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">ALU</text>
+<rect x="318" y="86" width="80" height="40" rx="5" fill="#2552c4"/>
+<text class="s" x="358" y="110.5" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">ALU</text>
+<rect x="234" y="130" width="80" height="40" rx="5" fill="#2552c4"/>
+<text class="s" x="274" y="154.5" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">ALU</text>
+<rect x="318" y="130" width="80" height="40" rx="5" fill="#2552c4"/>
+<text class="s" x="358" y="154.5" font-size="12.5" font-weight="600" fill="#ffffff" text-anchor="middle">ALU</text>
+<rect x="52" y="182" width="346" height="76" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="225" y="216" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">Large caches</text>
+<text class="s" x="225" y="234" font-size="11" fill="#5f6670" text-anchor="middle">L1, L2, L3: avoid slow trips to main memory</text>
+<rect x="470" y="74" width="370" height="196" rx="8" fill="#ffffff" stroke="#d6dae0" stroke-width="1"/>
+<rect x="482" y="86" width="40" height="28" rx="4" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="502" y="104" font-size="10" fill="#5f6670" text-anchor="middle">ctrl</text>
+<rect x="530" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="551" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="572" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="593" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="614" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="635" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="656" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="677" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="698" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="719" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="740" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="761" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="782" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="803" y="86" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="482" y="122" width="40" height="28" rx="4" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="502" y="140" font-size="10" fill="#5f6670" text-anchor="middle">ctrl</text>
+<rect x="530" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="551" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="572" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="593" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="614" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="635" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="656" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="677" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="698" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="719" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="740" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="761" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="782" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="803" y="122" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="482" y="158" width="40" height="28" rx="4" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="502" y="176" font-size="10" fill="#5f6670" text-anchor="middle">ctrl</text>
+<rect x="530" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="551" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="572" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="593" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="614" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="635" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="656" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="677" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="698" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="719" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="740" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="761" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="782" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="803" y="158" width="17" height="28" rx="3" fill="#2552c4"/>
+<rect x="482" y="200" width="346" height="58" rx="6" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="655" y="225" font-size="13" font-weight="600" fill="#111418" text-anchor="middle">Small caches</text>
+<text class="s" x="655" y="243" font-size="11" fill="#5f6670" text-anchor="middle">plus high-bandwidth memory (A40: ~696 GB/s)</text>
+<rect x="40" y="290" width="12" height="12" rx="2.5" fill="#2552c4"/>
+<text class="s" x="59" y="300.5" font-size="12.5" fill="#111418">Arithmetic units</text>
+<rect x="170" y="290" width="12" height="12" rx="2.5" fill="#f4f5f7" stroke="#d6dae0" stroke-width="1"/>
+<text class="s" x="189" y="300.5" font-size="12.5" fill="#111418">Control and cache</text>
+</svg>

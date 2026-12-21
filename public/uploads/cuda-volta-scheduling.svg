@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 372" width="880" height="372" role="img">
+<title>Pre-Volta and Volta scheduling of a diverged warp</title><desc>Pre-Volta: all of path A, then all of path B, then a guaranteed re-join. Volta and later: parts of A and B can interleave, and lanes re-join only when the code calls __syncwarp(). In both, only one path issues at a time.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect width="880" height="372" fill="#ffffff"/>
+<text class="s" x="40" y="44" font-size="15" font-weight="700" fill="#111418">Pre-Volta</text><text class="s" x="840" y="44" font-size="13" fill="#5f6670" text-anchor="end">one program counter per warp</text>
+<rect x="200" y="64" width="464" height="30" rx="4" fill="#f4f5f7"/><text class="s" x="40" y="83.5" font-size="13" fill="#5f6670">Lanes on path A</text>
+<rect x="200" y="100" width="464" height="30" rx="4" fill="#f4f5f7"/><text class="s" x="40" y="119.5" font-size="13" fill="#5f6670">Lanes on path B</text>
+<rect x="200" y="64" width="110" height="30" rx="4" fill="#2552c4"/><text class="s" x="255.0" y="83.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">A · part 1</text>
+<rect x="318" y="64" width="110" height="30" rx="4" fill="#2552c4"/><text class="s" x="373.0" y="83.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">A · part 2</text>
+<rect x="436" y="100" width="110" height="30" rx="4" fill="#a95a17"/><text class="s" x="491.0" y="119.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">B · part 1</text>
+<rect x="554" y="100" width="110" height="30" rx="4" fill="#a95a17"/><text class="s" x="609.0" y="119.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">B · part 2</text>
+<rect x="672" y="64" width="168" height="66" rx="5" fill="#eef1f8" stroke="#9fb1dd"/>
+<text class="s" x="756.0" y="95.0" font-size="13.5" font-weight="600" fill="#111418" text-anchor="middle">All 32 lanes</text><text class="s" x="756.0" y="112.0" font-size="12" fill="#5f6670" text-anchor="middle">re-join guaranteed</text>
+<line x1="40" y1="168" x2="840" y2="168" stroke="#e3e6ea"/>
+<text class="s" x="40" y="204" font-size="15" font-weight="700" fill="#111418">Volta and later</text><text class="s" x="840" y="204" font-size="13" fill="#5f6670" text-anchor="end">one program counter per thread</text>
+<rect x="200" y="224" width="464" height="30" rx="4" fill="#f4f5f7"/><text class="s" x="40" y="243.5" font-size="13" fill="#5f6670">Lanes on path A</text>
+<rect x="200" y="260" width="464" height="30" rx="4" fill="#f4f5f7"/><text class="s" x="40" y="279.5" font-size="13" fill="#5f6670">Lanes on path B</text>
+<rect x="200" y="224" width="110" height="30" rx="4" fill="#2552c4"/><text class="s" x="255.0" y="243.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">A · part 1</text>
+<rect x="318" y="260" width="110" height="30" rx="4" fill="#a95a17"/><text class="s" x="373.0" y="279.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">B · part 1</text>
+<rect x="436" y="224" width="110" height="30" rx="4" fill="#2552c4"/><text class="s" x="491.0" y="243.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">A · part 2</text>
+<rect x="554" y="260" width="110" height="30" rx="4" fill="#a95a17"/><text class="s" x="609.0" y="279.5" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">B · part 2</text>
+<rect x="672" y="224" width="168" height="66" rx="5" fill="#eef1f8" stroke="#9fb1dd" stroke-dasharray="4 3"/>
+<text class="m" x="756.0" y="255.0" font-size="13.5" font-weight="600" fill="#111418" text-anchor="middle">__syncwarp()</text><text class="s" x="756.0" y="272.0" font-size="12" fill="#5f6670" text-anchor="middle">re-join on purpose</text>
+<line x1="200" y1="312" x2="834" y2="312" stroke="#5f6670" stroke-width="1.2"/><path d="M834 308 L841 312 L834 316 Z" fill="#5f6670"/><text class="s" x="200" y="330" font-size="12" fill="#5f6670">time</text>
+<text class="s" x="40" y="356" font-size="13" fill="#111418">In both cases only one path issues at a time, so divergence still runs the paths one after another.</text>
+</svg>
