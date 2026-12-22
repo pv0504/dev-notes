@@ -1,6 +1,6 @@
 ---
-title: "I Built an Object Pool in C++: What Broke and What I Learned"
-description: "Build a fixed-capacity object pool in C++ with placement new and an intrusive free list, and learn why trading systems avoid malloc on the hot path."
+title: "Object Pools in C++: Reusing Memory Without new"
+description: "Build a fixed-capacity object pool in C++ using placement new and an intrusive free list, and see why reusing memory beats calling malloc over and over."
 date: 2026-12-16
 category: "C++"
 tags: ["hft", "low-latency", "memory-management"]
@@ -12,8 +12,7 @@ tags: ["hft", "low-latency", "memory-management"]
 
 Finding memory is usually quick. Occasionally it has to wait for a lock or ask the operating system for more memory, and that one call takes far longer than normal.
 
-Those rare slow calls are called tail latency. A trading system cares about them because a slow call may
-land exactly when an important order arrives.
+Those rare slow calls are called tail latency. Programs that must respond in time, such as games, audio software and network servers, care about the slowest call, not the average one.
 
 
 ## 2. The Idea: Allocate All Memory at the Start
