@@ -338,6 +338,7 @@ html[data-font]:not([data-font='calibri']) .prose {
 }
 .prose .mermaid-diagram svg {
   max-width: 100%;
+  margin-inline: auto;
   height: auto;
 }
 .prose .mermaid-source {

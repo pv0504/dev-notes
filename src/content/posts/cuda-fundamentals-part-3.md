@@ -46,7 +46,7 @@ It looks that way until you divide by the number of threads. A full A40 holds 12
 
 Two surprises:
 
-- **The registers are the biggest memory on the chip**, 3.5× larger than L2. On a CPU they are the smallest. This is what makes the one-cycle warp switch from Part 1 possible: every waiting thread's variables stay on the chip.
+- **The registers are the biggest memory on the chip**, 3.5× larger than L2. On a CPU they are the smallest. The GPU needs this much because every resident warp keeps its variables in registers, even while it waits. Switching warps therefore saves and loads nothing, which is why it takes only about one cycle (Part 1).
 - **No thread has a useful cache of its own.** A CPU thread can keep a megabyte of its working data in cache. A GPU thread gets about 12 floats' worth of L2.
 
 So a CPU cache mostly helps a thread reuse *its own* data over time. On a GPU, the big wins come from **neighbouring threads using the same data at about the same time**. Nearly every rule below follows from that.
@@ -138,6 +138,48 @@ The third pattern moves **8× more data** for the same 32 floats. Vector add's 5
 
 Rule of thumb: **neighbouring threads should read neighbouring addresses.** The order inside the warp doesn't matter, only how many sectors it touches.
 
+### Why does a GPU need so many threads just to read memory?
+
+Bandwidth says how fast data arrives. Latency says how long each request takes. A request to GDDR6 takes hundreds of nanoseconds, and while it is on its way, the memory system can be working on many others. To keep the memory busy, enough requests must be on the way at every moment.
+
+That amount comes from **Little's law**, a rule from queueing theory:
+
+$$\text{bytes in flight} = \text{bandwidth} \times \text{latency}$$
+
+It's the same as a coffee shop. If 2 customers arrive per minute and each stays 30 minutes, there are 60 people inside on average.
+
+For the A40, with an assumed latency of 500 ns:
+
+$$696 \text{ GB/s} \times 500 \text{ ns} = 696 \times 10^9 \times 500 \times 10^{-9} \approx 348{,}000 \text{ bytes} \approx 348 \text{ KB}$$
+
+That is about 2,700 cache lines of 128 bytes that must **always** be on their way. A single thread waiting on a single load keeps only 4 bytes in flight. So how many threads does it take?
+
+| Each thread keeps in flight | Threads needed | Per SM (of 1,536 max) |
+|---|---:|---:|
+| one `float` (4 bytes) | 348,000 ÷ 4 = 87,000 | about 1,040 |
+| one `float4` (16 bytes) | 348,000 ÷ 16 = 21,750 | about 260 |
+
+With one float per thread, you need about two-thirds of all the threads the A40 can hold, only to keep its memory busy. With fewer threads, the memory sits partly idle while every thread waits, and no single thread can go faster.
+
+This is **latency hiding** from Part 1, now with numbers. A warp that is waiting costs nothing, because its registers stay on the chip. So the GPU keeps tens of thousands of threads resident, each waiting on its own load, and together they keep enough bytes on the way.
+
+It also explains the two ways out when you can't have that many threads: let each thread load more at once (`float4`), or have each thread issue several independent loads before using any of them.
+
+### Why can't a single block fill the memory?
+
+A block runs on one SM and has at most 1,024 threads. Turn Little's law around:
+
+$$\text{bandwidth} = \frac{\text{bytes in flight}}{\text{latency}}$$
+
+| Each thread keeps in flight | One block keeps in flight | Bandwidth | Share of 696 GB/s |
+|---|---:|---:|---:|
+| one `float` (4 bytes) | 4 KB | 4 KB ÷ 500 ns ≈ 8 GB/s | about 1% |
+| one `float4` (16 bytes) | 16 KB | 16 KB ÷ 500 ns ≈ 33 GB/s | about 5% |
+
+Meanwhile the other 83 SMs sit idle. More independent loads per thread help a little, but registers and the SM's own path to memory limit how much one SM can keep in flight. **Memory bandwidth needs many SMs, so it needs many blocks.**
+
+This matters for LLM inference. When a model generates text, each new token's attention reads that sequence's whole KV cache. With one block per sequence and head, a single request on a model with 8 KV heads gives only 8 blocks for 84 SMs. So decode-attention kernels split each sequence's KV cache into chunks, one block per chunk, and add a small final step that merges the partial softmax results. This is known as **split-KV** (or Flash-Decoding).
+
 ### What is alignment, and when can I get it wrong?
 
 An address is **aligned** when it is a multiple of some size. Two different sizes matter here:
@@ -182,46 +224,105 @@ One thread computes one element of C, from a row of A and a column of B:
 
 $$C_{row,\,col} = \sum_{k} A_{row,\,k} \times B_{k,\,col}$$
 
-Every element in a row of C needs the **same row of A**. Give each its own thread, and they all ask global memory for the same numbers.
+![Matrix multiplication without shared memory: the thread for C at (row, col) reads the whole of row "row" of A and the whole of column "col" of B.](/uploads/cuda-matmul-without-shared.webp)
+*Image: NVIDIA, CUDA C++ Programming Guide, Figure 8*
 
-The fix is to work in tiles. A block of 16 × 16 threads computes one 16 × 16 tile of C, loading matching tiles of A and B into shared memory as it goes:
+The code follows the picture directly. A small `Matrix` struct holds the width, height and a pointer to the elements:
 
-![A block computes one tile of C by walking along a row of tiles in A and a column of tiles in B. Each step loads two tiles into shared memory, waits, multiplies, and waits.](/uploads/cuda-matmul-tiles.svg)
+> [!DETAILS] The simple kernel
+> ```c
+> struct Matrix { int width, height, stride; float* elements; };
+>
+> __global__ void MatMulKernel(Matrix A, Matrix B, Matrix C) {
+>     int row = blockIdx.y * blockDim.y + threadIdx.y;
+>     int col = blockIdx.x * blockDim.x + threadIdx.x;
+>     float sum = 0.0f;
+>     for (int e = 0; e < A.width; ++e)           // whole row × whole column
+>         sum += A.elements[row * A.width + e]
+>              * B.elements[e * B.width + col];
+>     C.elements[row * C.width + col] = sum;
+> }
+> ```
+
+Nothing is wrong with the result. The problem is who asks for what. Take a 16 × 16 block: its 16 threads in one row of C all need the **same row of A**, and its 16 threads in one column all need the **same column of B**. Each of them reads those numbers from global memory on its own.
+
+### How does tiling fix it?
+
+A block of 16 × 16 threads computes one 16 × 16 tile of C, called C<sub>sub</sub>. The yellow strips in the figure are the row of tiles in A and the column of tiles in B that it needs. It walks along them one pair of tiles at a time:
+
+1. **Load:** every thread copies one element of the A tile and one of the B tile into shared memory.
+2. **Wait** until the whole block has loaded.
+3. **Multiply:** every thread does 16 multiply-adds, reading only shared memory.
+4. **Wait** again, so nobody overwrites a tile someone is still reading.
+
+![Matrix multiplication with shared memory: a block computes a BLOCK_SIZE × BLOCK_SIZE tile Csub, using a row of tiles from A (blockRow) and a column of tiles from B (blockCol).](/uploads/cuda-matmul-with-shared.webp)
+*Image: NVIDIA, CUDA C++ Programming Guide, Figure 9*
 
 It's like 256 students who each fetch one page from the library and put it on a shared table, instead of each fetching every page.
 
+The code uses three small helpers. `GetSubMatrix(A, r, c)` returns tile (r, c) of A as another `Matrix`: a pointer to its top-left element, 16 × 16 in size, with the **same stride** (row length) as the full matrix. Nothing is copied. `GetElement` and `SetElement` read and write one element of such a tile through that stride. That is why the struct carries `stride` as well as `width`.
+
 > [!DETAILS] The tiled kernel
 > ```c
-> constexpr int T = 16;                // n is a multiple of T
+> #define BLOCK_SIZE 16             // widths are multiples of 16
 >
-> __global__ void matmul(const float* A, const float* B, float* C, int n) {
->     __shared__ float As[T][T], Bs[T][T];  // 2 KB
->     int tx = threadIdx.x, ty = threadIdx.y;
->     int row = blockIdx.y * T + ty, col = blockIdx.x * T + tx;
+> __global__ void MatMulKernel(Matrix A, Matrix B, Matrix C) {
+>     int blockRow = blockIdx.y, blockCol = blockIdx.x;
+>     int row = threadIdx.y, col = threadIdx.x;   // inside the tile
+>     Matrix Csub = GetSubMatrix(C, blockRow, blockCol);
 >     float sum = 0.0f;
 >
->     for (int m = 0; m < n / T; ++m) {
->         As[ty][tx] = A[row * n + m * T + tx];  // 1. load
->         Bs[ty][tx] = B[(m * T + ty) * n + col];
->         __syncthreads();                     // 2. wait
->         for (int k = 0; k < T; ++k)          // 3. multiply
->             sum += As[ty][k] * Bs[k][tx];
->         __syncthreads();                     // 4. wait
+>     for (int m = 0; m < A.width / BLOCK_SIZE; ++m) {
+>         Matrix Asub = GetSubMatrix(A, blockRow, m);
+>         Matrix Bsub = GetSubMatrix(B, m, blockCol);
+>         __shared__ float As[BLOCK_SIZE][BLOCK_SIZE];
+>         __shared__ float Bs[BLOCK_SIZE][BLOCK_SIZE];
+>
+>         As[row][col] = GetElement(Asub, row, col);  // 1. load
+>         Bs[row][col] = GetElement(Bsub, row, col);
+>         __syncthreads();                            // 2. wait
+>         for (int e = 0; e < BLOCK_SIZE; ++e)        // 3. multiply
+>             sum += As[row][e] * Bs[e][col];
+>         __syncthreads();                            // 4. wait
 >     }
->     C[row * n + col] = sum;
+>     SetElement(Csub, row, col, sum);
 > }
 >
-> // matmul<<<dim3(n / T, n / T), dim3(T, T)>>>(A, B, C, n);
+> // dim3 block(BLOCK_SIZE, BLOCK_SIZE);
+> // dim3 grid(B.width / block.x, A.height / block.y);
+> // MatMulKernel<<<grid, block>>>(A, B, C);
 > ```
 
-What does it save, per block?
+### How much global memory traffic does it save?
 
-| | Floats read from global memory |
-|---|---:|
-| Simple: 256 threads × (a row + a column) | 512 × n |
-| Tiled: 512 per step × n / 16 steps | 32 × n |
+Count the floats one block reads from global memory. Take square n × n matrices and 16 × 16 = 256 threads per block.
 
-**16× fewer**, matching the tile width. Don't expect a 16× speedup, though. The caches were already catching some of the simple version's repeats.
+**Simple version.** Each thread reads a full row of A (n floats) and a full column of B (n floats):
+
+$$256 \text{ threads} \times 2n = 512n \text{ floats per block}$$
+
+**Tiled version.** In one step of the loop, each thread loads one float of A and one of B:
+
+$$256 \text{ threads} \times 2 = 512 \text{ floats per step}$$
+
+To cover a row of length n, it needs n / 16 steps:
+
+$$512 \times \frac{n}{16} = 32n \text{ floats per block}$$
+
+So the traffic falls from 512n to 32n, which is **16× less**. The 16 is the tile width: in the simple version, each value a block needs was fetched by 16 of its threads. In the tiled version, it is fetched once and shared.
+
+With real numbers, n = 1024:
+
+| | Simple | Tiled |
+|---|---:|---:|
+| Floats per block | 512 × 1024 = 524,288 (2 MB) | 32 × 1024 = 32,768 (128 KB) |
+| Blocks in the grid | (1024 / 16)² = 4,096 | 4,096 |
+| Floats for the whole grid | 2,147 million (8.6 GB) | 134 million (537 MB) |
+| Times each element of A is read | 1,024 | 64 |
+
+A and B together are only 8 MB. Even the tiled version reads each element 64 times, once for each block in the same row of tiles. Bigger tiles would cut that further, at the cost of more shared memory per block.
+
+Don't expect a 16× speedup, though. L1 and L2 were already catching some of the simple version's repeats. Tiling turns that luck into a guarantee.
 
 Vector add gains nothing from this trick. Each value is used once, so there is nothing to share.
 
@@ -288,6 +389,30 @@ And choosing where to put something:
 - A few settings every thread reads → **constant**.
 - **Local** is never a choice. If it shows up, find out why.
 
+## What does an A40 measure?
+
+I ran a STREAM-style benchmark on the A40. **Copy** is `b[i] = a[i]`, and **Triad** is `a[i] = b[i] + s * c[i]`. "Size" is the size of each array:
+
+| Size | Copy | Triad | Arrays live in |
+|---:|---:|---:|---|
+| 1 MB | 694 GB/s | 960 GB/s | L2 |
+| 2 MB | 1,050 GB/s | 1,097 GB/s | L2 |
+| 4–16 MB | 523–655 GB/s | 543–561 GB/s | partly L2, partly DRAM |
+| 32–512 MB | 262–280 GB/s | 264–336 GB/s | DRAM |
+
+The steps follow the hierarchy. Up to 2 MB, every array fits in the 6 MB L2. From 4 MB, a copy's two arrays need 8 MB, more than L2 holds. From 32 MB, nearly every byte comes from GDDR6.
+
+### Why is 1 MB slower than 2 MB, when both fit in L2?
+
+Each kernel launch has a fixed cost of a few microseconds, however little data it moves:
+
+$$\text{time} = \text{fixed cost} + \frac{\text{bytes}}{\text{bandwidth}}$$
+
+Doubling the copy from 1 MB to 2 MB raised the time only from 0.060 ms to 0.080 ms, not to 0.120 ms. Much of the 1 MB time was fixed cost, not data moving, so its GB/s comes out too low. To measure small sizes properly, run the kernel many times between the timer events and divide.
+
+> [!WARNING] My DRAM number is low
+> 265–280 GB/s is only about 40% of the 696 GB/s on the spec sheet. Other jobs were sharing the GPU, so I'll treat this as a lower bound until I can retest on an idle GPU.
+
 ## Back to the 0.16%
 
 Vector add's math units are waiting for GDDR6, and no clever placement can fix that. Each number is used once, so all 12 bytes have to cross the chip boundary. The kernel is **bandwidth-limited**.
@@ -311,6 +436,11 @@ That's the question to ask about any kernel, before you optimise anything: **how
 
 
 
-*The A40 speeds here are peak figures calculated from its specifications, not my own measurements. The V100 results are NVIDIA's.*
+*The STREAM results are my own measurements on a shared A40. The other A40 speeds are peak figures calculated from its specifications. The V100 results are NVIDIA's.*
 
-*References: Mike Giles, [CUDA Lecture 2](https://people.maths.ox.ac.uk/gilesm/cuda/lecs/lec2.pdf); NVIDIA [CUDA C++ Programming Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf), Memory Hierarchy, Shared Memory and Device Memory Accesses; NVIDIA [CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Best_Practices_Guide.pdf), Device Memory Spaces; NVIDIA [GA102 whitepaper](https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf).*
+**References**
+
+- Mike Giles, [CUDA Lecture 2](https://people.maths.ox.ac.uk/gilesm/cuda/lecs/lec2.pdf)
+- NVIDIA, [CUDA C++ Programming Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf): Memory Hierarchy, Shared Memory and Device Memory Accesses
+- NVIDIA, [CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Best_Practices_Guide.pdf): Device Memory Spaces
+- NVIDIA, [GA102 whitepaper](https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.pdf)

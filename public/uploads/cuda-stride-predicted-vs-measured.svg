@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" width="880" height="400" role="img">
+<title>Copy with stride on a V100: sector-count prediction vs NVIDIA's measurement</title>
+<desc>Prediction: 780 GB/s divided by min(stride, 8), flat at about 98 GB/s from stride 8. NVIDIA's measured curve falls faster: about 275 GB/s at stride 2, about 70 at stride 8, and about 42 to 47 GB/s from stride 14 to 32.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect width="880" height="400" fill="#ffffff"/>
+<text class="s" x="40" y="24" font-size="15" font-weight="700" fill="#111418">Copy with stride, V100: what sector counting predicts vs what NVIDIA measured</text>
+<line x1="80" y1="330.0" x2="760" y2="330.0" stroke="#e3e6ea" stroke-width="1"/>
+<text class="s" x="72" y="334.0" font-size="11.5" fill="#5f6670" text-anchor="end">0</text>
+<line x1="80" y1="260.0" x2="760" y2="260.0" stroke="#e3e6ea" stroke-width="1"/>
+<text class="s" x="72" y="264.0" font-size="11.5" fill="#5f6670" text-anchor="end">200</text>
+<line x1="80" y1="190.0" x2="760" y2="190.0" stroke="#e3e6ea" stroke-width="1"/>
+<text class="s" x="72" y="194.0" font-size="11.5" fill="#5f6670" text-anchor="end">400</text>
+<line x1="80" y1="120.0" x2="760" y2="120.0" stroke="#e3e6ea" stroke-width="1"/>
+<text class="s" x="72" y="124.0" font-size="11.5" fill="#5f6670" text-anchor="end">600</text>
+<line x1="80" y1="50.0" x2="760" y2="50.0" stroke="#e3e6ea" stroke-width="1"/>
+<text class="s" x="72" y="54.0" font-size="11.5" fill="#5f6670" text-anchor="end">800</text>
+<text class="s" x="72" y="36" font-size="11.5" fill="#5f6670" text-anchor="end">GB/s</text>
+<text class="s" x="80.0" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">1</text>
+<text class="s" x="101.9" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">2</text>
+<text class="s" x="145.8" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">4</text>
+<text class="s" x="233.5" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">8</text>
+<text class="s" x="409.0" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">16</text>
+<text class="s" x="584.5" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">24</text>
+<text class="s" x="760.0" y="348" font-size="11.5" fill="#5f6670" text-anchor="middle">32</text>
+<text class="s" x="420.0" y="368" font-size="12" fill="#5f6670" text-anchor="middle">stride (floats)</text>
+<polyline points="80.0,57.0 101.9,193.5 123.9,239.0 145.8,261.8 167.7,275.4 189.7,284.5 211.6,291.0 233.5,295.9 255.5,295.9 277.4,295.9 299.4,295.9 321.3,295.9 343.2,295.9 365.2,295.9 387.1,295.9 409.0,295.9 431.0,295.9 452.9,295.9 474.8,295.9 496.8,295.9 518.7,295.9 540.6,295.9 562.6,295.9 584.5,295.9 606.5,295.9 628.4,295.9 650.3,295.9 672.3,295.9 694.2,295.9 716.1,295.9 738.1,295.9 760.0,295.9" fill="none" stroke="#8a929c" stroke-width="2" stroke-dasharray="6 4"/>
+<polyline points="80.0,57.0 101.9,233.8 123.9,265.2 145.8,281.0 167.7,289.8 189.7,296.8 211.6,302.0 233.5,305.5 255.5,308.3 277.4,309.7 299.4,310.1 321.3,312.5 343.2,312.5 365.2,313.6 387.1,314.2 409.0,313.6 431.0,314.2 452.9,314.6 474.8,315.3 496.8,315.3 518.7,314.6 540.6,314.6 562.6,315.3 584.5,314.9 606.5,314.6 628.4,314.6 650.3,315.3 672.3,314.9 694.2,315.3 716.1,315.3 738.1,315.3 760.0,314.6" fill="none" stroke="#2552c4" stroke-width="2"/>
+<circle cx="80.0" cy="57.0" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="101.9" cy="233.8" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="123.9" cy="265.2" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="145.8" cy="281.0" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="167.7" cy="289.8" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="189.7" cy="296.8" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="211.6" cy="302.0" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="233.5" cy="305.5" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="255.5" cy="308.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="277.4" cy="309.7" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="299.4" cy="310.1" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="321.3" cy="312.5" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="343.2" cy="312.5" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="365.2" cy="313.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="387.1" cy="314.2" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="409.0" cy="313.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="431.0" cy="314.2" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="452.9" cy="314.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="474.8" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="496.8" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="518.7" cy="314.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="540.6" cy="314.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="562.6" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="584.5" cy="314.9" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="606.5" cy="314.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="628.4" cy="314.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="650.3" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="672.3" cy="314.9" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="694.2" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="716.1" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="738.1" cy="315.3" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="760.0" cy="314.6" r="3" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="768" y="299.9" font-size="12" fill="#111418">predicted</text>
+<text class="s" x="768" y="326.6" font-size="12" fill="#111418">measured</text>
+<text class="s" x="111.9" y="187.5" font-size="11.5" fill="#5f6670">predicted 390 (½)</text>
+<text class="s" x="111.9" y="249.8" font-size="11.5" fill="#5f6670">measured ~275</text>
+<text class="s" x="233.5" y="285.7" font-size="11.5" fill="#5f6670">flat from stride 8: ~98</text>
+<text class="s" x="40" y="388" font-size="11" fill="#5f6670">Measured values are approximate, read off Figure 7 of NVIDIA's CUDA C++ Best Practices Guide. Prediction = 780 GB/s ÷ min(stride, 8).</text>
+</svg>

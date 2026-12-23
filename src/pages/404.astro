@@ -4,6 +4,14 @@ import Icon from '@/components/Icon.astro';
 import { url } from '@/lib/url';
 ---
 <BaseLayout title="Page not found">
+  {/* Typing /admin after any address (…/categories/admin) opens the admin. */}
+  <script is:inline slot="head" define:vars={{ admin: url('/admin/') }}>
+    const path = location.pathname.replace(/\/*$/, '/');
+    if (path.endsWith('/admin/') && path !== admin) {
+      document.documentElement.hidden = true;
+      location.replace(admin);
+    }
+  </script>
   <section class="container nf">
     <p class="term"><span class="p">$</span> ./journal --page={Astro.url.pathname}<br /><span class="err">error: no such page</span></p>
     <h1 class="page-title">Page not found.</h1>

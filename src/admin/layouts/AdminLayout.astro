@@ -7,6 +7,8 @@ import '@/styles/prose.css';
 import 'katex/dist/katex.min.css';
 import '../styles/admin.css';
 import { SITE } from '@/site.config';
+import ReloadIfStale from '@/components/ReloadIfStale.astro';
+import ReaderSettings from '@/components/ReaderSettings.astro';
 import { url } from '@/lib/url';
 
 interface Props {
@@ -19,16 +21,12 @@ const { title, page } = Astro.props;
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
+    <ReloadIfStale />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{title} · {SITE.title} Admin</title>
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
-    <script is:inline>
-      (() => {
-        const stored = localStorage.getItem('theme');
-        document.documentElement.dataset.theme = stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-      })();
-    </script>
+    <ReaderSettings />
   </head>
   <body data-page={page} data-base={import.meta.env.BASE_URL}>
     <header class="adm-bar">

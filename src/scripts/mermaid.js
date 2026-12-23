@@ -1,6 +1,7 @@
 // Draws the diagrams that src/plugins/remark-mermaid.mjs leaves in a page.
 // Mermaid is large, so it is only downloaded on pages that contain a diagram.
 // Diagrams follow the site's light/dark theme and are redrawn when it changes.
+// Diagrams with the class "sketch" (```mermaid sketch) are drawn hand-drawn, in Excalidraw's font.
 const SELECTOR = '.mermaid-diagram';
 const CACHE_MAX = 40;
 
@@ -31,20 +32,28 @@ function showError(el, source, err) {
 async function draw(els) {
   mermaidPromise ??= import('mermaid').then((m) => m.default);
   const mermaid = await mermaidPromise;
+  if (els.some((el) => el.classList.contains('sketch'))) await document.fonts?.load('16px Excalifont');
   await document.fonts?.ready;   // Mermaid measures label text, so wait for the web fonts
   const theme = themeNow();
-  mermaid.initialize({ startOnLoad: false, theme, securityLevel: 'strict', fontFamily: getComputedStyle(document.body).fontFamily });
+  const config = (sketch) => ({
+    startOnLoad: false, theme, securityLevel: 'strict',
+    ...(sketch
+      ? { look: 'handDrawn', handDrawnSeed: 1, fontFamily: 'Excalifont, cursive', flowchart: { wrappingWidth: 420 } }   // fixed seed: the same wobble on every visit
+      : { look: 'classic', fontFamily: getComputedStyle(document.body).fontFamily }),
+  });
 
   for (const el of els) {
     if (!el.isConnected) continue;
     el.dataset.source ??= el.querySelector('.mermaid-source')?.textContent ?? '';
     const source = el.dataset.source;
     if (el.dataset.drawn === theme) continue;
-    const key = `${theme}\n${source}`;
+    const sketch = el.classList.contains('sketch');
+    const key = `${theme}\n${sketch}\n${source}`;
     const id = `mermaid-${++seq}`;
     try {
       let svg = cache.get(key);
       if (!svg) {
+        mermaid.initialize(config(sketch));
         ({ svg } = await mermaid.render(id, source));
         remember(key, svg);
       }

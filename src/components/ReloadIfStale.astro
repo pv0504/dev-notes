@@ -1,0 +1,19 @@
+---
+// Each deploy renames the CSS and JS files and deletes the old ones, but a browser may keep a page
+// for up to 10 minutes (GitHub Pages). Such a page asks for files that are gone and shows up unstyled.
+// When that happens, reload to get the current page. At most once a minute, so it can never loop.
+// Must come first in <head>, before the files it watches.
+---
+<script is:inline>
+  addEventListener('error', (e) => {
+    const el = e.target;
+    const file = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement && el.rel === 'stylesheet' ? el.href : '';
+    // Only while the page is still opening, so it never interrupts someone writing in the editor.
+    if (!file.includes('/_astro/') || document.readyState === 'complete') return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('staleReload')) < 60000) return;
+      sessionStorage.setItem('staleReload', String(Date.now()));
+    } catch { return; }
+    location.reload();
+  }, true);
+</script>

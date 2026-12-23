@@ -114,7 +114,8 @@ export async function mount({ app, backend }) {
   const moreToolsBtn = tb('More ▾', 'More formatting: highlight, footnote, divider…', () => openMenu(moreToolsBtn, [
     ['Highlighted text', () => cm.wrap('<mark>', '</mark>', 'highlighted')], ['Keyboard key', () => cm.wrap('<kbd>', '</kbd>', 'Ctrl')],
     ['Superscript', () => cm.wrap('<sup>', '</sup>', '2')], ['Subscript', () => cm.wrap('<sub>', '</sub>', 'i')],
-    ['Footnote', () => cm.insertFootnote()], ['Divider line', () => cm.insertBlock('---')]]), 'tb-text');
+    ['Footnote', () => cm.insertFootnote()], ['Divider line', () => cm.insertBlock('---')],
+    ['Hand-drawn diagram', () => cm.insertBlock('```mermaid sketch\nflowchart TD\n  A[Start] --> B{Is it working?}\n  B -- Yes --> C[Ship it]\n  B -- No --> D[Fix it] --> B\n```')]]), 'tb-text');
   const viewBtns = ['editor', 'split', 'preview'].map((v) => tb({ editor: 'Write', split: 'Split', preview: 'Preview' }[v], `${{ editor: 'Write', split: 'Split', preview: 'Preview' }[v]} view (${modKey}+\\ cycles)`, () => { split.dataset.view = v; syncViewBtns(); }, 'tb-seg'));
   const syncViewBtns = () => viewBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(['editor', 'split', 'preview'][i] === split.dataset.view)));
   toolbar.append(

@@ -1,0 +1,13 @@
+---
+// Applies the saved theme, fonts and text size before first paint, on the site and in the admin.
+// They are chosen with the theme button and the "Aa" menu (FontPicker.astro) and kept in localStorage.
+---
+<script is:inline>
+  (() => {
+    const { dataset } = document.documentElement;
+    dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    dataset.font = localStorage.getItem('font') || 'calibri';
+    dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
+    dataset.textSize = localStorage.getItem('textSize') || 'medium';
+  })();
+</script>

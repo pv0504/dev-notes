@@ -7,6 +7,8 @@ import Sidebar from '@/components/Sidebar.astro';
 import Topbar from '@/components/Topbar.astro';
 import Footer from '@/components/Footer.astro';
 import SearchModal from '@/components/SearchModal.astro';
+import ReloadIfStale from '@/components/ReloadIfStale.astro';
+import ReaderSettings from '@/components/ReaderSettings.astro';
 
 interface Props {
   title?: string;
@@ -23,6 +25,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
+    <ReloadIfStale />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -42,17 +45,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
     <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)" />
-    <script is:inline>
-      (() => {
-        const stored = localStorage.getItem('theme');
-        const theme = stored || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        document.documentElement.dataset.theme = theme;
-        // Reader's fonts and text size, set before first paint (see FontPicker.astro)
-        document.documentElement.dataset.font = localStorage.getItem('font') || 'calibri';
-        document.documentElement.dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
-        document.documentElement.dataset.textSize = localStorage.getItem('textSize') || 'medium';
-      })();
-    </script>
+    <ReaderSettings />
     {import.meta.env.PROD && SITE.goatcounter && (
       <script is:inline async src="https://gc.zgo.at/count.js" data-goatcounter={`https://${SITE.goatcounter}.goatcounter.com/count`}></script>
     )}

@@ -108,7 +108,9 @@ test('every code fence in the existing posts is understood and rebuilds equivale
       const model = parseFenceInfo(info); count++;
       if (info.includes(' ')) withOptions++;
       assert.deepEqual(parseFenceInfo(buildFenceInfo(model)), model, `${slug}: ${info}`);
-      assert.deepEqual(model.extra, [], `${slug}: unrecognised options in "${info}"`);
+      // `sketch` on a mermaid block is read by remark-mermaid (hand-drawn diagram), not by Expressive Code.
+      const extra = model.lang === 'mermaid' ? model.extra.filter((o) => o !== 'sketch') : model.extra;
+      assert.deepEqual(extra, [], `${slug}: unrecognised options in "${info}"`);
     }
   }
   assert.ok(count > 40 && withOptions > 8, `checked ${count} fences (${withOptions} with options)`);
