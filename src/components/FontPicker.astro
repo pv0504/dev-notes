@@ -7,7 +7,6 @@ const groups = [
     legend: 'Text',
     options: [
       { value: 'calibri', label: 'Calibri Light', family: "'Reader Calibri', sans-serif" },
-      { value: 'sans', label: 'Sans-serif', family: "'Source Sans 3 Variable', sans-serif" },
       { value: 'inter', label: 'Inter', family: "'Inter Variable', sans-serif" },
       { value: 'lora', label: 'Lora', family: "'Lora Variable', serif" },
       { value: 'comic', label: 'Comic Sans', family: "'Reader Comic', cursive" },
@@ -70,6 +69,15 @@ const sizes = [
       place();
     });
   });
+  // A saved choice that is no longer offered (a removed font) falls back to the group's default.
+  for (const name of ['font', 'codeFont', 'textSize']) {
+    const inputs = [...menu.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
+    if (inputs.some((i) => i.checked)) continue;
+    const fallback = inputs.find((i) => i.defaultChecked) ?? inputs[0];
+    fallback.checked = true;
+    root.dataset[name] = fallback.value;
+    localStorage.removeItem(name);
+  }
 
   // Open just below the button, right edges aligned, but never off the left of the screen.
   const place = () => {

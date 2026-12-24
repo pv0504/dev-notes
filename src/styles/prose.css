@@ -79,7 +79,7 @@ html[data-font]:not([data-font='calibri']) .prose {
 
 .prose strong {
   color: var(--text);
-  font-weight: 650;
+  font-weight: var(--strong-weight, 650);   /* set per font in fonts.css */
 }
 
 .prose a:not(.heading-anchor) {

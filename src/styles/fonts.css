@@ -28,6 +28,22 @@
   font-display: swap;
   src: local('Calibri Light Italic'), local('Calibri-LightItalic'), url('@fontsource/lato/files/lato-latin-300-italic.woff2') format('woff2');
 }
+/* A lighter bold for bold words in articles (font-weight 550, see --strong-weight): Calibri Regular,
+   or Lato Regular. Headings still ask for 600+ and get the real Bold below. */
+@font-face {
+  font-family: 'Reader Calibri';
+  font-weight: 550;
+  font-style: normal;
+  font-display: swap;
+  src: local('Calibri'), local('Calibri Regular'), url('@fontsource/lato/files/lato-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reader Calibri';
+  font-weight: 550;
+  font-style: italic;
+  font-display: swap;
+  src: local('Calibri Italic'), local('Calibri-Italic'), url('@fontsource/lato/files/lato-latin-400-italic.woff2') format('woff2');
+}
 @font-face {
   font-family: 'Reader Calibri';
   font-weight: 700;
@@ -133,10 +149,11 @@
 
 /* The reader's choice from the "Aa" menu (components/FontPicker.astro). Calibri Light and
    Consolas are the defaults, set in global.css. A font is only downloaded once it is used. */
-html[data-font='sans'] { --font-serif: 'Source Sans 3 Variable', system-ui, sans-serif; }
-html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif; }
-html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; }
-html[data-font='comic'] { --font-serif: 'Reader Comic', 'Comic Sans MS', cursive; }
+/* --strong-weight: how heavy bold words in articles are. Kept a little light for these fonts. */
+:root { --strong-weight: 550; }
+html[data-font='inter'] { --font-serif: 'Inter Variable', system-ui, sans-serif; --strong-weight: 560; }
+html[data-font='lora'] { --font-serif: 'Lora Variable', Georgia, serif; --strong-weight: 560; }
+html[data-font='comic'] { --font-serif: 'Reader Comic', 'Comic Sans MS', cursive; --strong-weight: 650; }
 html[data-code-font='jetbrains'] { --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace; }
 /* Text size: sizes across the site are in rem, so changing the root size scales every page. */
 html[data-text-size='small'] { font-size: 90%; }
