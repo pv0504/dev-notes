@@ -445,9 +445,142 @@ So the last digits can differ, and neither result is a bug. What follows from th
 - **The tree is usually more accurate.** A loop keeps adding small values to a growing total, which is the 2²⁴ problem. A tree adds numbers of similar size, so rounding error grows with log₂ N rather than N.
 - **A fixed order gives the same answer every run.** A shuffle tree always adds in the same order. `atomicAdd` from many blocks adds in whatever order they finish, so the last bits can change between runs.
 
+## Warp shuffles: measured on my A40
+
+GPU idle, everything checked against a CPU result (integers, so the checks are exact).
+
+### Who holds the answer?
+
+32 values summing to −9, reduced with `down`:
+
+```
+lanes 0..7:  -9  8  2  19  13  7  24  18
+```
+
+Lane 0 has the total; the rest are partial sums. The XOR version passed with the total on all 32 lanes.
+
+### How long does one warp sum take?
+
+One warp, 1,000 reductions in a row, each one's input depending on the last result, timed with `clock64()`:
+
+| Version | Cycles per reduction |
+|---|---:|
+| Shuffle XOR | 150 |
+| Shuffle down + broadcast lane 0 | 180 |
+| Shared memory (store, 5 × add + `__syncwarp()`, load) | 245 |
+
+- **XOR: about 30 cycles per step.** Each of the 5 steps waits for the previous shuffle's result, so this is the latency of a shuffle plus an add, 5 times over.
+- **Down + broadcast: exactly one step more.** To give every lane the answer, down needs a sixth shuffle (`__shfl_sync(mask, v, 0)`): 150 + 30 = 180. XOR gets it for free.
+- **Shared memory: 1.6× slower.** Each step reads two values from shared memory, adds and writes back, instead of one register-to-register shuffle.
+
+The 30 cycles per step is what this one-warp test shows, not an official figure.
+
+### Block reduction over 64 MB
+
+One sum per block of 256 threads, over 2²⁴ ints:
+
+```c
+// Shared tree: 8 steps, each with a block barrier
+s[t] = in[i];  __syncthreads();
+for (int o = 128; o > 0; o >>= 1) {
+    if (t < o) s[t] += s[t + o];
+    __syncthreads();
+}
+
+// Shuffles: warp sums, ONE barrier, warp 0 finishes
+v = warpSumDown(in[i]);
+if (lane == 0) warpSums[warp] = v;
+__syncthreads();
+if (warp == 0) v = warpSumDown(lane < 8 ? warpSums[lane] : 0);
+```
+
+| Version | Time | Bandwidth |
+|---|---:|---:|
+| Shared tree | 220 µs | 304 GB/s |
+| Warp shuffle | 120 µs | **560 GB/s** |
+
+I expected these to be equal. Both read the same 64 MB once, and in the big transpose above the shared-memory details didn't matter. But the shuffle version is **1.8× faster**, and it reaches the A40's ~567 GB/s copy ceiling. Why?
+
+The memory traffic is the same. What differs is **what each block does after its one load**:
+
+- **Shared tree:** 8 rounds, each ending in `__syncthreads()`. The active threads halve every round, so for the last 5 rounds only one warp works while the other seven wait at the barrier.
+- **Shuffle:** 5 register steps per warp, one barrier, then 5 more steps in warp 0.
+
+Each block loads its 1 KB right at the start, then spends the rest of its life reducing. An SM holds at most 6 such blocks (1,536 threads ÷ 256), so while they reduce, no new loads are issued. From [Part 3](/posts/cuda-fundamentals-part-3/)'s Little's law, the GPU needs hundreds of KB in flight all the time. The long tail of the shared tree keeps blocks busy with no loads in flight. The short tail of the shuffle version lets the next blocks start loading sooner.
+
+So the shuffle didn't save memory traffic. It **shortened the time between loads**, which kept more bytes in flight.
+
+> [!NOTE]
+> That's my explanation, not something I've isolated. A test: make each thread load several elements before reducing. Then the tail matters less, and the shared tree should move toward the ceiling too.
+
+### Why does the mask exist?
+
+Since Volta, the lanes of a warp can be at different points in the code. The mask names the lanes that must meet at this shuffle, and the hardware waits for them. Without it, a lane could read a partner's register before the partner has computed it.
+
+The safe pattern when only some lanes have data: let **all** lanes call the shuffle, and give the idle ones a neutral value (0 for a sum, the smallest value for a max), as the block reduction does with `lane < 8 ? warpSums[lane] : 0`.
+
+### Can one shuffle pattern reduce two values at once?
+
+Yes. Run the same 5 steps and shuffle both values at every step:
+
+```c
+for (int o = 16; o > 0; o >>= 1) {
+    sum   += __shfl_xor_sync(0xffffffff, sum, o);
+    sumsq += __shfl_xor_sync(0xffffffff, sumsq, o);
+}
+```
+
+That's twice the shuffle instructions, but the two are **independent**: the second doesn't wait for the first. While one is on its way, the other can issue. So two reductions should cost much less than two separate loops of 5 dependent steps each. (My measurement above is the dependent case: about 30 cycles per step.)
+
+When it's useful:
+
+- **Mean and variance** (LayerNorm): sum and sum of squares, together.
+- **Softmax**: the max and the sum of exponentials. In the one-pass ("online") version they are combined as a pair: `m = max(m1, m2)`, `l = l1·e^(m1−m) + l2·e^(m2−m)`. Still one pattern, two values per step.
+- **Argmax**: a value and its index travel together, so the winner's index comes along.
+- **Several dot products** at once, such as one query against several keys.
+
+If two values are 16 bits each (`half2`), they fit in one 32-bit register and need only **one** shuffle per step.
+
+### How do I scan a whole warp with shuffles?
+
+| Operation | Shuffle | Purpose |
+|---|---|---|
+| Reduction | `__shfl_down_sync` | One lane gets the total |
+| Reduction | `__shfl_xor_sync` | Every lane gets the total |
+| Inclusive scan | `__shfl_up_sync` | Every lane gets its prefix sum |
+
+It's the group-of-8 example above, stretched to all 32 lanes: `__shfl_up_sync` with offsets 1, 2, 4, 8, 16.
+
+```c
+__device__ int warpInclusiveScan(int v) {
+    int lane = threadIdx.x % 32;
+    for (int o = 1; o < 32; o <<= 1) {
+        int up = __shfl_up_sync(0xffffffff, v, o);   // every lane calls it
+        if (lane >= o) v += up;                       // only the add is conditional
+    }
+    return v;
+}
+```
+
+With every lane starting at 1, each step doubles how far back a lane has summed:
+
+| After offset | Lane 0 | Lane 1 | Lane 2 | Lane 3 | Lane 7 | Lane 31 |
+|---|---:|---:|---:|---:|---:|---:|
+| start | 1 | 1 | 1 | 1 | 1 | 1 |
+| 1 | 1 | 2 | 2 | 2 | 2 | 2 |
+| 2 | 1 | 2 | 3 | 4 | 4 | 4 |
+| 4 | 1 | 2 | 3 | 4 | 8 | 8 |
+| 8, 16 | 1 | 2 | 3 | 4 | 8 | 32 |
+
+Lane *i* ends with *i* + 1. Still 5 steps. The last lane holds the warp total, so a scan gives you the reduction for free.
+
+For an **exclusive** scan (the sum of lanes *before* *i*), subtract your own starting value at the end.
+
+Where it's used: turning per-thread counts into write positions (stream compaction, radix sort), and finding where each sequence starts in a batch of different-length sequences.
+
 **References**
 
 - NVIDIA, [CUDA C++ Best Practices Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Best_Practices_Guide.pdf): Shared Memory
-- NVIDIA, [CUDA C++ Programming Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf): Shared Memory
+- NVIDIA, [CUDA C++ Programming Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf): Shared Memory, Warp Shuffle Functions
 - Mike Giles, [Oxford CUDA course](https://people.maths.ox.ac.uk/gilesm/cuda/), lectures 2 and 3; [lecture 4](https://people.maths.ox.ac.uk/gilesm/cuda/lecs/lec4.pdf) for warp shuffles
-- NVIDIA, [CUDA C++ Programming Guide](https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf): Warp Shuffle Functions
+- NVIDIA, [Optimizing Parallel Reduction in CUDA](https://developer.download.nvidia.com/assets/cuda/files/reduction.pdf)
