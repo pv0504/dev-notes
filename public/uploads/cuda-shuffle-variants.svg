@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" width="880" height="560" role="img">
+<title>The four warp shuffles, shown on 8 lanes</title><desc>Each panel shows which lane every lane reads from. up by 1: lane L reads lane L minus 1, lane 0 keeps its own value. down by 1: lane L reads lane L plus 1, the last lane keeps its own value. xor 1: neighbouring lanes swap. shfl from lane 2: every lane reads lane 2.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2552c4"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b8bec6"/></marker></defs>
+<rect width="880" height="560" fill="#ffffff"/>
+<text class="s" x="40" y="26" font-size="15" font-weight="700" fill="#111418">Who reads from whom (8 lanes shown; a warp has 32)</text>
+<text class="m" x="40" y="80" font-size="13" font-weight="600" fill="#111418">__shfl_up_sync(mask, v, 1)</text>
+<text class="s" x="40" y="98" font-size="12.5" fill="#5f6670">read lane − 1</text>
+<line x1="60" y1="149" x2="60" y2="229" stroke="#b8bec6" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+<line x1="60" y1="149" x2="106" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="106" y1="149" x2="152" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="152" y1="149" x2="198" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="198" y1="149" x2="244" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="244" y1="149" x2="290" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="290" y1="149" x2="336" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="336" y1="149" x2="382" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="43.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="60.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">a</text>
+<rect x="43.0" y="232.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="60.0" y="249.5" font-size="12" fill="#111418" text-anchor="middle">a</text>
+<text class="s" x="60" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">0</text>
+<rect x="89.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="106.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">b</text>
+<rect x="89.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="106.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">a</text>
+<text class="s" x="106" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">1</text>
+<rect x="135.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="152.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">c</text>
+<rect x="135.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="152.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">b</text>
+<text class="s" x="152" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">2</text>
+<rect x="181.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="198.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">d</text>
+<rect x="181.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="198.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="198" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">3</text>
+<rect x="227.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="244.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">e</text>
+<rect x="227.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="244.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">d</text>
+<text class="s" x="244" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">4</text>
+<rect x="273.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="290.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">f</text>
+<rect x="273.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="290.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">e</text>
+<text class="s" x="290" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">5</text>
+<rect x="319.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="336.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">g</text>
+<rect x="319.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="336.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">f</text>
+<text class="s" x="336" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">6</text>
+<rect x="365.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="382.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">h</text>
+<rect x="365.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="382.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">g</text>
+<text class="s" x="382" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">7</text>
+<text class="m" x="460" y="80" font-size="13" font-weight="600" fill="#111418">__shfl_down_sync(mask, v, 1)</text>
+<text class="s" x="460" y="98" font-size="12.5" fill="#5f6670">read lane + 1</text>
+<line x1="526" y1="149" x2="480" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="149" x2="526" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="618" y1="149" x2="572" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="664" y1="149" x2="618" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="710" y1="149" x2="664" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="756" y1="149" x2="710" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="802" y1="149" x2="756" y2="229" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="802" y1="149" x2="802" y2="229" stroke="#b8bec6" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+<rect x="463.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="480.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">a</text>
+<rect x="463.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="480.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">b</text>
+<text class="s" x="480" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">0</text>
+<rect x="509.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="526.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">b</text>
+<rect x="509.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="526.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="526" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">1</text>
+<rect x="555.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="572.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">c</text>
+<rect x="555.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="572.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">d</text>
+<text class="s" x="572" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">2</text>
+<rect x="601.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="618.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">d</text>
+<rect x="601.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="618.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">e</text>
+<text class="s" x="618" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">3</text>
+<rect x="647.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="664.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">e</text>
+<rect x="647.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="664.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">f</text>
+<text class="s" x="664" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">4</text>
+<rect x="693.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="710.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">f</text>
+<rect x="693.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="710.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">g</text>
+<text class="s" x="710" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">5</text>
+<rect x="739.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="756.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">g</text>
+<rect x="739.0" y="232.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="756.0" y="249.5" font-size="12" fill="#ffffff" text-anchor="middle">h</text>
+<text class="s" x="756" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">6</text>
+<rect x="785.0" y="122.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="802.0" y="139.5" font-size="12" fill="#111418" text-anchor="middle">h</text>
+<rect x="785.0" y="232.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="802.0" y="249.5" font-size="12" fill="#111418" text-anchor="middle">h</text>
+<text class="s" x="802" y="117" font-size="10.5" fill="#5f6670" text-anchor="middle">7</text>
+<text class="m" x="40" y="315" font-size="13" font-weight="600" fill="#111418">__shfl_xor_sync(mask, v, 1)</text>
+<text class="s" x="40" y="333" font-size="12.5" fill="#5f6670">read lane ^ 1</text>
+<line x1="106" y1="384" x2="60" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="60" y1="384" x2="106" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="198" y1="384" x2="152" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="152" y1="384" x2="198" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="290" y1="384" x2="244" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="244" y1="384" x2="290" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="382" y1="384" x2="336" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="336" y1="384" x2="382" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="43.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="60.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">a</text>
+<rect x="43.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="60.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">b</text>
+<text class="s" x="60" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">0</text>
+<rect x="89.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="106.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">b</text>
+<rect x="89.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="106.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">a</text>
+<text class="s" x="106" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">1</text>
+<rect x="135.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="152.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">c</text>
+<rect x="135.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="152.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">d</text>
+<text class="s" x="152" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">2</text>
+<rect x="181.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="198.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">d</text>
+<rect x="181.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="198.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="198" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">3</text>
+<rect x="227.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="244.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">e</text>
+<rect x="227.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="244.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">f</text>
+<text class="s" x="244" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">4</text>
+<rect x="273.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="290.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">f</text>
+<rect x="273.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="290.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">e</text>
+<text class="s" x="290" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">5</text>
+<rect x="319.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="336.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">g</text>
+<rect x="319.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="336.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">h</text>
+<text class="s" x="336" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">6</text>
+<rect x="365.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="382.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">h</text>
+<rect x="365.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="382.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">g</text>
+<text class="s" x="382" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">7</text>
+<text class="m" x="460" y="315" font-size="13" font-weight="600" fill="#111418">__shfl_sync(mask, v, 2)</text>
+<text class="s" x="460" y="333" font-size="12.5" fill="#5f6670">read lane 2</text>
+<line x1="572" y1="384" x2="480" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="526" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="572" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="618" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="664" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="710" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="756" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="572" y1="384" x2="802" y2="464" stroke="#2552c4" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="463.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="480.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">a</text>
+<rect x="463.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="480.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="480" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">0</text>
+<rect x="509.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="526.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">b</text>
+<rect x="509.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="526.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="526" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">1</text>
+<rect x="555.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="572.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">c</text>
+<rect x="555.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="572.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="572" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">2</text>
+<rect x="601.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="618.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">d</text>
+<rect x="601.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="618.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="618" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">3</text>
+<rect x="647.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="664.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">e</text>
+<rect x="647.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="664.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="664" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">4</text>
+<rect x="693.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="710.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">f</text>
+<rect x="693.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="710.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="710" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">5</text>
+<rect x="739.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="756.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">g</text>
+<rect x="739.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="756.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="756" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">6</text>
+<rect x="785.0" y="357.0" width="34" height="26" rx="4" fill="#d9e0f2"/><text class="m" x="802.0" y="374.5" font-size="12" fill="#111418" text-anchor="middle">h</text>
+<rect x="785.0" y="467.0" width="34" height="26" rx="4" fill="#2552c4"/><text class="m" x="802.0" y="484.5" font-size="12" fill="#ffffff" text-anchor="middle">c</text>
+<text class="s" x="802" y="352" font-size="10.5" fill="#5f6670" text-anchor="middle">7</text>
+<line x1="40" y1="516" x2="840" y2="516" stroke="#e3e6ea" stroke-width="1"/>
+<rect x="44.0" y="530.0" width="16" height="16" rx="4" fill="#2552c4"/><text class="m" x="52.0" y="542.5" font-size="12" fill="#ffffff" text-anchor="middle"></text>
+<text class="s" x="68" y="543" font-size="12.5" fill="#5f6670">value read from another lane</text>
+<rect x="274.0" y="530.0" width="16" height="16" rx="4" fill="#d9e0f2"/><text class="m" x="282.0" y="542.5" font-size="12" fill="#ffffff" text-anchor="middle"></text>
+<text class="s" x="298" y="543" font-size="12.5" fill="#5f6670">no source lane in range: keeps its own value</text>
+<text class="s" x="40" y="46" font-size="12" fill="#5f6670">Top row: each lane's value of v before (numbers are lane IDs). Bottom row: what each lane gets back.</text>
+</svg>

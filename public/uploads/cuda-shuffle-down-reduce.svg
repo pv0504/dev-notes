@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 450" width="880" height="450" role="img">
+<title>Down-shuffle reduction on 8 lanes</title><desc>Steps i = 4, 2, 1. Each lane adds the value of lane plus i. Blue lines are the tree that feeds lane 0, which ends with the total. Grey lines are work whose results nobody uses; lanes with no source in range add their own value.</desc>
+<style>.s{font-family:'Source Sans 3','Source Sans Pro',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.m{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2552c4"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b8bec6"/></marker></defs>
+<rect width="880" height="450" fill="#ffffff"/>
+<text class="s" x="40" y="26" font-size="15" font-weight="700" fill="#111418">value += __shfl_down_sync(mask, value, i) — only lane 0 ends with the total</text>
+<text class="m" x="40" y="130.0" font-size="12.5" fill="#111418">i = 4</text>
+<line x1="120" y1="80" x2="120" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="432" y1="80" x2="120" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="198" y1="80" x2="198" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="510" y1="80" x2="198" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="276" y1="80" x2="276" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="588" y1="80" x2="276" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="354" y1="80" x2="354" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="666" y1="80" x2="354" y2="172" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="432" y1="80" x2="432" y2="172" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="440" y="130.0" font-size="10.5" fill="#5f6670">+self</text>
+<line x1="510" y1="80" x2="510" y2="172" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="518" y="130.0" font-size="10.5" fill="#5f6670">+self</text>
+<line x1="588" y1="80" x2="588" y2="172" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="596" y="130.0" font-size="10.5" fill="#5f6670">+self</text>
+<line x1="666" y1="80" x2="666" y2="172" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="674" y="130.0" font-size="10.5" fill="#5f6670">+self</text>
+<text class="m" x="40" y="222.0" font-size="12.5" fill="#111418">i = 2</text>
+<line x1="120" y1="172" x2="120" y2="264" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="276" y1="172" x2="120" y2="264" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="198" y1="172" x2="198" y2="264" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="354" y1="172" x2="198" y2="264" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="276" y1="172" x2="276" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="432" y1="172" x2="276" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="354" y1="172" x2="354" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="510" y1="172" x2="354" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="432" y1="172" x2="432" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="588" y1="172" x2="432" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="510" y1="172" x2="510" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="666" y1="172" x2="510" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="588" y1="172" x2="588" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="596" y="222.0" font-size="10.5" fill="#5f6670">+self</text>
+<line x1="666" y1="172" x2="666" y2="264" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="674" y="222.0" font-size="10.5" fill="#5f6670">+self</text>
+<text class="m" x="40" y="314.0" font-size="12.5" fill="#111418">i = 1</text>
+<line x1="120" y1="264" x2="120" y2="356" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="198" y1="264" x2="120" y2="356" stroke="#2552c4" stroke-width="2.2"/>
+<line x1="198" y1="264" x2="198" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="276" y1="264" x2="198" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="276" y1="264" x2="276" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="354" y1="264" x2="276" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="354" y1="264" x2="354" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="432" y1="264" x2="354" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="432" y1="264" x2="432" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="510" y1="264" x2="432" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="510" y1="264" x2="510" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="588" y1="264" x2="510" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="588" y1="264" x2="588" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="666" y1="264" x2="588" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<line x1="666" y1="264" x2="666" y2="356" stroke="#b8bec6" stroke-width="1.2"/>
+<text class="s" x="674" y="314.0" font-size="10.5" fill="#5f6670">+self</text>
+<circle cx="120" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="120" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 0</text>
+<circle cx="198" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="198" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 1</text>
+<circle cx="276" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="276" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 2</text>
+<circle cx="354" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="354" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 3</text>
+<circle cx="432" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="432" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 4</text>
+<circle cx="510" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="510" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 5</text>
+<circle cx="588" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="588" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 6</text>
+<circle cx="666" cy="80" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="666" y="66" font-size="11.5" fill="#5f6670" text-anchor="middle">lane 7</text>
+<circle cx="120" cy="172" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="198" cy="172" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="276" cy="172" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="354" cy="172" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="432" cy="172" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="510" cy="172" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="588" cy="172" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="666" cy="172" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="120" cy="264" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="198" cy="264" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="276" cy="264" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="354" cy="264" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="432" cy="264" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="510" cy="264" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="588" cy="264" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="666" cy="264" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="120" cy="356" r="6" fill="#2552c4" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="198" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="276" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="354" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="432" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="510" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="588" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="666" cy="356" r="6" fill="#b8bec6" stroke="#ffffff" stroke-width="1.5"/>
+<text class="s" x="120" y="382" font-size="12" font-weight="600" fill="#111418" text-anchor="middle">total</text>
+<text class="s" x="198" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="276" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="354" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="432" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="510" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="588" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="666" y="382" font-size="11.5" fill="#5f6670" text-anchor="middle">unused</text>
+<text class="s" x="40" y="434" font-size="12" fill="#5f6670">Blue: the tree that feeds lane 0. Grey: computed, never used. "+self": no lane above, so the lane adds its own value.</text>
+</svg>
