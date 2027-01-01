@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><script>
+  addEventListener('error', (e) => {
+    const el = e.target;
+    const file = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement && el.rel === 'stylesheet' ? el.href : '';
+    // Only while the page is still opening, so it never interrupts someone writing in the editor.
+    if (!file.includes('/_astro/') || document.readyState === 'complete') return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('staleReload')) < 60000) return;
+      sessionStorage.setItem('staleReload', String(Date.now()));
+    } catch { return; }
+    location.reload();
+  }, true);
+</script><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Dashboard · Rev&#39;s Notes Admin</title><link rel="icon" href="/dev-notes/favicon.svg" type="image/svg+xml"><script>
+  (() => {
+    const { dataset } = document.documentElement;
+    dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    dataset.font = localStorage.getItem('font') || 'calibri';
+    dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
+    dataset.textSize = localStorage.getItem('textSize') || 'medium';
+  })();
+</script><link rel="stylesheet" href="/dev-notes/_astro/ReaderSettings.B5G0yaSI.css"><link rel="stylesheet" href="/dev-notes/_astro/prose.Cem801ep.css"><link rel="stylesheet" href="/dev-notes/_astro/AdminLayout.CiNYB2Ii.css"><script type="module" src="/dev-notes/_astro/page.B3sWyS9n.js"></script></head><body data-page="dashboard" data-base="/dev-notes"><header class="adm-bar"><a class="adm-back" href="/dev-notes/" title="Back to Rev's Notes"><span aria-hidden="true">←</span> <span class="adm-back-label">Back to site</span></a><span class="adm-bar-sep" aria-hidden="true"></span><a class="adm-brand" href="/dev-notes/admin/">Rev&#39;s Notes <span class="adm-tag">Admin</span></a><nav class="adm-nav" aria-label="Admin"><a href="/dev-notes/admin/" data-nav="dashboard">Dashboard</a><a href="/dev-notes/admin/posts/" data-nav="posts">Posts</a><a href="/dev-notes/admin/posts/new/" data-nav="new">New post</a></nav><div class="adm-bar-right"><span class="adm-mode" id="adm-mode" hidden></span><button class="adm-icon-btn adm-theme-btn" id="adm-theme" type="button" aria-label="Toggle theme" title="Toggle theme">Theme</button><button class="adm-link adm-signout" id="adm-signout" type="button" hidden>Sign out</button></div></header><main id="app"><p class="adm-loading">Loading…</p></main><div id="adm-toasts" aria-live="polite"></div><script type="module" src="/dev-notes/_astro/AdminLayout.astro_astro_type_script_index_0_lang.DWcUdDLV.js"></script></body></html>

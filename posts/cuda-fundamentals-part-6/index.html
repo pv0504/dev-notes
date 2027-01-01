@@ -1,0 +1,586 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><script>
+  addEventListener('error', (e) => {
+    const el = e.target;
+    const file = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement && el.rel === 'stylesheet' ? el.href : '';
+    // Only while the page is still opening, so it never interrupts someone writing in the editor.
+    if (!file.includes('/_astro/') || document.readyState === 'complete') return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('staleReload')) < 60000) return;
+      sessionStorage.setItem('staleReload', String(Date.now()));
+    } catch { return; }
+    location.reload();
+  }, true);
+</script><meta name="viewport" content="width=device-width, initial-scale=1"><title>CUDA Fundamentals, Part 6: Registers, Occupancy and Latency Hiding · Rev&#39;s Notes</title><meta name="description" content="Reading a register is free, yet using too many can slow a kernel down. What register pressure is, and how it decides how many warps an SM can hold."><meta name="author" content="Revanth"><meta name="generator" content="Astro v7.4.13"><link rel="canonical" href="https://pv0504.github.io/dev-notes/posts/cuda-fundamentals-part-6/"><link rel="icon" href="/dev-notes/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Rev's Notes" href="/dev-notes/rss.xml"><link rel="sitemap" href="/dev-notes/sitemap-index.xml"><meta property="og:type" content="article"><meta property="og:title" content="CUDA Fundamentals, Part 6: Registers, Occupancy and Latency Hiding"><meta property="og:description" content="Reading a register is free, yet using too many can slow a kernel down. What register pressure is, and how it decides how many warps an SM can hold."><meta property="og:site_name" content="Rev's Notes"><meta property="og:url" content="https://pv0504.github.io/dev-notes/posts/cuda-fundamentals-part-6/"><meta property="article:published_time" content="2026-12-27T00:00:00.000Z"><meta property="article:tag" content="cuda"><meta property="article:tag" content="gpu"><meta property="article:tag" content="registers"><meta property="article:tag" content="occupancy"><meta name="twitter:card" content="summary"><meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)"><script>
+  (() => {
+    const { dataset } = document.documentElement;
+    dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    dataset.font = localStorage.getItem('font') || 'calibri';
+    dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
+    dataset.textSize = localStorage.getItem('textSize') || 'medium';
+  })();
+</script><script async src="https://gc.zgo.at/count.js" data-goatcounter="https://revanth-devnotes.goatcounter.com/count"></script><link rel="stylesheet" href="/dev-notes/_astro/katex.min.BKSu-ocF.css"><link rel="stylesheet" href="/dev-notes/_astro/prose.Cem801ep.css"><link rel="stylesheet" href="/dev-notes/_astro/_..6syGAYky.css"><link rel="stylesheet" href="/dev-notes/_astro/ReaderSettings.B5G0yaSI.css"><style>.row[data-astro-cid-sbmovh4h]{border-bottom:1px solid var(--border);grid-template-columns:7.5rem minmax(0,1fr);gap:1.5rem;padding:1.35rem 0;display:grid;position:relative}.date[data-astro-cid-sbmovh4h]{color:var(--faint);font-variant-numeric:tabular-nums;padding-top:.2rem;font-size:.82rem}.title[data-astro-cid-sbmovh4h]{letter-spacing:-.01em;margin:0;font-size:1.15rem;font-weight:600;line-height:1.35}.title[data-astro-cid-sbmovh4h] a[data-astro-cid-sbmovh4h]{transition:color .15s}.row[data-astro-cid-sbmovh4h]:hover .title[data-astro-cid-sbmovh4h] a[data-astro-cid-sbmovh4h]{color:var(--accent-text)}.stretched[data-astro-cid-sbmovh4h]:after{content:"";z-index:1;position:absolute;inset:0}.desc[data-astro-cid-sbmovh4h]{white-space:nowrap;text-overflow:ellipsis;max-width:68ch;color:var(--muted);font-family:var(--font-serif);margin:.3rem 0 .55rem;font-size:1rem;line-height:1.6;overflow:hidden}.title[data-astro-cid-sbmovh4h]+.meta[data-astro-cid-sbmovh4h]{margin-top:.4rem}.cat[data-astro-cid-sbmovh4h]{z-index:2;color:var(--text-2);font-weight:500;position:relative}.cat[data-astro-cid-sbmovh4h]:hover{color:var(--accent-text)}@media (width<=640px){.row[data-astro-cid-sbmovh4h]{grid-template-columns:minmax(0,1fr);gap:.25rem}}
+</style><link rel="stylesheet" href="/dev-notes/_astro/BaseLayout.Cexo-WHA.css"><script type="module" src="/dev-notes/_astro/page.B3sWyS9n.js"></script></head><body><a href="#main" class="skip-link">Skip to content</a><div class="shell"><aside class="sidebar" id="sidebar" data-sidebar data-astro-cid-wv7whodv><div class="profile" data-astro-cid-wv7whodv><button class="avatar" type="button" popovertarget="profile-card" aria-haspopup="dialog" aria-label="About Revanth" data-profile-trigger data-fallback="/dev-notes/about/" data-astro-cid-wv7whodv><img src="/dev-notes/passport.jpg" alt="" width="112" height="112" data-astro-cid-wv7whodv></button><a href="/dev-notes/" class="site-title" data-astro-cid-wv7whodv>Rev&#39;s Notes</a><p class="tagline" data-astro-cid-wv7whodv>Notes to my future self.</p></div><nav class="nav" aria-label="Primary" data-astro-cid-wv7whodv><a href="/dev-notes/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg><span data-astro-cid-wv7whodv>Home</span></a><a href="/dev-notes/categories/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span data-astro-cid-wv7whodv>Subjects</span></a><a href="/dev-notes/articles/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg><span data-astro-cid-wv7whodv>Articles</span></a><a href="/dev-notes/tags/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-astro-cid-wv7whodv>Tags</span></a><a href="/dev-notes/about/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span data-astro-cid-wv7whodv>About</span></a></nav><div class="bottom" data-astro-cid-wv7whodv><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle colour theme" data-astro-cid-wv7whodv><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><span class="divider" aria-hidden="true" data-astro-cid-wv7whodv></span><a href="https://github.com/pv0504" class="icon-btn" aria-label="GitHub" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a><a href="https://www.linkedin.com/in/venkata-revanth-pola-9103a2251" class="icon-btn" aria-label="LinkedIn" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a><a href="mailto:pvrevanth04@gmail.com" class="icon-btn" aria-label="Email" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></a><a href="/dev-notes/rss.xml" class="icon-btn" aria-label="RSS feed" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a></div></aside><div class="scrim" data-sidebar-close aria-hidden="true" data-astro-cid-wv7whodv></div><div id="profile-card" class="profile-card" popover role="dialog" aria-labelledby="profile-card-name" data-profile-card data-astro-cid-wv7whodv><div class="pc-head" data-astro-cid-wv7whodv><img src="/dev-notes/passport.jpg" alt="" width="64" height="64" data-astro-cid-wv7whodv><div data-astro-cid-wv7whodv><p class="pc-name" id="profile-card-name" data-astro-cid-wv7whodv>Revanth</p><p class="pc-role" data-astro-cid-wv7whodv>Writes blogs</p></div><button class="pc-close" type="button" popovertarget="profile-card" popovertargetaction="hide" aria-label="Close" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><p class="pc-bio" data-astro-cid-wv7whodv>I write things down here as I learn them, so I can come back to them later.</p><ul class="pc-links" data-astro-cid-wv7whodv><li data-astro-cid-wv7whodv><a href="https://github.com/pv0504" rel="me noopener" target="_blank" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span class="pc-label" data-astro-cid-wv7whodv>GitHub</span><span class="pc-detail" data-astro-cid-wv7whodv>github.com/pv0504</span></a></li><li data-astro-cid-wv7whodv><a href="https://www.linkedin.com/in/venkata-revanth-pola-9103a2251" rel="me noopener" target="_blank" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg><span class="pc-label" data-astro-cid-wv7whodv>LinkedIn</span><span class="pc-detail" data-astro-cid-wv7whodv>Profile</span></a></li><li data-astro-cid-wv7whodv><a href="mailto:pvrevanth04@gmail.com" rel="me noopener" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span class="pc-label" data-astro-cid-wv7whodv>Email</span><span class="pc-detail" data-astro-cid-wv7whodv>pvrevanth04@gmail.com</span></a></li></ul><a class="pc-more" href="/dev-notes/about/" data-astro-cid-wv7whodv>More about me <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><script type="module">document.querySelectorAll(`[data-theme-toggle]`).forEach(e=>e.addEventListener(`click`,()=>{let e=document.documentElement,t=e.dataset.theme===`dark`?`light`:`dark`;e.classList.add(`theme-switching`),e.dataset.theme=t,localStorage.setItem(`theme`,t),requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.remove(`theme-switching`)))}));var e=document.documentElement,t=t=>{e.classList.toggle(`sidebar-open`,t),document.querySelectorAll(`[data-sidebar-toggle]`).forEach(e=>e.setAttribute(`aria-expanded`,String(t)))};document.querySelectorAll(`[data-sidebar-toggle]`).forEach(n=>n.addEventListener(`click`,()=>t(!e.classList.contains(`sidebar-open`)))),document.querySelector(`[data-sidebar-close]`)?.addEventListener(`click`,()=>t(!1)),window.addEventListener(`keydown`,e=>e.key===`Escape`&&t(!1));var n=document.querySelector(`[data-profile-trigger]`),r=document.querySelector(`[data-profile-card]`);if(n&&r){if(!(`popover`in HTMLElement.prototype))n.addEventListener(`click`,()=>location.href=n.dataset.fallback);else{let e=matchMedia(`(min-width: 901px)`),t=()=>{if(!e.matches){r.style.removeProperty(`top`),r.style.removeProperty(`left`);return}let t=n.getBoundingClientRect(),i=r.offsetHeight,a=Math.max(16,Math.min(t.top,window.innerHeight-i-16));r.style.left=`${Math.round(t.right+16)}px`,r.style.top=`${Math.round(a)}px`};r.addEventListener(`beforetoggle`,t=>{if(t.newState!==`open`||!e.matches)return;let i=n.getBoundingClientRect();r.style.left=`${Math.round(i.right+16)}px`,r.style.top=`${Math.round(i.top)}px`}),r.addEventListener(`toggle`,e=>{let r=e.newState===`open`;n.setAttribute(`aria-expanded`,String(r)),r&&t()}),window.addEventListener(`resize`,()=>r.matches(`:popover-open`)&&t())}}</script><div class="main-col"><header class="topbar" data-topbar data-astro-cid-h7lskm3e><div class="bar" data-astro-cid-h7lskm3e><button class="menu-btn" type="button" data-sidebar-toggle aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-astro-cid-h7lskm3e><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><nav class="crumbs" aria-label="Breadcrumb" data-astro-cid-h7lskm3e><a href="/dev-notes/" data-astro-cid-h7lskm3e>Home</a><span class="sep" aria-hidden="true" data-astro-cid-h7lskm3e>›</span><a href="/dev-notes/articles/" data-astro-cid-h7lskm3e>Articles</a><span class="sep" aria-hidden="true" data-astro-cid-h7lskm3e>›</span><span class="current" aria-current="page" data-astro-cid-h7lskm3e>CUDA Fundamentals, Part 6: Registers, Occupancy and Latency Hiding</span></nav><button class="font-btn" type="button" popovertarget="font-menu" aria-label="Font and text size" title="Font and text size" data-astro-cid-huy2ewu6>Aa</button><div id="font-menu" class="font-menu" popover data-font-menu data-astro-cid-huy2ewu6><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Text</legend><label style="font-family: 'Reader Calibri', sans-serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="calibri" checked data-astro-cid-huy2ewu6>Calibri Light</label><label style="font-family: 'Inter Variable', sans-serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="inter" data-astro-cid-huy2ewu6>Inter</label><label style="font-family: 'Lora Variable', serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="lora" data-astro-cid-huy2ewu6>Lora</label><label style="font-family: 'Reader Comic', cursive" data-astro-cid-huy2ewu6><input type="radio" name="font" value="comic" data-astro-cid-huy2ewu6>Comic Sans</label></fieldset><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Code</legend><label style="font-family: 'Reader Consolas', 'Reader Inconsolata', monospace" data-astro-cid-huy2ewu6><input type="radio" name="codeFont" value="consolas" checked data-astro-cid-huy2ewu6>Consolas</label><label style="font-family: 'JetBrains Mono Variable', monospace" data-astro-cid-huy2ewu6><input type="radio" name="codeFont" value="jetbrains" data-astro-cid-huy2ewu6>JetBrains Mono</label></fieldset><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Size</legend><div class="sizes" data-astro-cid-huy2ewu6><label title="Small" style="font-size: 14px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="small" aria-label="Small" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Medium" style="font-size: 17px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="medium" checked aria-label="Medium" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Large" style="font-size: 20px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="large" aria-label="Large" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Extra large" style="font-size: 24px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="xlarge" aria-label="Extra large" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label></div></fieldset></div><script type="module">var e=document.documentElement,t=document.querySelector(`[data-font-menu]`),n=document.querySelector(`[popovertarget="font-menu"]`);t.querySelectorAll(`input`).forEach(t=>{t.checked=t.value===e.dataset[t.name],t.addEventListener(`change`,()=>{e.dataset[t.name]=t.value,localStorage.setItem(t.name,t.value),r()})});for(let n of[`font`,`codeFont`,`textSize`]){let r=[...t.querySelectorAll(`input[name="${n}"]`)];if(r.some(e=>e.checked))continue;let i=r.find(e=>e.defaultChecked)??r[0];i.checked=!0,e.dataset[n]=i.value,localStorage.removeItem(n)}var r=()=>{let e=n.getBoundingClientRect();t.style.top=`${Math.round(e.bottom+8)}px`,t.style.left=`${Math.max(16,Math.round(e.right-208))}px`};t.addEventListener(`beforetoggle`,r),window.addEventListener(`resize`,()=>t.matches(`:popover-open`)&&t.hidePopover());</script><button class="search-trigger" type="button" data-search-open aria-label="Search articles" data-astro-cid-h7lskm3e><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="label" data-astro-cid-h7lskm3e>Search…</span><kbd class="kbd" data-kbd data-astro-cid-h7lskm3e>Ctrl K</kbd></button></div></header><script type="module">var e=document.querySelector(`[data-topbar]`),t=()=>e.classList.toggle(`scrolled`,window.scrollY>8);t(),window.addEventListener(`scroll`,t,{passive:!0}),/Mac|iPhone|iPad/.test(navigator.platform)&&document.querySelectorAll(`[data-kbd]`).forEach(e=>e.textContent=`⌘ K`);</script><main id="main"><div class="progress" aria-hidden="true" data-astro-cid-ssdmjifj><span data-progress data-astro-cid-ssdmjifj></span></div><article class="post" data-astro-cid-ssdmjifj><header class="post-head container" data-astro-cid-ssdmjifj><nav class="crumbs meta" aria-label="Breadcrumb" data-astro-cid-ssdmjifj><a href="/dev-notes/categories/" data-astro-cid-ssdmjifj>Subjects</a><span class="sep" data-astro-cid-ssdmjifj>/</span><a href="/dev-notes/categories/cuda/" data-astro-cid-ssdmjifj>Cuda</a></nav><h1 class="title" data-astro-cid-ssdmjifj>CUDA Fundamentals, Part 6: Registers, Occupancy and Latency Hiding</h1><p class="lede" data-astro-cid-ssdmjifj>Reading a register is free, yet using too many can slow a kernel down. What register pressure is, and how it decides how many warps an SM can hold.</p><div class="byline" data-astro-cid-ssdmjifj><span class="avatar" aria-hidden="true" data-astro-cid-ssdmjifj>R</span><div class="who" data-astro-cid-ssdmjifj><span class="name" data-astro-cid-ssdmjifj>Revanth</span><span class="meta" data-astro-cid-ssdmjifj><time datetime="2026-12-27T00:00:00.000Z" data-astro-cid-ssdmjifj>27 Dec 2026</time><span class="sep" data-astro-cid-ssdmjifj>·</span><span data-astro-cid-ssdmjifj>17 min read</span></span></div><ul class="tag-list tags" data-astro-cid-ssdmjifj><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/cuda/" data-astro-cid-ssdmjifj>cuda</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/gpu/" data-astro-cid-ssdmjifj>gpu</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/registers/" data-astro-cid-ssdmjifj>registers</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/occupancy/" data-astro-cid-ssdmjifj>occupancy</a></li></ul></div></header><div class="container layout" data-astro-cid-ssdmjifj><div class="main" data-astro-cid-ssdmjifj><details class="toc-mobile" data-astro-cid-ssdmjifj><summary data-astro-cid-ssdmjifj><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</summary><nav class="toc" aria-label="Table of contents" data-toc data-astro-cid-7k3pnqyz><p class="toc-title" data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</p><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#the-limits-to-remember" data-toc-link="the-limits-to-remember" data-astro-cid-7k3pnqyz>The limits to remember</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#the-new-ideas-in-this-part" data-toc-link="the-new-ideas-in-this-part" data-astro-cid-7k3pnqyz>The new ideas in this part</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#is-reading-a-register-really-free" data-toc-link="is-reading-a-register-really-free" data-astro-cid-7k3pnqyz>Is reading a register really free?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#read-after-write-dependencies" data-toc-link="read-after-write-dependencies" data-astro-cid-7k3pnqyz>Read-after-write dependencies</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#register-bank-conflicts" data-toc-link="register-bank-conflicts" data-astro-cid-7k3pnqyz>Register bank conflicts</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#does-float4-help" data-toc-link="does-float4-help" data-astro-cid-7k3pnqyz>Does float4 help?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#what-is-register-pressure" data-toc-link="what-is-register-pressure" data-astro-cid-7k3pnqyz>What is register pressure?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-is-a-live-variable" data-toc-link="what-is-a-live-variable" data-astro-cid-7k3pnqyz>What is a live variable?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#what-is-occupancy" data-toc-link="what-is-occupancy" data-astro-cid-7k3pnqyz>What is occupancy?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-do-we-care-how-full-it-is" data-toc-link="why-do-we-care-how-full-it-is" data-astro-cid-7k3pnqyz>Why do we care how full it is?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-many-blocks-fit-on-an-sm" data-toc-link="how-many-blocks-fit-on-an-sm" data-astro-cid-7k3pnqyz>How many blocks fit on an SM?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#would-a-bigger-block-fill-the-sm-better" data-toc-link="would-a-bigger-block-fill-the-sm-better" data-astro-cid-7k3pnqyz>Would a bigger block fill the SM better?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-nvidia-get-63-where-simple-division-gives-78" data-toc-link="why-does-nvidia-get-63-where-simple-division-gives-78" data-astro-cid-7k3pnqyz>Why does NVIDIA get 63% where simple division gives 78%?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#is-higher-occupancy-always-faster" data-toc-link="is-higher-occupancy-always-faster" data-astro-cid-7k3pnqyz>Is higher occupancy always faster?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-low-occupancy-slow-a-kernel-down" data-toc-link="why-does-low-occupancy-slow-a-kernel-down" data-astro-cid-7k3pnqyz>Why does low occupancy slow a kernel down?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-many-warps-does-arithmetic-need" data-toc-link="how-many-warps-does-arithmetic-need" data-astro-cid-7k3pnqyz>How many warps does arithmetic need?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#can-a-kernel-with-low-occupancy-still-be-fast" data-toc-link="can-a-kernel-with-low-occupancy-still-be-fast" data-astro-cid-7k3pnqyz>Can a kernel with low occupancy still be fast?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#so-what-should-i-put-in-blocks-threads" data-toc-link="so-what-should-i-put-in-blocks-threads" data-astro-cid-7k3pnqyz>So what should I put in &lt;&lt;&lt;blocks, threads&gt;&gt;&gt;?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#how-do-i-control-register-use" data-toc-link="how-do-i-control-register-use" data-astro-cid-7k3pnqyz>How do I control register use?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-is-__launch_bounds__-for" data-toc-link="what-is-__launch_bounds__-for" data-astro-cid-7k3pnqyz>What is __launch_bounds__ for?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#how-do-you-keep-every-warp-scheduler-on-an-sm-busy-every-cycle" data-toc-link="how-do-you-keep-every-warp-scheduler-on-an-sm-busy-every-cycle" data-astro-cid-7k3pnqyz>how do you keep every warp scheduler on an SM busy, every cycle</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#a-kernel-has-30-occupancy-and-is-at-peak-bandwidth-what-do-you-fix" data-toc-link="a-kernel-has-30-occupancy-and-is-at-peak-bandwidth-what-do-you-fix" data-astro-cid-7k3pnqyz>A kernel has 30% occupancy and is at peak bandwidth. What do you fix?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-are-two-ways-to-cut-register-use-and-what-does-each-cost" data-toc-link="what-are-two-ways-to-cut-register-use-and-what-does-each-cost" data-astro-cid-7k3pnqyz>What are two ways to cut register use, and what does each cost?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-can-a-bigger-block-size-lower-occupancy" data-toc-link="why-can-a-bigger-block-size-lower-occupancy" data-astro-cid-7k3pnqyz>Why can a bigger block size lower occupancy?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#summary" data-toc-link="summary" data-astro-cid-7k3pnqyz>Summary</a></li></ol><button type="button" class="top" data-to-top data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg> Back to top</button></nav><script type="module">document.querySelectorAll(`[data-toc]`).forEach(e=>{let t=new Map;e.querySelectorAll(`[data-toc-link]`).forEach(e=>t.set(e.dataset.tocLink,e));let n=[...t.keys()].map(e=>document.getElementById(e)).filter(Boolean),r=()=>{let e=n[0]?.id;for(let t of n)t.getBoundingClientRect().top-120<=0&&(e=t.id);t.forEach((t,n)=>t.classList.toggle(`active`,n===e))};r(),window.addEventListener(`scroll`,r,{passive:!0}),e.querySelector(`[data-to-top]`)?.addEventListener(`click`,()=>window.scrollTo({top:0}))});</script></details><div class="prose" data-prose data-astro-cid-ssdmjifj><p><em>Follows <a href="/dev-notes/posts/cuda-fundamentals-part-5/">Part 5</a>.</em></p>
+<p>Reading a register costs no extra time. So why can a kernel get slower just because it uses more of them?</p>
+<p>Because the registers on an SM are <strong>shared out</strong> among all its threads. The more each thread takes, the fewer threads fit, and the GPU needs many threads to hide the time spent waiting for memory.</p>
+<h2 id="the-limits-to-remember">The limits to remember<a class="heading-anchor" href="#the-limits-to-remember" aria-label="Link to this section"></a></h2>
+<p>NVIDIA’s guide uses compute capability 7.0 in its examples. My A40 is 8.6, and some numbers differ:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maximum</th>
+<th align="right">A40 (8.6)</th>
+<th align="right">Guide’s example (7.0)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Per SM</strong></td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+<tr>
+<td>Registers (4 bytes each)</td>
+<td align="right">65,536</td>
+<td align="right">65,536</td>
+</tr>
+<tr>
+<td>Resident warps</td>
+<td align="right"><strong>48</strong></td>
+<td align="right">64</td>
+</tr>
+<tr>
+<td>Resident threads (warps × 32)</td>
+<td align="right"><strong>1,536</strong></td>
+<td align="right">2,048</td>
+</tr>
+<tr>
+<td>Registers per thread with the SM full</td>
+<td align="right"><strong>40</strong></td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td><strong>Per block</strong></td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+<tr>
+<td>Threads</td>
+<td align="right">1,024</td>
+<td align="right">1,024</td>
+</tr>
+<tr>
+<td><strong>Per thread</strong></td>
+<td align="right"></td>
+<td align="right"></td>
+</tr>
+<tr>
+<td>Registers</td>
+<td align="right">255</td>
+<td align="right">255</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Resident</em> means present on the SM with registers reserved, not computing in the same cycle. Each SM has 4 warp schedulers, so at most 4 warps (128 threads) start an instruction per cycle.</p>
+<p><strong>What if I launch more threads than fit?</strong> No error. An A40 has 84 SMs, so it holds at most 84 × 1,536 = 129,024 threads. The other blocks wait in a queue and move in as earlier ones finish. A launch fails only when <strong>one block</strong> is too big for an SM, because waiting would never help.</p>
+<h2 id="the-new-ideas-in-this-part">The new ideas in this part<a class="heading-anchor" href="#the-new-ideas-in-this-part" aria-label="Link to this section"></a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>In one line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Live variable</strong></td>
+<td>A value that will be used again, so it must be kept somewhere.</td>
+</tr>
+<tr>
+<td><strong>Register pressure</strong></td>
+<td>Too few registers for all the live values.</td>
+</tr>
+<tr>
+<td><strong>Spilling</strong></td>
+<td>Moving values that don’t fit into slow <a href="/dev-notes/posts/cuda-fundamentals-part-3/">local memory</a>.</td>
+</tr>
+<tr>
+<td><strong>Resident warp</strong></td>
+<td>A warp that is on the SM with its registers reserved, running or waiting. NVIDIA also says <em>active</em> warp.</td>
+</tr>
+<tr>
+<td><strong>Occupancy</strong></td>
+<td>How full the SM is: resident warps ÷ the most it can hold.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="is-reading-a-register-really-free">Is reading a register really free?<a class="heading-anchor" href="#is-reading-a-register-really-free" aria-label="Link to this section"></a></h2>
+<p>Almost. An instruction reads its registers as part of executing, with no extra cycles. Two things can still cause a delay.</p>
+<h3 id="read-after-write-dependencies">Read-after-write dependencies<a class="heading-anchor" href="#read-after-write-dependencies" aria-label="Link to this section"></a></h3>
+<div class="expressive-code"><link rel="stylesheet" href="/dev-notes/_astro/ec.lbuwq.css"><script type="module" src="/dev-notes/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> x </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> a </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> b;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> y </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> x </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> c;</span><span style="--0:#949EA8;--1:#616972">   // needs x</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="float x = a * b;float y = x + c;   // needs x"><div></div></button></div></figure></div>
+<p>The second line can’t start until <code>x</code> is ready. NVIDIA gives about <strong>4 cycles</strong> for most arithmetic on compute capability 7.0. The warp waits, but the SM doesn’t have to: it issues instructions from other warps in those cycles.</p>
+<h3 id="register-bank-conflicts">Register bank conflicts<a class="heading-anchor" href="#register-bank-conflicts" aria-label="Link to this section"></a></h3>
+<p>The register file is split into banks, like <a href="/dev-notes/posts/cuda-fundamentals-part-5/">shared memory</a>. If one instruction needs several operands from the same bank, they may have to be read one after another.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Shared memory banks</th>
+<th>Register banks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conflict between</td>
+<td>lanes of a warp</td>
+<td>operands of an instruction</td>
+</tr>
+<tr>
+<td>Who avoids it</td>
+<td>you, with layout and padding</td>
+<td>the compiler and the hardware scheduler</td>
+</tr>
+</tbody>
+</table></div>
+<p>You have no direct control over register banks, so there is nothing to tune.</p>
+<h3 id="does-float4-help">Does <code>float4</code> help?<a class="heading-anchor" href="#does-float4-help" aria-label="Link to this section"></a></h3>
+<p>Not for registers. A <code>float4</code> takes four registers, the same as four <code>float</code>s. It can still help with <strong>loads</strong>, which is a different reason, covered in <a href="/dev-notes/posts/cuda-fundamentals-part-4/">Part 4</a>.</p>
+<h2 id="what-is-register-pressure">What is register pressure?<a class="heading-anchor" href="#what-is-register-pressure" aria-label="Link to this section"></a></h2>
+<p>Think of a workshop with 65,536 drawers. Every worker reserves a set of drawers and keeps it until the job is done, even while waiting for a delivery. If each worker takes twice as many drawers, half as many workers fit.</p>
+<p>On an A40, one SM can hold 48 warps × 32 = 1,536 threads:</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mn>65,536</mn><mtext> registers</mtext></mrow><mrow><mn>1,536</mn><mtext> threads</mtext></mrow></mfrac><mo>≈</mo><mn>42</mn><mtext> registers per thread</mtext></mrow><annotation encoding="application/x-tex">\frac{65{,}536 \text{ registers}}{1{,}536 \text{ threads}} \approx 42 \text{ registers per thread}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3947em;vertical-align:-0.4811em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9136em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mord mtight"><span class="mpunct mtight">,</span></span><span class="mord mtight">536</span><span class="mord text mtight"><span class="mord mtight"> threads</span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">65</span><span class="mord mtight"><span class="mpunct mtight">,</span></span><span class="mord mtight">536</span><span class="mord text mtight"><span class="mord mtight"> registers</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4811em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord">42</span><span class="mord text"><span class="mord"> registers per thread</span></span></span></span></span></p>
+<p>But the SM doesn’t hand out registers one at a time. It gives each warp a multiple of 256, which is 256 ÷ 32 = <strong>8 per thread</strong>. So a thread’s count is rounded up to the next multiple of 8:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">The kernel uses</th>
+<th align="right">Each thread gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">33</td>
+<td align="right">40</td>
+</tr>
+<tr>
+<td align="right">37</td>
+<td align="right">40</td>
+</tr>
+<tr>
+<td align="right">40</td>
+<td align="right">40</td>
+</tr>
+<tr>
+<td align="right">41</td>
+<td align="right">48</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 48 per thread, a full SM would need 73,728 registers, more than it has. So the practical limit for full occupancy is <strong>40</strong>. Going from 40 to 41 can cost you warps; going from 33 to 40 costs nothing.</p>
+<h3 id="what-is-a-live-variable">What is a live variable?<a class="heading-anchor" href="#what-is-a-live-variable" aria-label="Link to this section"></a></h3>
+<p>A value that has been computed and will be used again. Only live values need a register, so declaring many variables is not a problem by itself. The compiler reuses a register as soon as its value is no longer needed:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> a </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">in</span><span style="--0:#ADBAC7;--1:#24292E">[i] </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">2.0</span><span style="--0:#F5776E;--1:#BF3441">f</span><span style="--0:#ADBAC7;--1:#24292E">;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> b </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> a </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1.0</span><span style="--0:#F5776E;--1:#BF3441">f</span><span style="--0:#ADBAC7;--1:#24292E">;</span><span style="--0:#949EA8;--1:#616972">      // last use of a: its register can be reused</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">[i] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> b;</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="float a = in[i] * 2.0f;float b = a + 1.0f;      // last use of a: its register can be reusedout[i] = b;"><div></div></button></div></figure></div>
+<p>Two common habits keep more values live at once: unrolling a loop, and loading everything at the top of the kernel long before it is used.</p>
+<h2 id="what-is-occupancy">What is occupancy?<a class="heading-anchor" href="#what-is-occupancy" aria-label="Link to this section"></a></h2>
+<p>Back to the workshop. The workers come in teams of 32 (a warp), and there is room for 48 teams. Occupancy is simply <strong>how full the workshop is</strong>:</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>occupancy</mtext><mo>=</mo><mfrac><mtext>resident warps</mtext><mtext>maximum warps (48 on an A40)</mtext></mfrac></mrow><annotation encoding="application/x-tex">\text{occupancy} = \frac{\text{resident warps}}{\text{maximum warps (48 on an A40)}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">occupancy</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.4522em;vertical-align:-0.52em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">maximum warps (48 on an A40)</span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">resident warps</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.52em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Resident warps</th>
+<th align="right">Occupancy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">12</td>
+<td align="right">25%</td>
+</tr>
+<tr>
+<td align="right">24</td>
+<td align="right">50%</td>
+</tr>
+<tr>
+<td align="right">48</td>
+<td align="right">100%</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <strong>resident</strong> warp has its registers reserved on the SM. It counts whether it is running or waiting, so occupancy tells you how many warps are <em>there</em>, not how many are <em>working</em>.</p>
+<h3 id="why-do-we-care-how-full-it-is">Why do we care how full it is?<a class="heading-anchor" href="#why-do-we-care-how-full-it-is" aria-label="Link to this section"></a></h3>
+<p>Because of <strong>latency hiding</strong>. A warp runs its instructions in order, so when it waits for memory, it is stuck. The SM’s main way to stay busy is to run another warp, and that only works if another one is already there.</p>
+<p>More resident warps means a better chance that one of them is ready.</p>
+<h3 id="how-many-blocks-fit-on-an-sm">How many blocks fit on an SM?<a class="heading-anchor" href="#how-many-blocks-fit-on-an-sm" aria-label="Link to this section"></a></h3>
+<p>A block moves onto an SM only when <strong>all</strong> of it fits, because its registers are allocated all at once. So count whole blocks, and round down.</p>
+<p>Take 256-thread blocks (8 warps) and 80 registers per thread:</p>
+<ol>
+<li>One block needs 256 × 80 = 20,480 registers.</li>
+<li>65,536 ÷ 20,480 = 3.2, so <strong>3 blocks</strong> fit.</li>
+<li>3 × 8 = 24 warps, and 24 ÷ 48 = <strong>50% occupancy</strong>.</li>
+</ol>
+<p>The table in <a href="/dev-notes/posts/cuda-fundamentals-part-3/">Part 3</a> says 25 warps for the same 80 registers. That counts warps one by one; whole blocks bring it down to 24.</p>
+<p>Registers are one of four limits. The tightest one decides:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Blocks that fit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Warp slots</td>
+<td>48 ÷ warps per block</td>
+</tr>
+<tr>
+<td>Registers</td>
+<td>65,536 ÷ (threads per block × registers per thread)</td>
+</tr>
+<tr>
+<td>Shared memory</td>
+<td>the SM’s shared memory ÷ shared memory per block</td>
+</tr>
+<tr>
+<td>Blocks per SM</td>
+<td>a fixed maximum: 32 on compute capability 7.0. I believe it’s 16 on an A40, but I haven’t confirmed it</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last one matters only for very small blocks: they can hit the block limit before they fill the warp slots.</p>
+<h3 id="would-a-bigger-block-fill-the-sm-better">Would a bigger block fill the SM better?<a class="heading-anchor" href="#would-a-bigger-block-fill-the-sm-better" aria-label="Link to this section"></a></h3>
+<p>It sounds reasonable: more threads per block, more threads on the SM. Keep the kernel at 80 registers and change only the block size. <strong>Guess first:</strong> which size gives the highest occupancy?</p>
+<p><img src="/dev-notes/uploads/cuda-occupancy-block-size.svg" alt="An A40 SM&#x27;s 48 warp slots with an 80-register kernel. 128-thread blocks: 6 fit, 24 warps, 50%. 256-thread blocks: 3 fit, 24 warps, 50%. 512-thread blocks: 1 fits, 16 warps, 33%. 1,024-thread blocks: none fit."></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Threads per block</th>
+<th align="right">Registers per block</th>
+<th align="right">Blocks that fit</th>
+<th align="right">Warps</th>
+<th align="right">Occupancy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">128</td>
+<td align="right">10,240</td>
+<td align="right">6</td>
+<td align="right">24</td>
+<td align="right">50%</td>
+</tr>
+<tr>
+<td align="right">256</td>
+<td align="right">20,480</td>
+<td align="right">3</td>
+<td align="right">24</td>
+<td align="right">50%</td>
+</tr>
+<tr>
+<td align="right">512</td>
+<td align="right">40,960</td>
+<td align="right">1</td>
+<td align="right">16</td>
+<td align="right"><strong>33%</strong></td>
+</tr>
+<tr>
+<td align="right">1,024</td>
+<td align="right">81,920</td>
+<td align="right">0</td>
+<td align="right">–</td>
+<td align="right"><strong>won’t launch</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Bigger blocks did worse. At 1,024 threads, a single block needs more registers than the SM has, so the launch fails.</p>
+<h3 id="why-does-nvidia-get-63-where-simple-division-gives-78">Why does NVIDIA get 63% where simple division gives 78%?<a class="heading-anchor" href="#why-does-nvidia-get-63-where-simple-division-gives-78" aria-label="Link to this section"></a></h3>
+<p>The Best Practices Guide has an example for compute capability 7.0, where an SM holds 64 warps. The kernel uses 37 registers per thread, which rounds up to 40.</p>
+<ul>
+<li><strong>128-thread blocks:</strong> 65,536 ÷ 5,120 = 12.8, so 12 blocks. That’s 48 of 64 warps: <strong>75%</strong>. It matches.</li>
+<li><strong>320-thread blocks:</strong> 65,536 ÷ 12,800 = 5.12, so 5 blocks and 78%? The guide says <strong>4 blocks, 63%</strong>.</li>
+</ul>
+<p>Where did the fifth block go?</p>
+<details class="callout callout-details">
+<summary class="callout-title">The answer</summary>
+<p>NVIDIA’s occupancy calculator (Figure 15 in the guide) shows it. Warps are allocated in groups of <strong>4</strong>. Each warp needs 32 × 40 = 1,280 registers, so 65,536 ÷ 1,280 = 51.2 warps, which rounds down to a multiple of 4: <strong>48</strong>. Five blocks of 10 warps would need 50, so only four fit.</p>
+<p>Why 4? My reading: an SM has four warp schedulers, each with its own quarter of the register file.</p>
+</details>
+<p>The lesson: treat hand calculations as an estimate, and ask the runtime for the real number:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> blocks </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#DCBDFB;--1:#6F42C1">CUDA_CHECK</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#DCBDFB;--1:#6F42C1">cudaOccupancyMaxActiveBlocksPerMultiprocessor</span><span style="--0:#ADBAC7;--1:#24292E">(</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">&#x26;</span><span style="--0:#F69D50;--1:#AE4B07">blocks</span><span style="--0:#ADBAC7;--1:#24292E">, myKernel, </span><span style="--0:#6CB6FF;--1:#005CC5">256</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">));</span><span style="--0:#949EA8;--1:#616972">   // block size, dynamic shared memory in bytes</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="int blocks = 0;CUDA_CHECK(cudaOccupancyMaxActiveBlocksPerMultiprocessor(    &#x26;blocks, myKernel, 256, 0));   // block size, dynamic shared memory in bytes"><div></div></button></div></figure></div>
+<h2 id="is-higher-occupancy-always-faster">Is higher occupancy always faster?<a class="heading-anchor" href="#is-higher-occupancy-always-faster" aria-label="Link to this section"></a></h2>
+<p>No. More warps can hide memory waits, but squeezing them in can force register spilling to slow memory or cause cache/shared-memory contention.</p>
+<ul>
+<li><strong>Too few warps:</strong> at some moments all of them are waiting, and the SM sits idle.</li>
+<li><strong>Enough warps:</strong> one is always ready. The waiting is hidden.</li>
+<li><strong>More than enough:</strong> nothing left to hide, and they compete for the same cache.</li>
+</ul>
+<p>NVIDIA’s own example: going from 66% to 100% occupancy generally doesn’t bring a similar gain in speed.</p>
+<p><img src="/dev-notes/uploads/image-4.png" alt="image"></p>
+<h3 id="why-does-low-occupancy-slow-a-kernel-down">Why does low occupancy slow a kernel down?<a class="heading-anchor" href="#why-does-low-occupancy-slow-a-kernel-down" aria-label="Link to this section"></a></h3>
+<p>Because the waiting stops being hidden. There are moments when <strong>every</strong> warp on the SM is stalled, and in those cycles it does nothing.</p>
+<p>Take one warp scheduler, which issues one instruction at a time. Say each warp computes for 10 cycles, waits 400 for memory, and repeats. (Round numbers, made up for the example.)</p>
+<p>One round takes 10 + 400 = 410 cycles, and a single warp uses only 10 of them:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Warps on the scheduler</th>
+<th align="right">Busy cycles out of 410</th>
+<th align="right">Scheduler busy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">1</td>
+<td align="right">10</td>
+<td align="right">2.4%</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">40</td>
+<td align="right">10%</td>
+</tr>
+<tr>
+<td align="right">12 (the most on an A40: 48 ÷ 4)</td>
+<td align="right">120</td>
+<td align="right">29%</td>
+</tr>
+<tr>
+<td align="right">41</td>
+<td align="right">410</td>
+<td align="right">100%</td>
+</tr>
+</tbody>
+</table></div>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#adbac7;--1:#24292e"> </span></span><span style="--0:#adbac7;--1:#24292e">2 warps: [W0][W1]......... nothing to run .........[W0][W1]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">41 warps: [W0][W1][W2][W3][W4][W5][W6][W7] ... [W40][W0][W1]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=" 2 warps: [W0][W1]......... nothing to run .........[W0][W1]41 warps: [W0][W1][W2][W3][W4][W5][W6][W7] ... [W40][W0][W1]"><div></div></button></div></figure></div>
+<p>A load takes 400 cycles in every row. More warps don’t make memory faster, they <strong>fill the gap with useful work</strong>. With fewer warps, the same work needs more rounds of waiting, so the kernel takes longer.</p>
+<p>Memory sees the same problem from its side (previous issue is with warp scheduler). Fewer warps means fewer loads in flight, and by Little’s law (<a href="/dev-notes/posts/cuda-fundamentals-part-3/">Part 3</a>):</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>bandwidth</mtext><mo>=</mo><mfrac><mtext>bytes in flight</mtext><mtext>latency</mtext></mfrac></mrow><annotation encoding="application/x-tex">\text{bandwidth} = \frac{\text{bytes in flight}}{\text{latency}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">bandwidth</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.4133em;vertical-align:-0.4811em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">latency</span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">bytes in flight</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4811em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></p>
+<p>At the same latency, half the bytes in flight is half the bandwidth. The memory could deliver more, but nobody is asking.</p>
+<p><strong>So does low occupancy always hurt?</strong> It always leaves fewer warps to hide latency with. It costs you time only if some latency was still showing.</p>
+<aside class="callout callout-note" role="note">
+<p class="callout-title">Note</p>
+<p>Two cases where it isn’t:</p>
+<ul>
+<li><strong>Memory bandwidth is already full.</strong> Extra warps would only wait in a longer queue.</li>
+<li><strong>Each warp does more per wait.</strong> The table needs 41 warps, and an A40 scheduler holds 12. But a warp that starts several independent loads before it stalls does the work of several warps.</li>
+</ul>
+</aside>
+<h3 id="how-many-warps-does-arithmetic-need">How many warps does arithmetic need?<a class="heading-anchor" href="#how-many-warps-does-arithmetic-need" aria-label="Link to this section"></a></h3>
+<p>Fewer than you might expect. If a result takes about 4 cycles, a scheduler needs about 4 warps to have one ready every cycle. With 4 schedulers that’s 16 warps, or <strong>33% occupancy</strong> on an A40. This is a rough estimate: it assumes every instruction depends on the one before, and that the 4 cycles from compute capability 7.0 hold here too.</p>
+<p>Memory takes hundreds of cycles instead of 4, so memory-heavy kernels are the ones that care about occupancy.</p>
+<h3 id="can-a-kernel-with-low-occupancy-still-be-fast">Can a kernel with low occupancy still be fast?<a class="heading-anchor" href="#can-a-kernel-with-low-occupancy-still-be-fast" aria-label="Link to this section"></a></h3>
+<p>Yes, if each warp has more to do while it waits:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> x </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">a</span><span style="--0:#ADBAC7;--1:#24292E">[i];</span><span style="--0:#949EA8;--1:#616972">      // load 1</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> y </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">b</span><span style="--0:#ADBAC7;--1:#24292E">[i];</span><span style="--0:#949EA8;--1:#616972">      // load 2 doesn't need x, so it can start right away</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">[i] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> x </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> y;</span><span style="--0:#949EA8;--1:#616972">      // only this line waits</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="float x = a[i];      // load 1float y = b[i];      // load 2 doesn&#x27;t need x, so it can start right awayout[i] = x + y;      // only this line waits"><div></div></button></div></figure></div>
+<p>The two loads are independent, so one warp has both in flight at once. This is <strong>instruction-level parallelism</strong>. With enough of it, a few warps can cover the latency. Low occupancy also leaves more registers per thread, so there is less spilling.</p>
+<p>So the question to ask isn’t “is my occupancy 100%?” but “<strong>is the SM ever out of ready warps?</strong>”</p>
+<h2 id="so-what-should-i-put-in-blocks-threads">So what should I put in <code>&#x3C;&#x3C;&#x3C;blocks, threads>>></code>?<a class="heading-anchor" href="#so-what-should-i-put-in-blocks-threads" aria-label="Link to this section"></a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Start with</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Threads per block</td>
+<td>a multiple of 32</td>
+<td>no half-empty warps, and it helps <a href="/dev-notes/posts/cuda-fundamentals-part-4/">coalescing</a></td>
+</tr>
+<tr>
+<td></td>
+<td>128 to 256, then experiment</td>
+<td>small enough to pack well</td>
+</tr>
+<tr>
+<td></td>
+<td>at least 64</td>
+<td>and only with several blocks per SM</td>
+</tr>
+<tr>
+<td>Blocks in the grid</td>
+<td>more than the number of SMs (84 on an A40), ideally thousands</td>
+<td>every SM stays busy, on bigger GPUs too</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why several small blocks instead of one big one?</strong> At a <code>__syncthreads()</code>, a block’s early warps wait for its late ones. With only one block on the SM, there may be nobody else to run. With several, the others fill the gap.</p>
+<p><strong>Does a 2D block shape run faster than a 1D one?</strong> Not by itself. The shape only makes indexing easier. The size is what matters.</p>
+<p><strong>What if my kernel is too small to fill the GPU?</strong> Independent kernels can run at the same time. That needs streams, a later topic.</p>
+<h2 id="how-do-i-control-register-use">How do I control register use?<a class="heading-anchor" href="#how-do-i-control-register-use" aria-label="Link to this section"></a></h2>
+<p>First, see how many a kernel uses:</p>
+<div class="expressive-code"><figure class="frame is-terminal"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#F69D50;--1:#6F42C1">nvcc</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">-O3</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">-arch=sm_86</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">-Xptxas</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">-v</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#96D0FF;--1:#032F62">kernel.cu</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">-o</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#96D0FF;--1:#032F62">kernel</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="nvcc -O3 -arch=sm_86 -Xptxas -v kernel.cu -o kernel"><div></div></button></div></figure></div>
+<p>The compiler prints a “Used N registers” line for each kernel. As in Part 3, <code>lmem</code> or a stack size above 0 means it also uses local memory.</p>
+<p>Then there are two ways to set a limit:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Applies to</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-maxrregcount=N</code></td>
+<td>every kernel in the file</td>
+<td><code>nvcc -maxrregcount=40 ...</code></td>
+</tr>
+<tr>
+<td><code>__launch_bounds__</code></td>
+<td>one kernel</td>
+<td><code>__launch_bounds__(256, 6)</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-is-__launch_bounds__-for">What is <code>__launch_bounds__</code> for?<a class="heading-anchor" href="#what-is-__launch_bounds__-for" aria-label="Link to this section"></a></h3>
+<p>Two decisions are made at different times. The <strong>compiler</strong> picks the registers per thread. <strong>You</strong> pick the block size later, at launch. Neither knows about the other.</p>
+<p>Say the compiler picks 80 registers and you launch 1,024-thread blocks. One block needs 81,920 registers, and the SM has 65,536. The launch fails with “too many resources requested for launch”.</p>
+<details class="callout callout-details">
+<summary class="callout-title">Details</summary>
+<ul>
+<li>Spilling: one thread needs more registers than the compiler’s cap. Decided at compile time. The kernel runs, maybe slower.</li>
+<li>Launch failure: one block needs more registers than an SM has. Checked at launch. The kernel doesn’t run.</li>
+</ul>
+</details>
+<p><code>__launch_bounds__</code> tells the compiler your plan in advance:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#949EA8;--1:#616972">// "My blocks will never have more than 1,024 threads."</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">__global__ </span><span style="--0:#F5776E;--1:#BF3441">void</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__launch_bounds__</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#6CB6FF;--1:#005CC5">1024</span><span style="--0:#ADBAC7;--1:#24292E">) </span><span style="--0:#DCBDFB;--1:#6F42C1">kernelA</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">float*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code">
+</div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span style="--0:#949EA8;--1:#616972">// "At most 256 threads, and I want at least 6 blocks on each SM."</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">__global__ </span><span style="--0:#F5776E;--1:#BF3441">void</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__launch_bounds__</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#6CB6FF;--1:#005CC5">256</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#6CB6FF;--1:#005CC5">6</span><span style="--0:#ADBAC7;--1:#24292E">) </span><span style="--0:#DCBDFB;--1:#6F42C1">kernelB</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">float*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="// &#x22;My blocks will never have more than 1,024 threads.&#x22;__global__ void __launch_bounds__(1024) kernelA(float* out);// &#x22;At most 256 threads, and I want at least 6 blocks on each SM.&#x22;__global__ void __launch_bounds__(256, 6) kernelB(float* out);"><div></div></button></div></figure></div>
+<p>From that, the compiler works out how many registers it may use:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Registers per thread</th>
+<th>What it’s for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(1024)</code></td>
+<td align="right">65,536 ÷ 1,024 = 64</td>
+<td><strong>It runs:</strong> one block always fits</td>
+</tr>
+<tr>
+<td><code>(256, 6)</code></td>
+<td align="right">65,536 ÷ (256 × 6) = 42, so 40</td>
+<td><strong>It may run faster:</strong> 6 blocks fit, so 48 warps</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first number is also a promise: launching with more threads than that fails.</p>
+<p>The second number is a trade. You get more warps to hide latency, but each thread has fewer registers. If the kernel already had enough warps, you gain nothing. So try a few values and measure.</p>
+<aside class="callout callout-warning" role="note">
+<p class="callout-title">A limit is not free</p>
+<p>The values still have to go somewhere. The compiler may recompute them, reorder the code, or <strong>spill</strong> them to local memory. Spills add loads and stores, so a lower register count can make the kernel slower. Measure both.</p>
+</aside>
+<h2 id="how-do-you-keep-every-warp-scheduler-on-an-sm-busy-every-cycle"><strong>how do you keep every warp scheduler on an SM busy, every cycle</strong><a class="heading-anchor" href="#how-do-you-keep-every-warp-scheduler-on-an-sm-busy-every-cycle" aria-label="Link to this section"></a></h2>
+<p><strong>1. The goal.</strong> Each cycle, a scheduler looks for a ready instruction, usually from another warp, sometimes another independent one from the same warp. If it always finds one, latency is completely hidden.</p>
+<p><strong>2. How much work that takes.</strong> To hide a latency of L cycles on your A40, you need <strong>4 × L</strong> instructions ready to go, because an SM has 4 schedulers, each issuing one per cycle.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Waiting for</th>
+<th align="right">Latency</th>
+<th align="right">Instructions needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arithmetic result</td>
+<td align="right">about 4 cycles (given for 7.x)</td>
+<td align="right">4 × 4 = 16, so 16 warps with one each</td>
+</tr>
+<tr>
+<td>Off-chip memory</td>
+<td align="right">say 400 cycles</td>
+<td align="right">4 × 400 = 1,600</td>
+</tr>
+</tbody>
+</table></div>
+<p>An A40 SM holds only 48 warps, so for memory each warp must supply many instructions per wait. That is why kernels that do <strong>little arithmetic per memory access</strong> (low <em>arithmetic intensity</em>) need more warps.</p>
+<p><strong>3. Why a warp isn’t ready.</strong> There are three common reasons:</p>
+<ul>
+<li>It needs a result still being computed.</li>
+<li>It is waiting for memory.</li>
+<li>It is waiting at a barrier such as <code>__syncthreads()</code>. Having several blocks on the SM helps here, because blocks don’t wait for each other.</li>
+</ul>
+<p><strong>4. Registers can cause a cliff.</strong> With 512-thread blocks:</p>
+<ul>
+<li>64 registers: 2 × 512 × 64 = 65,536, so exactly <strong>2 blocks</strong> fit.</li>
+<li>65 registers: 2 blocks no longer fit, so only <strong>1</strong> does.</li>
+</ul>
+<p>One extra register halves the resident warps. Also, a <code>double</code> takes two registers.</p>
+<p><strong>5. APIs that do the math for you.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function (<code>cudaOccupancy...</code>)</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MaxActiveBlocksPerMultiprocessor</code></td>
+<td>How many blocks of this size fit on an SM?</td>
+</tr>
+<tr>
+<td><code>MaxPotentialBlockSize</code></td>
+<td>Which block size gives the highest occupancy?</td>
+</tr>
+<tr>
+<td><code>MaxActiveClusters</code></td>
+<td>The same idea for clusters. Skip it: clusters need compute capability 9.0, and your A40 is 8.6.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second one maximises <strong>occupancy, not speed</strong>, so treat its answer as a starting point and measure.</p>
+<p><strong>In one line:</strong> keep enough independent work resident to cover the waiting, and watch registers and block size, because they decide how much fits.</p>
+<h3 id="a-kernel-has-30-occupancy-and-is-at-peak-bandwidth-what-do-you-fix">A kernel has 30% occupancy and is at peak bandwidth. What do you fix?<a class="heading-anchor" href="#a-kernel-has-30-occupancy-and-is-at-peak-bandwidth-what-do-you-fix" aria-label="Link to this section"></a></h3>
+<details class="callout callout-details">
+<summary class="callout-title">Answer</summary>
+<p>Not the occupancy. Memory is already delivering all it can, so more warps would only wait in a longer queue.</p>
+<p>Fix the <strong>memory traffic</strong> instead: move fewer bytes. Use smaller data types, reuse data through shared memory, and avoid loading bytes you don’t use.</p>
+</details>
+<h3 id="what-are-two-ways-to-cut-register-use-and-what-does-each-cost">What are two ways to cut register use, and what does each cost?<a class="heading-anchor" href="#what-are-two-ways-to-cut-register-use-and-what-does-each-cost" aria-label="Link to this section"></a></h3>
+<details class="callout callout-details">
+<summary class="callout-title">Answer</summary>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Way</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Set a limit with <code>-maxrregcount</code> or <code>__launch_bounds__</code></td>
+<td>Values that don’t fit may <strong>spill</strong> to local memory, adding loads and stores</td>
+</tr>
+<tr>
+<td>Unroll loops less</td>
+<td>More loop overhead, and fewer independent instructions to overlap</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="why-can-a-bigger-block-size-lower-occupancy">Why can a bigger block size lower occupancy?<a class="heading-anchor" href="#why-can-a-bigger-block-size-lower-occupancy" aria-label="Link to this section"></a></h3>
+<details class="callout callout-details">
+<summary class="callout-title">Answer</summary>
+<p>Because only <strong>whole blocks</strong> fit on an SM. Big blocks leave big gaps.</p>
+<p>With 80 registers per thread on an A40, three 256-thread blocks fit: 24 warps, 50%. Only one 512-thread block fits: 16 warps, 33%. The leftover registers are wasted, because a second block needs more than what’s left.</p>
+</details>
+<h2 id="summary">Summary<a class="heading-anchor" href="#summary" aria-label="Link to this section"></a></h2>
+<ul>
+<li>Registers cost nothing to read, but every resident thread holds its share until its block ends.</li>
+<li><strong>Register pressure</strong> means too few registers for the live values. The result is fewer warps, or spills.</li>
+<li>On an A40, up to 40 registers per thread still allows full occupancy.</li>
+<li>Whole blocks must fit, so bigger blocks can <strong>lower</strong> occupancy.</li>
+<li>Occupancy is a way to hide latency, not a goal in itself. Enough is enough.</li>
+<li>Start with 128 to 256 threads per block and plenty of blocks.</li>
+<li>You can cap registers per file or per kernel, but check for spills afterwards.</li>
+</ul>
+<p><strong>References</strong></p>
+<ul>
+<li>NVIDIA, <a href="https://docs.nvidia.com/cuda/pdf/CUDA_C_Best_Practices_Guide.pdf" target="_blank" rel="noopener noreferrer">CUDA C++ Best Practices Guide</a>: Registers, Occupancy, Hiding Register Dependencies, Thread and Block Heuristics</li>
+<li>NVIDIA, <a href="https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf" target="_blank" rel="noopener noreferrer">CUDA C++ Programming Guide</a>: Hardware Multithreading</li>
+</ul></div><footer class="post-foot" data-astro-cid-ssdmjifj><div class="foot-row" data-astro-cid-ssdmjifj><ul class="tag-list" data-astro-cid-ssdmjifj><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/cuda/" data-astro-cid-ssdmjifj>cuda</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/gpu/" data-astro-cid-ssdmjifj>gpu</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/registers/" data-astro-cid-ssdmjifj>registers</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/occupancy/" data-astro-cid-ssdmjifj>occupancy</a></li></ul></div><nav class="pager" aria-label="More articles" data-astro-cid-ssdmjifj><a href="/dev-notes/posts/cuda-fundamentals-part-5/" class="pg prev" data-astro-cid-ssdmjifj><span class="meta" data-astro-cid-ssdmjifj><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Older</span><span class="pg-title" data-astro-cid-ssdmjifj>CUDA Fundamentals, Part 5: Shared Memory, Bank Conflicts and Warp Shuffles</span></a><a href="/dev-notes/posts/cuda-fundamentals-part-7/" class="pg next" data-astro-cid-ssdmjifj><span class="meta" data-astro-cid-ssdmjifj>Newer <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="pg-title" data-astro-cid-ssdmjifj>CUDA Fundamentals, Part 7: Pinned Memory, Streams and CUDA Graphs</span></a></nav></footer><section class="comments" aria-labelledby="comments-title" data-astro-cid-nuen6n26><div class="bar" data-astro-cid-nuen6n26><h2 id="comments-title" data-astro-cid-nuen6n26>Have a question or a correction?</h2><button type="button" aria-expanded="false" aria-controls="comments" data-comments-toggle data-astro-cid-nuen6n26><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span data-astro-cid-nuen6n26>Show comments</span></button></div><div class="giscus" id="comments" data-repo="pv0504/dev-notes" data-repo-id="R_kgDOWkfnjw" data-category="Announcements" data-category-id="DIC_kwDOWkfnj84DO0zC" data-term="posts/cuda-fundamentals-part-6" hidden data-astro-cid-nuen6n26></div><noscript><p class="hint" data-astro-cid-nuen6n26>Comments need JavaScript.</p></noscript></section><script type="module">var e=`https://giscus.app`,t=document.querySelector(`.giscus`),n=document.querySelector(`[data-comments-toggle]`),r=()=>document.documentElement.dataset.theme===`light`?`light`:`transparent_dark`;if(t&&n){let i=!1,a=()=>{i=!0;let n=document.createElement(`script`);n.src=`${e}/client.js`,n.async=!0,n.crossOrigin=`anonymous`,Object.assign(n.dataset,t.dataset,{mapping:`specific`,strict:`1`,reactionsEnabled:`0`,inputPosition:`top`,theme:r(),lang:`en`}),t.after(n)},o=e=>{t.hidden=!e,n.setAttribute(`aria-expanded`,String(e)),n.querySelector(`span`).textContent=e?`Hide comments`:`Show comments`,e&&!i&&a()};n.addEventListener(`click`,()=>o(!!t.hidden)),(new URLSearchParams(location.search).has(`giscus`)||location.hash===`#comments`)&&(o(!0),t.scrollIntoView({block:`center`}));let s=()=>t.querySelector(`iframe`)?.contentWindow?.postMessage({giscus:{setConfig:{theme:r()}}},e);new MutationObserver(s).observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]});let c=t=>{t.origin===e&&(removeEventListener(`message`,c),s())};addEventListener(`message`,c)}</script></div><aside class="side" data-astro-cid-ssdmjifj><div class="sticky" data-astro-cid-ssdmjifj><nav class="toc" aria-label="Table of contents" data-toc data-astro-cid-7k3pnqyz><p class="toc-title" data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</p><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#the-limits-to-remember" data-toc-link="the-limits-to-remember" data-astro-cid-7k3pnqyz>The limits to remember</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#the-new-ideas-in-this-part" data-toc-link="the-new-ideas-in-this-part" data-astro-cid-7k3pnqyz>The new ideas in this part</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#is-reading-a-register-really-free" data-toc-link="is-reading-a-register-really-free" data-astro-cid-7k3pnqyz>Is reading a register really free?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#read-after-write-dependencies" data-toc-link="read-after-write-dependencies" data-astro-cid-7k3pnqyz>Read-after-write dependencies</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#register-bank-conflicts" data-toc-link="register-bank-conflicts" data-astro-cid-7k3pnqyz>Register bank conflicts</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#does-float4-help" data-toc-link="does-float4-help" data-astro-cid-7k3pnqyz>Does float4 help?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#what-is-register-pressure" data-toc-link="what-is-register-pressure" data-astro-cid-7k3pnqyz>What is register pressure?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-is-a-live-variable" data-toc-link="what-is-a-live-variable" data-astro-cid-7k3pnqyz>What is a live variable?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#what-is-occupancy" data-toc-link="what-is-occupancy" data-astro-cid-7k3pnqyz>What is occupancy?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-do-we-care-how-full-it-is" data-toc-link="why-do-we-care-how-full-it-is" data-astro-cid-7k3pnqyz>Why do we care how full it is?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-many-blocks-fit-on-an-sm" data-toc-link="how-many-blocks-fit-on-an-sm" data-astro-cid-7k3pnqyz>How many blocks fit on an SM?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#would-a-bigger-block-fill-the-sm-better" data-toc-link="would-a-bigger-block-fill-the-sm-better" data-astro-cid-7k3pnqyz>Would a bigger block fill the SM better?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-nvidia-get-63-where-simple-division-gives-78" data-toc-link="why-does-nvidia-get-63-where-simple-division-gives-78" data-astro-cid-7k3pnqyz>Why does NVIDIA get 63% where simple division gives 78%?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#is-higher-occupancy-always-faster" data-toc-link="is-higher-occupancy-always-faster" data-astro-cid-7k3pnqyz>Is higher occupancy always faster?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-low-occupancy-slow-a-kernel-down" data-toc-link="why-does-low-occupancy-slow-a-kernel-down" data-astro-cid-7k3pnqyz>Why does low occupancy slow a kernel down?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-many-warps-does-arithmetic-need" data-toc-link="how-many-warps-does-arithmetic-need" data-astro-cid-7k3pnqyz>How many warps does arithmetic need?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#can-a-kernel-with-low-occupancy-still-be-fast" data-toc-link="can-a-kernel-with-low-occupancy-still-be-fast" data-astro-cid-7k3pnqyz>Can a kernel with low occupancy still be fast?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#so-what-should-i-put-in-blocks-threads" data-toc-link="so-what-should-i-put-in-blocks-threads" data-astro-cid-7k3pnqyz>So what should I put in &lt;&lt;&lt;blocks, threads&gt;&gt;&gt;?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#how-do-i-control-register-use" data-toc-link="how-do-i-control-register-use" data-astro-cid-7k3pnqyz>How do I control register use?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-is-__launch_bounds__-for" data-toc-link="what-is-__launch_bounds__-for" data-astro-cid-7k3pnqyz>What is __launch_bounds__ for?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#how-do-you-keep-every-warp-scheduler-on-an-sm-busy-every-cycle" data-toc-link="how-do-you-keep-every-warp-scheduler-on-an-sm-busy-every-cycle" data-astro-cid-7k3pnqyz>how do you keep every warp scheduler on an SM busy, every cycle</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#a-kernel-has-30-occupancy-and-is-at-peak-bandwidth-what-do-you-fix" data-toc-link="a-kernel-has-30-occupancy-and-is-at-peak-bandwidth-what-do-you-fix" data-astro-cid-7k3pnqyz>A kernel has 30% occupancy and is at peak bandwidth. What do you fix?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-are-two-ways-to-cut-register-use-and-what-does-each-cost" data-toc-link="what-are-two-ways-to-cut-register-use-and-what-does-each-cost" data-astro-cid-7k3pnqyz>What are two ways to cut register use, and what does each cost?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-can-a-bigger-block-size-lower-occupancy" data-toc-link="why-can-a-bigger-block-size-lower-occupancy" data-astro-cid-7k3pnqyz>Why can a bigger block size lower occupancy?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#summary" data-toc-link="summary" data-astro-cid-7k3pnqyz>Summary</a></li></ol><button type="button" class="top" data-to-top data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg> Back to top</button></nav></div></aside></div><section class="container related" data-astro-cid-ssdmjifj><div class="section-head" data-astro-cid-ssdmjifj><h2 class="section-title" data-astro-cid-ssdmjifj>Keep reading</h2></div><div class="post-grid" data-astro-cid-ssdmjifj><article class="row" data-filter-item data-category="Cuda" data-text="cuda optimisations, part 1: parallel reduction seven versions of the same sum, each faster than the one before. how a block adds its values, why blocks can't wait for each other, and where the 30x comes from. cuda gpu synchronization reduction cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-31T00:00:00.000Z" data-astro-cid-sbmovh4h>31 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-optimisations-part-1/" class="stretched" data-astro-cid-sbmovh4h>CUDA Optimisations, Part 1: Parallel Reduction</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>21 min read</span></div></div></article><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 7: pinned memory, streams and cuda graphs a kernel launch returns before the kernel has run. what asynchronous means in cuda, why fast copies need pinned memory, how streams overlap work, and when a cuda graph saves launch time. cuda gpu memory pinned-memory streams cuda-graphs cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-29T00:00:00.000Z" data-astro-cid-sbmovh4h>29 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-7/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 7: Pinned Memory, Streams and CUDA Graphs</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>20 min read</span></div></div></article><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 5: shared memory, bank conflicts and warp shuffles shared memory is the fast memory you manage yourself: why it has 32 banks, and how one padding column removes a 32-way conflict. then warp shuffles, which skip memory entirely. cuda gpu memory warp cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-25T00:00:00.000Z" data-astro-cid-sbmovh4h>25 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-5/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 5: Shared Memory, Bank Conflicts and Warp Shuffles</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>26 min read</span></div></div></article></div></section></article><dialog class="zoom" data-zoom aria-label="Enlarged image" data-astro-cid-s6z7hqy5><button type="button" class="close" data-astro-cid-s6z7hqy5>Close</button><img alt="" data-astro-cid-s6z7hqy5></dialog><script type="module">var e=document.querySelector(`[data-zoom]`),t=e.querySelector(`img`),n=null;function r(){if(!n)return;let e=n.naturalWidth||n.clientWidth,r=n.naturalHeight||n.clientHeight;if(!e||!r)return;let i=innerHeight*.9/r,a=Math.min(innerWidth*.95/e,i),o=/\.svg($|\?)/i.test(n.currentSrc)?1/0:Math.max(1,n.clientWidth/e);a=Math.min(a,o),a*e<n.clientWidth*1.15&&(a=Math.max(a,Math.min(1,i))),t.style.width=`${Math.round(e*a)}px`,t.style.height=`${Math.round(r*a)}px`}function i(i){n=i,t.src=i.currentSrc||i.src,t.alt=i.alt,r(),e.showModal(),e.scrollTo(0,0),document.documentElement.classList.add(`no-scroll`)}for(let e of document.querySelectorAll(`[data-prose] img`))e.closest(`a`)||(e.classList.add(`zoomable`),e.tabIndex=0,e.setAttribute(`role`,`button`),e.setAttribute(`aria-haspopup`,`dialog`),e.addEventListener(`click`,()=>i(e)),e.addEventListener(`keydown`,t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),i(e))}));e.addEventListener(`click`,()=>e.close()),e.addEventListener(`close`,()=>document.documentElement.classList.remove(`no-scroll`)),addEventListener(`resize`,()=>e.open&&r());</script></main><footer class="site-footer" data-astro-cid-jo6i4kqk><div class="container inner" data-astro-cid-jo6i4kqk><span data-astro-cid-jo6i4kqk>&copy; 2027 Revanth</span><span class="links" data-astro-cid-jo6i4kqk><a href="/dev-notes/rss.xml" data-astro-cid-jo6i4kqk>RSS</a><a href="/dev-notes/sitemap-index.xml" data-astro-cid-jo6i4kqk>Sitemap</a></span></div></footer></div></div><dialog class="search" data-search data-index="/dev-notes/search.json" aria-label="Search articles" data-astro-cid-etsyzymg><div class="panel" data-astro-cid-etsyzymg><div class="field" data-astro-cid-etsyzymg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search articles, subjects, tags…" autocomplete="off" spellcheck="false" data-search-input aria-controls="search-results" data-astro-cid-etsyzymg><button type="button" class="esc" data-search-close aria-label="Close search" data-astro-cid-etsyzymg>Esc</button></div><div class="body" data-astro-cid-etsyzymg><p class="hint" data-search-hint data-astro-cid-etsyzymg>Recent articles</p><ul id="search-results" class="results" role="listbox" data-search-results data-astro-cid-etsyzymg></ul></div><div class="foot" data-astro-cid-etsyzymg><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>↑</kbd><kbd data-astro-cid-etsyzymg>↓</kbd> navigate</span><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>↵</kbd> open</span><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>esc</kbd> close</span></div></div></dialog><script type="module" src="/dev-notes/_astro/SearchModal.astro_astro_type_script_index_0_lang.BYwNxLU4.js"></script></body></html><script type="module" src="/dev-notes/_astro/PostLayout.astro_astro_type_script_index_0_lang.lZoNHs99.js"></script>

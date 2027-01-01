@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><script>
+  addEventListener('error', (e) => {
+    const el = e.target;
+    const file = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement && el.rel === 'stylesheet' ? el.href : '';
+    // Only while the page is still opening, so it never interrupts someone writing in the editor.
+    if (!file.includes('/_astro/') || document.readyState === 'complete') return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('staleReload')) < 60000) return;
+      sessionStorage.setItem('staleReload', String(Date.now()));
+    } catch { return; }
+    location.reload();
+  }, true);
+</script><meta name="viewport" content="width=device-width, initial-scale=1"><title>NVIDIA GPU Models: Which GPU Is Built for What? · Rev&#39;s Notes</title><meta name="description" content="Why an H100, an RTX 5090 and a Jetson are good at different things"><meta name="author" content="Revanth"><meta name="generator" content="Astro v7.4.13"><link rel="canonical" href="https://pv0504.github.io/dev-notes/posts/nvidia-gpu-models/"><link rel="icon" href="/dev-notes/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Rev's Notes" href="/dev-notes/rss.xml"><link rel="sitemap" href="/dev-notes/sitemap-index.xml"><meta property="og:type" content="article"><meta property="og:title" content="NVIDIA GPU Models: Which GPU Is Built for What?"><meta property="og:description" content="Why an H100, an RTX 5090 and a Jetson are good at different things"><meta property="og:site_name" content="Rev's Notes"><meta property="og:url" content="https://pv0504.github.io/dev-notes/posts/nvidia-gpu-models/"><meta property="article:published_time" content="2026-12-18T00:00:00.000Z"><meta name="twitter:card" content="summary"><meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)"><script>
+  (() => {
+    const { dataset } = document.documentElement;
+    dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    dataset.font = localStorage.getItem('font') || 'calibri';
+    dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
+    dataset.textSize = localStorage.getItem('textSize') || 'medium';
+  })();
+</script><script async src="https://gc.zgo.at/count.js" data-goatcounter="https://revanth-devnotes.goatcounter.com/count"></script><link rel="stylesheet" href="/dev-notes/_astro/katex.min.BKSu-ocF.css"><link rel="stylesheet" href="/dev-notes/_astro/prose.Cem801ep.css"><link rel="stylesheet" href="/dev-notes/_astro/_..6syGAYky.css"><link rel="stylesheet" href="/dev-notes/_astro/ReaderSettings.B5G0yaSI.css"><style>.row[data-astro-cid-sbmovh4h]{border-bottom:1px solid var(--border);grid-template-columns:7.5rem minmax(0,1fr);gap:1.5rem;padding:1.35rem 0;display:grid;position:relative}.date[data-astro-cid-sbmovh4h]{color:var(--faint);font-variant-numeric:tabular-nums;padding-top:.2rem;font-size:.82rem}.title[data-astro-cid-sbmovh4h]{letter-spacing:-.01em;margin:0;font-size:1.15rem;font-weight:600;line-height:1.35}.title[data-astro-cid-sbmovh4h] a[data-astro-cid-sbmovh4h]{transition:color .15s}.row[data-astro-cid-sbmovh4h]:hover .title[data-astro-cid-sbmovh4h] a[data-astro-cid-sbmovh4h]{color:var(--accent-text)}.stretched[data-astro-cid-sbmovh4h]:after{content:"";z-index:1;position:absolute;inset:0}.desc[data-astro-cid-sbmovh4h]{white-space:nowrap;text-overflow:ellipsis;max-width:68ch;color:var(--muted);font-family:var(--font-serif);margin:.3rem 0 .55rem;font-size:1rem;line-height:1.6;overflow:hidden}.title[data-astro-cid-sbmovh4h]+.meta[data-astro-cid-sbmovh4h]{margin-top:.4rem}.cat[data-astro-cid-sbmovh4h]{z-index:2;color:var(--text-2);font-weight:500;position:relative}.cat[data-astro-cid-sbmovh4h]:hover{color:var(--accent-text)}@media (width<=640px){.row[data-astro-cid-sbmovh4h]{grid-template-columns:minmax(0,1fr);gap:.25rem}}
+</style><link rel="stylesheet" href="/dev-notes/_astro/BaseLayout.Cexo-WHA.css"><script type="module" src="/dev-notes/_astro/page.B3sWyS9n.js"></script></head><body><a href="#main" class="skip-link">Skip to content</a><div class="shell"><aside class="sidebar" id="sidebar" data-sidebar data-astro-cid-wv7whodv><div class="profile" data-astro-cid-wv7whodv><button class="avatar" type="button" popovertarget="profile-card" aria-haspopup="dialog" aria-label="About Revanth" data-profile-trigger data-fallback="/dev-notes/about/" data-astro-cid-wv7whodv><img src="/dev-notes/passport.jpg" alt="" width="112" height="112" data-astro-cid-wv7whodv></button><a href="/dev-notes/" class="site-title" data-astro-cid-wv7whodv>Rev&#39;s Notes</a><p class="tagline" data-astro-cid-wv7whodv>Notes to my future self.</p></div><nav class="nav" aria-label="Primary" data-astro-cid-wv7whodv><a href="/dev-notes/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg><span data-astro-cid-wv7whodv>Home</span></a><a href="/dev-notes/categories/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span data-astro-cid-wv7whodv>Subjects</span></a><a href="/dev-notes/articles/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg><span data-astro-cid-wv7whodv>Articles</span></a><a href="/dev-notes/tags/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-astro-cid-wv7whodv>Tags</span></a><a href="/dev-notes/about/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span data-astro-cid-wv7whodv>About</span></a></nav><div class="bottom" data-astro-cid-wv7whodv><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle colour theme" data-astro-cid-wv7whodv><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><span class="divider" aria-hidden="true" data-astro-cid-wv7whodv></span><a href="https://github.com/pv0504" class="icon-btn" aria-label="GitHub" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a><a href="https://www.linkedin.com/in/venkata-revanth-pola-9103a2251" class="icon-btn" aria-label="LinkedIn" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a><a href="mailto:pvrevanth04@gmail.com" class="icon-btn" aria-label="Email" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></a><a href="/dev-notes/rss.xml" class="icon-btn" aria-label="RSS feed" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a></div></aside><div class="scrim" data-sidebar-close aria-hidden="true" data-astro-cid-wv7whodv></div><div id="profile-card" class="profile-card" popover role="dialog" aria-labelledby="profile-card-name" data-profile-card data-astro-cid-wv7whodv><div class="pc-head" data-astro-cid-wv7whodv><img src="/dev-notes/passport.jpg" alt="" width="64" height="64" data-astro-cid-wv7whodv><div data-astro-cid-wv7whodv><p class="pc-name" id="profile-card-name" data-astro-cid-wv7whodv>Revanth</p><p class="pc-role" data-astro-cid-wv7whodv>Writes blogs</p></div><button class="pc-close" type="button" popovertarget="profile-card" popovertargetaction="hide" aria-label="Close" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><p class="pc-bio" data-astro-cid-wv7whodv>I write things down here as I learn them, so I can come back to them later.</p><ul class="pc-links" data-astro-cid-wv7whodv><li data-astro-cid-wv7whodv><a href="https://github.com/pv0504" rel="me noopener" target="_blank" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span class="pc-label" data-astro-cid-wv7whodv>GitHub</span><span class="pc-detail" data-astro-cid-wv7whodv>github.com/pv0504</span></a></li><li data-astro-cid-wv7whodv><a href="https://www.linkedin.com/in/venkata-revanth-pola-9103a2251" rel="me noopener" target="_blank" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg><span class="pc-label" data-astro-cid-wv7whodv>LinkedIn</span><span class="pc-detail" data-astro-cid-wv7whodv>Profile</span></a></li><li data-astro-cid-wv7whodv><a href="mailto:pvrevanth04@gmail.com" rel="me noopener" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span class="pc-label" data-astro-cid-wv7whodv>Email</span><span class="pc-detail" data-astro-cid-wv7whodv>pvrevanth04@gmail.com</span></a></li></ul><a class="pc-more" href="/dev-notes/about/" data-astro-cid-wv7whodv>More about me <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><script type="module">document.querySelectorAll(`[data-theme-toggle]`).forEach(e=>e.addEventListener(`click`,()=>{let e=document.documentElement,t=e.dataset.theme===`dark`?`light`:`dark`;e.classList.add(`theme-switching`),e.dataset.theme=t,localStorage.setItem(`theme`,t),requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.remove(`theme-switching`)))}));var e=document.documentElement,t=t=>{e.classList.toggle(`sidebar-open`,t),document.querySelectorAll(`[data-sidebar-toggle]`).forEach(e=>e.setAttribute(`aria-expanded`,String(t)))};document.querySelectorAll(`[data-sidebar-toggle]`).forEach(n=>n.addEventListener(`click`,()=>t(!e.classList.contains(`sidebar-open`)))),document.querySelector(`[data-sidebar-close]`)?.addEventListener(`click`,()=>t(!1)),window.addEventListener(`keydown`,e=>e.key===`Escape`&&t(!1));var n=document.querySelector(`[data-profile-trigger]`),r=document.querySelector(`[data-profile-card]`);if(n&&r){if(!(`popover`in HTMLElement.prototype))n.addEventListener(`click`,()=>location.href=n.dataset.fallback);else{let e=matchMedia(`(min-width: 901px)`),t=()=>{if(!e.matches){r.style.removeProperty(`top`),r.style.removeProperty(`left`);return}let t=n.getBoundingClientRect(),i=r.offsetHeight,a=Math.max(16,Math.min(t.top,window.innerHeight-i-16));r.style.left=`${Math.round(t.right+16)}px`,r.style.top=`${Math.round(a)}px`};r.addEventListener(`beforetoggle`,t=>{if(t.newState!==`open`||!e.matches)return;let i=n.getBoundingClientRect();r.style.left=`${Math.round(i.right+16)}px`,r.style.top=`${Math.round(i.top)}px`}),r.addEventListener(`toggle`,e=>{let r=e.newState===`open`;n.setAttribute(`aria-expanded`,String(r)),r&&t()}),window.addEventListener(`resize`,()=>r.matches(`:popover-open`)&&t())}}</script><div class="main-col"><header class="topbar" data-topbar data-astro-cid-h7lskm3e><div class="bar" data-astro-cid-h7lskm3e><button class="menu-btn" type="button" data-sidebar-toggle aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-astro-cid-h7lskm3e><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><nav class="crumbs" aria-label="Breadcrumb" data-astro-cid-h7lskm3e><a href="/dev-notes/" data-astro-cid-h7lskm3e>Home</a><span class="sep" aria-hidden="true" data-astro-cid-h7lskm3e>›</span><a href="/dev-notes/articles/" data-astro-cid-h7lskm3e>Articles</a><span class="sep" aria-hidden="true" data-astro-cid-h7lskm3e>›</span><span class="current" aria-current="page" data-astro-cid-h7lskm3e>NVIDIA GPU Models: Which GPU Is Built for What?</span></nav><button class="font-btn" type="button" popovertarget="font-menu" aria-label="Font and text size" title="Font and text size" data-astro-cid-huy2ewu6>Aa</button><div id="font-menu" class="font-menu" popover data-font-menu data-astro-cid-huy2ewu6><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Text</legend><label style="font-family: 'Reader Calibri', sans-serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="calibri" checked data-astro-cid-huy2ewu6>Calibri Light</label><label style="font-family: 'Inter Variable', sans-serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="inter" data-astro-cid-huy2ewu6>Inter</label><label style="font-family: 'Lora Variable', serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="lora" data-astro-cid-huy2ewu6>Lora</label><label style="font-family: 'Reader Comic', cursive" data-astro-cid-huy2ewu6><input type="radio" name="font" value="comic" data-astro-cid-huy2ewu6>Comic Sans</label></fieldset><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Code</legend><label style="font-family: 'Reader Consolas', 'Reader Inconsolata', monospace" data-astro-cid-huy2ewu6><input type="radio" name="codeFont" value="consolas" checked data-astro-cid-huy2ewu6>Consolas</label><label style="font-family: 'JetBrains Mono Variable', monospace" data-astro-cid-huy2ewu6><input type="radio" name="codeFont" value="jetbrains" data-astro-cid-huy2ewu6>JetBrains Mono</label></fieldset><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Size</legend><div class="sizes" data-astro-cid-huy2ewu6><label title="Small" style="font-size: 14px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="small" aria-label="Small" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Medium" style="font-size: 17px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="medium" checked aria-label="Medium" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Large" style="font-size: 20px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="large" aria-label="Large" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Extra large" style="font-size: 24px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="xlarge" aria-label="Extra large" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label></div></fieldset></div><script type="module">var e=document.documentElement,t=document.querySelector(`[data-font-menu]`),n=document.querySelector(`[popovertarget="font-menu"]`);t.querySelectorAll(`input`).forEach(t=>{t.checked=t.value===e.dataset[t.name],t.addEventListener(`change`,()=>{e.dataset[t.name]=t.value,localStorage.setItem(t.name,t.value),r()})});for(let n of[`font`,`codeFont`,`textSize`]){let r=[...t.querySelectorAll(`input[name="${n}"]`)];if(r.some(e=>e.checked))continue;let i=r.find(e=>e.defaultChecked)??r[0];i.checked=!0,e.dataset[n]=i.value,localStorage.removeItem(n)}var r=()=>{let e=n.getBoundingClientRect();t.style.top=`${Math.round(e.bottom+8)}px`,t.style.left=`${Math.max(16,Math.round(e.right-208))}px`};t.addEventListener(`beforetoggle`,r),window.addEventListener(`resize`,()=>t.matches(`:popover-open`)&&t.hidePopover());</script><button class="search-trigger" type="button" data-search-open aria-label="Search articles" data-astro-cid-h7lskm3e><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="label" data-astro-cid-h7lskm3e>Search…</span><kbd class="kbd" data-kbd data-astro-cid-h7lskm3e>Ctrl K</kbd></button></div></header><script type="module">var e=document.querySelector(`[data-topbar]`),t=()=>e.classList.toggle(`scrolled`,window.scrollY>8);t(),window.addEventListener(`scroll`,t,{passive:!0}),/Mac|iPhone|iPad/.test(navigator.platform)&&document.querySelectorAll(`[data-kbd]`).forEach(e=>e.textContent=`⌘ K`);</script><main id="main"><div class="progress" aria-hidden="true" data-astro-cid-ssdmjifj><span data-progress data-astro-cid-ssdmjifj></span></div><article class="post" data-astro-cid-ssdmjifj><header class="post-head container" data-astro-cid-ssdmjifj><nav class="crumbs meta" aria-label="Breadcrumb" data-astro-cid-ssdmjifj><a href="/dev-notes/categories/" data-astro-cid-ssdmjifj>Subjects</a><span class="sep" data-astro-cid-ssdmjifj>/</span><a href="/dev-notes/categories/cuda/" data-astro-cid-ssdmjifj>Cuda</a></nav><h1 class="title" data-astro-cid-ssdmjifj>NVIDIA GPU Models: Which GPU Is Built for What?</h1><p class="lede" data-astro-cid-ssdmjifj>Why an H100, an RTX 5090 and a Jetson are good at different things</p><div class="byline" data-astro-cid-ssdmjifj><span class="avatar" aria-hidden="true" data-astro-cid-ssdmjifj>R</span><div class="who" data-astro-cid-ssdmjifj><span class="name" data-astro-cid-ssdmjifj>Revanth</span><span class="meta" data-astro-cid-ssdmjifj><time datetime="2026-12-18T00:00:00.000Z" data-astro-cid-ssdmjifj>18 Dec 2026</time><span class="sep" data-astro-cid-ssdmjifj>·</span><span data-astro-cid-ssdmjifj>6 min read</span></span></div><ul class="tag-list tags" data-astro-cid-ssdmjifj></ul></div></header><div class="container layout" data-astro-cid-ssdmjifj><div class="main" data-astro-cid-ssdmjifj><details class="toc-mobile" data-astro-cid-ssdmjifj><summary data-astro-cid-ssdmjifj><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</summary><nav class="toc" aria-label="Table of contents" data-toc data-astro-cid-7k3pnqyz><p class="toc-title" data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</p><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#three-terms-first" data-toc-link="three-terms-first" data-astro-cid-7k3pnqyz>Three terms first</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#data-center-gpus" data-toc-link="data-center-gpus" data-astro-cid-7k3pnqyz>Data-center GPUs</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#one-module-cpu-and-gpu-together" data-toc-link="one-module-cpu-and-gpu-together" data-astro-cid-7k3pnqyz>One module: CPU and GPU together</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#pcie-vs-nvlink" data-toc-link="pcie-vs-nvlink" data-astro-cid-7k3pnqyz>PCIe vs NVLink</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#ada-lovelace-l4-l40s-ai-inference-and-graphics" data-toc-link="ada-lovelace-l4-l40s-ai-inference-and-graphics" data-astro-cid-7k3pnqyz>Ada Lovelace (L4, L40S): AI inference and graphics</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#hopper-h100-h200-ai-and-science" data-toc-link="hopper-h100-h200-ai-and-science" data-astro-cid-7k3pnqyz>Hopper (H100, H200): AI and science</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#blackwell-b200-b300-ai-first" data-toc-link="blackwell-b200-b300-ai-first" data-astro-cid-7k3pnqyz>Blackwell (B200, B300): AI first</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#gaming-gpus-geforce-rtx-50-series" data-toc-link="gaming-gpus-geforce-rtx-50-series" data-astro-cid-7k3pnqyz>Gaming GPUs (GeForce RTX 50 series)</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#embedded-gpus-jetson-thor" data-toc-link="embedded-gpus-jetson-thor" data-astro-cid-7k3pnqyz>Embedded GPUs (Jetson Thor)</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#compute-capability" data-toc-link="compute-capability" data-astro-cid-7k3pnqyz>Compute capability</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#summary" data-toc-link="summary" data-astro-cid-7k3pnqyz>Summary</a></li></ol><button type="button" class="top" data-to-top data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg> Back to top</button></nav><script type="module">document.querySelectorAll(`[data-toc]`).forEach(e=>{let t=new Map;e.querySelectorAll(`[data-toc-link]`).forEach(e=>t.set(e.dataset.tocLink,e));let n=[...t.keys()].map(e=>document.getElementById(e)).filter(Boolean),r=()=>{let e=n[0]?.id;for(let t of n)t.getBoundingClientRect().top-120<=0&&(e=t.id);t.forEach((t,n)=>t.classList.toggle(`active`,n===e))};r(),window.addEventListener(`scroll`,r,{passive:!0}),e.querySelector(`[data-to-top]`)?.addEventListener(`click`,()=>window.scrollTo({top:0}))});</script></details><div class="prose" data-prose data-astro-cid-ssdmjifj><p>An H100 costs as much as a car. An RTX 5090 is a gaming card. A Jetson fits inside a robot. All three run CUDA, so why do they exist side by side?</p>
+<p>Because each one spends its silicon on different work. Once you know three terms, the whole NVIDIA lineup makes sense.</p>
+<h2 id="three-terms-first">Three terms first<a class="heading-anchor" href="#three-terms-first" aria-label="Link to this section"></a></h2>
+<p><strong>FP32 and FP64.</strong> These are <code>float</code> and <code>double</code> in C++:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>C++</th>
+<th>Size</th>
+<th>Precision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP32 (single precision)</td>
+<td><code>float</code></td>
+<td>4 bytes</td>
+<td>about 7 digits</td>
+</tr>
+<tr>
+<td>FP64 (double precision)</td>
+<td><code>double</code></td>
+<td>8 bytes</td>
+<td>about 15–16 digits</td>
+</tr>
+</tbody>
+</table></div>
+<p>Graphics and AI are happy with FP32 or less. Scientific simulations (weather, physics, chemistry) often need FP64, because tiny rounding errors add up over millions of steps.</p>
+<p><strong>HPC.</strong> High-Performance Computing: large scientific simulations. HPC usually means “needs a lot of FP64”.</p>
+<p><strong>Tensor Cores.</strong> Special units that do one job: multiply small matrices, as in <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mi>A</mi><mo>×</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">C = A \times B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>. Neural networks are mostly matrix multiplications, so Tensor Cores make AI much faster. They sit next to the normal CUDA cores; they don’t replace them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>CUDA cores</th>
+<th>Tensor Cores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Any arithmetic</td>
+<td>Matrix multiply only</td>
+</tr>
+<tr>
+<td>Every CUDA kernel uses them</td>
+<td>Mostly AI and linear algebra</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-note" role="note">
+<p class="callout-title">Note</p>
+<p>Every GPU makes a trade-off. Silicon spent on FP64 is silicon not spent on AI or graphics. That single choice explains most of the differences below.</p>
+</aside>
+<h2 id="data-center-gpus">Data-center GPUs<a class="heading-anchor" href="#data-center-gpus" aria-label="Link to this section"></a></h2>
+<h3 id="one-module-cpu-and-gpu-together">One module: CPU and GPU together<a class="heading-anchor" href="#one-module-cpu-and-gpu-together" aria-label="Link to this section"></a></h3>
+<p>The biggest systems put an NVIDIA CPU (Grace, based on Arm) and a GPU (Hopper) in one module:</p>
+<p><img src="/dev-notes/uploads/image-11.webp" alt="NVIDIA Grace Hopper Superchip: Grace CPU and Hopper GPU joined by NVLink-C2C">
+<em>Image: NVIDIA</em></p>
+<p>Read the figure from the middle out:</p>
+<ul>
+<li><strong>Grace CPU</strong> runs the general-purpose code and has its own large memory (LPDDR5X).</li>
+<li><strong>Hopper GPU</strong> does the parallel work and has its own fast memory (HBM3).</li>
+<li><strong>NVLink-C2C</strong> joins them at 900 GB/s.</li>
+</ul>
+<h3 id="pcie-vs-nvlink">PCIe vs NVLink<a class="heading-anchor" href="#pcie-vs-nvlink" aria-label="Link to this section"></a></h3>
+<p>A normal graphics card talks to the CPU through <strong>PCIe</strong>, the slot on the motherboard. It is general-purpose and everywhere, but slow compared with GPU memory.</p>
+<p><strong>NVLink</strong> is NVIDIA’s own connection, built only to move data between GPUs, or between an NVIDIA CPU and GPU.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>PCIe 5.0 (x16 slot)</th>
+<th>NVLink (one H100)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bandwidth</td>
+<td>about 128 GB/s</td>
+<td>900 GB/s</td>
+</tr>
+<tr>
+<td>Connects</td>
+<td>anything to the CPU</td>
+<td>GPU to GPU, or Grace to GPU</td>
+</tr>
+</tbody>
+</table></div>
+<p>This matters when one GPU is not enough. Data-center boards put eight GPUs together and connect all of them with NVLink, so they can work on one huge model:</p>
+<p><img src="/dev-notes/uploads/gpu-hgx-h200.jpg" alt="Eight H200 GPUs on one NVIDIA HGX board">
+<em>Image: NVIDIA</em></p>
+<h3 id="ada-lovelace-l4-l40s-ai-inference-and-graphics">Ada Lovelace (L4, L40S): AI inference and graphics<a class="heading-anchor" href="#ada-lovelace-l4-l40s-ai-inference-and-graphics" aria-label="Link to this section"></a></h3>
+<p><img src="/dev-notes/uploads/image-12.png" alt="NVIDIA L40S">
+<em>Image: NVIDIA</em></p>
+<p>Built for running trained AI models (inference), video and graphics, including virtual desktops: a company runs 1,000 employee desktops on servers instead of 1,000 workstations.</p>
+<p>They have Tensor Cores but <strong>weak FP64</strong>, so they are the wrong choice for scientific simulation.</p>
+<h3 id="hopper-h100-h200-ai-and-science">Hopper (H100, H200): AI <em>and</em> science<a class="heading-anchor" href="#hopper-h100-h200-ai-and-science" aria-label="Link to this section"></a></h3>
+<p><img src="/dev-notes/uploads/gpu-h100.jpg" alt="NVIDIA H100">
+<em>Image: NVIDIA</em></p>
+<p>Hopper keeps strong FP64 while adding powerful Tensor Cores, so one GPU serves both AI and HPC.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>H100 SXM</th>
+<th>H200 SXM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP64</td>
+<td>34 TFLOPS</td>
+<td>same chip</td>
+</tr>
+<tr>
+<td>FP64 on Tensor Cores</td>
+<td>67 TFLOPS</td>
+<td>same chip</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>80 GB HBM3</td>
+<td>141 GB HBM3e</td>
+</tr>
+<tr>
+<td>Memory bandwidth</td>
+<td>3.35 TB/s</td>
+<td>4.8 TB/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>The H200 is the same chip with more and faster memory, which helps with very large models.</p>
+<h3 id="blackwell-b200-b300-ai-first">Blackwell (B200, B300): AI first<a class="heading-anchor" href="#blackwell-b200-b300-ai-first" aria-label="Link to this section"></a></h3>
+<p><img src="/dev-notes/uploads/image-13.webp" alt="NVIDIA B300 (Blackwell Ultra)">
+<em>Image: NVIDIA</em></p>
+<p>Blackwell aims at training and serving large language models. Its Tensor Cores add <strong>FP4</strong>, a 4-bit format. Smaller numbers mean more operations per second, less memory and less power, and AI models usually tolerate the lost precision.</p>
+<p>The B300 goes further: it gives up most of its FP64 speed to make room for AI. Two GPUs of the same generation can make different trade-offs, so always check the specific model.</p>
+<h2 id="gaming-gpus-geforce-rtx-50-series">Gaming GPUs (GeForce RTX 50 series)<a class="heading-anchor" href="#gaming-gpus-geforce-rtx-50-series" aria-label="Link to this section"></a></h2>
+<p><img src="/dev-notes/uploads/gpu-rtx-5090.jpg" alt="NVIDIA GeForce RTX 5090">
+<em>Image: NVIDIA</em></p>
+<p>Gaming cards such as the RTX 5060 to 5090 have:</p>
+<ul>
+<li><strong>Strong FP32</strong>, for the millions of position, lighting and colour calculations in each frame.</li>
+<li><strong>RT cores</strong> for ray tracing: realistic reflections, shadows and light.</li>
+<li><strong>Tensor Cores</strong> for AI features such as DLSS, which upscales frames.</li>
+<li><strong>Weak FP64</strong>. They can run <code>double</code>, just much more slowly.</li>
+</ul>
+<p>That makes them a poor fit for scientific simulation, but <strong>a great, affordable way to learn CUDA</strong>. Kernels you write on one also run on an H100.</p>
+<h2 id="embedded-gpus-jetson-thor">Embedded GPUs (Jetson Thor)<a class="heading-anchor" href="#embedded-gpus-jetson-thor" aria-label="Link to this section"></a></h2>
+<p><img src="/dev-notes/uploads/gpu-jetson-thor.jpg" alt="NVIDIA Jetson AGX Thor developer kit and module">
+<em>Image: NVIDIA</em></p>
+<p>An embedded computer lives inside a bigger device: a robot, a car or a smart camera. Power, size and heat are strict limits.</p>
+<p>Jetson Thor puts an Arm CPU and a Blackwell GPU on one small module:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Jetson T4000</th>
+<th>Jetson T5000</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory</td>
+<td>64 GB LPDDR5X</td>
+<td>128 GB LPDDR5X</td>
+</tr>
+<tr>
+<td>Memory bandwidth</td>
+<td>273 GB/s</td>
+<td>273 GB/s</td>
+</tr>
+<tr>
+<td>Power</td>
+<td>40–70 W</td>
+<td>40–130 W</td>
+</tr>
+</tbody>
+</table></div>
+<p>Unlike a desktop, the CPU and GPU <strong>share the same memory</strong>. A robot’s camera image doesn’t have to be copied across PCIe before the GPU can look for obstacles in it.</p>
+<h2 id="compute-capability">Compute capability<a class="heading-anchor" href="#compute-capability" aria-label="Link to this section"></a></h2>
+<p>Every NVIDIA GPU has a <strong>compute capability</strong>: a version number for the features it supports.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Compute capability</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8.6</td>
+<td>A40</td>
+</tr>
+<tr>
+<td>8.9</td>
+<td>L4, L40S</td>
+</tr>
+<tr>
+<td>9.0</td>
+<td>H100, H200</td>
+</tr>
+<tr>
+<td>10.0</td>
+<td>B200</td>
+</tr>
+<tr>
+<td>10.3</td>
+<td>B300</td>
+</tr>
+<tr>
+<td>11.0</td>
+<td>Jetson T4000, T5000</td>
+</tr>
+<tr>
+<td>12.0</td>
+<td>GeForce RTX 5060–5090</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two things to remember:</p>
+<ol>
+<li><strong>It is not a speed ranking.</strong> A higher number means newer features, not a faster GPU.</li>
+<li><strong>One architecture can have several numbers.</strong> B200, Jetson Thor and the RTX 5090 are all Blackwell, with 10.0, 11.0 and 12.0.</li>
+</ol>
+<p>When you compile, you tell <code>nvcc</code> which compute capability to target, for example <code>-arch=sm_86</code> for an A40.</p>
+<h2 id="summary">Summary<a class="heading-anchor" href="#summary" aria-label="Link to this section"></a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Examples</th>
+<th>Good at</th>
+<th>Weak at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data center, AI + HPC</td>
+<td>H100, H200</td>
+<td>AI and FP64 science</td>
+<td>price</td>
+</tr>
+<tr>
+<td>Data center, AI</td>
+<td>B200, B300</td>
+<td>Large AI models</td>
+<td>FP64 (B300)</td>
+</tr>
+<tr>
+<td>Inference and graphics</td>
+<td>L4, L40S</td>
+<td>Inference, video, virtual desktops</td>
+<td>FP64</td>
+</tr>
+<tr>
+<td>Gaming</td>
+<td>RTX 5060–5090</td>
+<td>Graphics, AI, learning CUDA</td>
+<td>FP64</td>
+</tr>
+<tr>
+<td>Embedded</td>
+<td>Jetson Thor</td>
+<td>Robots, low power</td>
+<td>Raw speed</td>
+</tr>
+</tbody>
+</table></div>
+<p>More AI power does not mean more scientific power. That is why NVIDIA sells different GPUs for different work.</p>
+<p><strong>Sources:</strong> <a href="https://developer.nvidia.com/cuda-gpus" target="_blank" rel="noopener noreferrer">CUDA GPU compute capability list</a>, <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener noreferrer">H100</a>, <a href="https://www.nvidia.com/en-us/data-center/h200/" target="_blank" rel="noopener noreferrer">H200</a>, <a href="https://www.nvidia.com/en-us/data-center/l40s/" target="_blank" rel="noopener noreferrer">L40S</a>, <a href="https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/" target="_blank" rel="noopener noreferrer">Jetson Thor</a>.</p></div><footer class="post-foot" data-astro-cid-ssdmjifj><div class="foot-row" data-astro-cid-ssdmjifj><ul class="tag-list" data-astro-cid-ssdmjifj></ul></div><nav class="pager" aria-label="More articles" data-astro-cid-ssdmjifj><a href="/dev-notes/posts/cuda-fundamentals-threads-blocks-grids-and-the-hardware-underneath/" class="pg prev" data-astro-cid-ssdmjifj><span class="meta" data-astro-cid-ssdmjifj><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Older</span><span class="pg-title" data-astro-cid-ssdmjifj>CUDA Fundamentals: Threads, Blocks, Grids and the Hardware Underneath</span></a><a href="/dev-notes/posts/cuda-matrix-add-blog/" class="pg next" data-astro-cid-ssdmjifj><span class="meta" data-astro-cid-ssdmjifj>Newer <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="pg-title" data-astro-cid-ssdmjifj>CUDA Matrix Addition: 1D vs 2D Thread Indexing</span></a></nav></footer><section class="comments" aria-labelledby="comments-title" data-astro-cid-nuen6n26><div class="bar" data-astro-cid-nuen6n26><h2 id="comments-title" data-astro-cid-nuen6n26>Have a question or a correction?</h2><button type="button" aria-expanded="false" aria-controls="comments" data-comments-toggle data-astro-cid-nuen6n26><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span data-astro-cid-nuen6n26>Show comments</span></button></div><div class="giscus" id="comments" data-repo="pv0504/dev-notes" data-repo-id="R_kgDOWkfnjw" data-category="Announcements" data-category-id="DIC_kwDOWkfnj84DO0zC" data-term="posts/nvidia-gpu-models" hidden data-astro-cid-nuen6n26></div><noscript><p class="hint" data-astro-cid-nuen6n26>Comments need JavaScript.</p></noscript></section><script type="module">var e=`https://giscus.app`,t=document.querySelector(`.giscus`),n=document.querySelector(`[data-comments-toggle]`),r=()=>document.documentElement.dataset.theme===`light`?`light`:`transparent_dark`;if(t&&n){let i=!1,a=()=>{i=!0;let n=document.createElement(`script`);n.src=`${e}/client.js`,n.async=!0,n.crossOrigin=`anonymous`,Object.assign(n.dataset,t.dataset,{mapping:`specific`,strict:`1`,reactionsEnabled:`0`,inputPosition:`top`,theme:r(),lang:`en`}),t.after(n)},o=e=>{t.hidden=!e,n.setAttribute(`aria-expanded`,String(e)),n.querySelector(`span`).textContent=e?`Hide comments`:`Show comments`,e&&!i&&a()};n.addEventListener(`click`,()=>o(!!t.hidden)),(new URLSearchParams(location.search).has(`giscus`)||location.hash===`#comments`)&&(o(!0),t.scrollIntoView({block:`center`}));let s=()=>t.querySelector(`iframe`)?.contentWindow?.postMessage({giscus:{setConfig:{theme:r()}}},e);new MutationObserver(s).observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]});let c=t=>{t.origin===e&&(removeEventListener(`message`,c),s())};addEventListener(`message`,c)}</script></div><aside class="side" data-astro-cid-ssdmjifj><div class="sticky" data-astro-cid-ssdmjifj><nav class="toc" aria-label="Table of contents" data-toc data-astro-cid-7k3pnqyz><p class="toc-title" data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</p><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#three-terms-first" data-toc-link="three-terms-first" data-astro-cid-7k3pnqyz>Three terms first</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#data-center-gpus" data-toc-link="data-center-gpus" data-astro-cid-7k3pnqyz>Data-center GPUs</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#one-module-cpu-and-gpu-together" data-toc-link="one-module-cpu-and-gpu-together" data-astro-cid-7k3pnqyz>One module: CPU and GPU together</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#pcie-vs-nvlink" data-toc-link="pcie-vs-nvlink" data-astro-cid-7k3pnqyz>PCIe vs NVLink</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#ada-lovelace-l4-l40s-ai-inference-and-graphics" data-toc-link="ada-lovelace-l4-l40s-ai-inference-and-graphics" data-astro-cid-7k3pnqyz>Ada Lovelace (L4, L40S): AI inference and graphics</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#hopper-h100-h200-ai-and-science" data-toc-link="hopper-h100-h200-ai-and-science" data-astro-cid-7k3pnqyz>Hopper (H100, H200): AI and science</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#blackwell-b200-b300-ai-first" data-toc-link="blackwell-b200-b300-ai-first" data-astro-cid-7k3pnqyz>Blackwell (B200, B300): AI first</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#gaming-gpus-geforce-rtx-50-series" data-toc-link="gaming-gpus-geforce-rtx-50-series" data-astro-cid-7k3pnqyz>Gaming GPUs (GeForce RTX 50 series)</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#embedded-gpus-jetson-thor" data-toc-link="embedded-gpus-jetson-thor" data-astro-cid-7k3pnqyz>Embedded GPUs (Jetson Thor)</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#compute-capability" data-toc-link="compute-capability" data-astro-cid-7k3pnqyz>Compute capability</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#summary" data-toc-link="summary" data-astro-cid-7k3pnqyz>Summary</a></li></ol><button type="button" class="top" data-to-top data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg> Back to top</button></nav></div></aside></div><section class="container related" data-astro-cid-ssdmjifj><div class="section-head" data-astro-cid-ssdmjifj><h2 class="section-title" data-astro-cid-ssdmjifj>Keep reading</h2></div><div class="post-grid" data-astro-cid-ssdmjifj><article class="row" data-filter-item data-category="Cuda" data-text="cuda optimisations, part 1: parallel reduction seven versions of the same sum, each faster than the one before. how a block adds its values, why blocks can't wait for each other, and where the 30x comes from. cuda gpu synchronization reduction cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-31T00:00:00.000Z" data-astro-cid-sbmovh4h>31 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-optimisations-part-1/" class="stretched" data-astro-cid-sbmovh4h>CUDA Optimisations, Part 1: Parallel Reduction</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>21 min read</span></div></div></article><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 7: pinned memory, streams and cuda graphs a kernel launch returns before the kernel has run. what asynchronous means in cuda, why fast copies need pinned memory, how streams overlap work, and when a cuda graph saves launch time. cuda gpu memory pinned-memory streams cuda-graphs cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-29T00:00:00.000Z" data-astro-cid-sbmovh4h>29 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-7/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 7: Pinned Memory, Streams and CUDA Graphs</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>20 min read</span></div></div></article><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 6: registers, occupancy and latency hiding reading a register is free, yet using too many can slow a kernel down. what register pressure is, and how it decides how many warps an sm can hold. cuda gpu registers occupancy cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-27T00:00:00.000Z" data-astro-cid-sbmovh4h>27 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-6/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 6: Registers, Occupancy and Latency Hiding</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>17 min read</span></div></div></article></div></section></article><dialog class="zoom" data-zoom aria-label="Enlarged image" data-astro-cid-s6z7hqy5><button type="button" class="close" data-astro-cid-s6z7hqy5>Close</button><img alt="" data-astro-cid-s6z7hqy5></dialog><script type="module">var e=document.querySelector(`[data-zoom]`),t=e.querySelector(`img`),n=null;function r(){if(!n)return;let e=n.naturalWidth||n.clientWidth,r=n.naturalHeight||n.clientHeight;if(!e||!r)return;let i=innerHeight*.9/r,a=Math.min(innerWidth*.95/e,i),o=/\.svg($|\?)/i.test(n.currentSrc)?1/0:Math.max(1,n.clientWidth/e);a=Math.min(a,o),a*e<n.clientWidth*1.15&&(a=Math.max(a,Math.min(1,i))),t.style.width=`${Math.round(e*a)}px`,t.style.height=`${Math.round(r*a)}px`}function i(i){n=i,t.src=i.currentSrc||i.src,t.alt=i.alt,r(),e.showModal(),e.scrollTo(0,0),document.documentElement.classList.add(`no-scroll`)}for(let e of document.querySelectorAll(`[data-prose] img`))e.closest(`a`)||(e.classList.add(`zoomable`),e.tabIndex=0,e.setAttribute(`role`,`button`),e.setAttribute(`aria-haspopup`,`dialog`),e.addEventListener(`click`,()=>i(e)),e.addEventListener(`keydown`,t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),i(e))}));e.addEventListener(`click`,()=>e.close()),e.addEventListener(`close`,()=>document.documentElement.classList.remove(`no-scroll`)),addEventListener(`resize`,()=>e.open&&r());</script></main><footer class="site-footer" data-astro-cid-jo6i4kqk><div class="container inner" data-astro-cid-jo6i4kqk><span data-astro-cid-jo6i4kqk>&copy; 2027 Revanth</span><span class="links" data-astro-cid-jo6i4kqk><a href="/dev-notes/rss.xml" data-astro-cid-jo6i4kqk>RSS</a><a href="/dev-notes/sitemap-index.xml" data-astro-cid-jo6i4kqk>Sitemap</a></span></div></footer></div></div><dialog class="search" data-search data-index="/dev-notes/search.json" aria-label="Search articles" data-astro-cid-etsyzymg><div class="panel" data-astro-cid-etsyzymg><div class="field" data-astro-cid-etsyzymg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search articles, subjects, tags…" autocomplete="off" spellcheck="false" data-search-input aria-controls="search-results" data-astro-cid-etsyzymg><button type="button" class="esc" data-search-close aria-label="Close search" data-astro-cid-etsyzymg>Esc</button></div><div class="body" data-astro-cid-etsyzymg><p class="hint" data-search-hint data-astro-cid-etsyzymg>Recent articles</p><ul id="search-results" class="results" role="listbox" data-search-results data-astro-cid-etsyzymg></ul></div><div class="foot" data-astro-cid-etsyzymg><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>↑</kbd><kbd data-astro-cid-etsyzymg>↓</kbd> navigate</span><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>↵</kbd> open</span><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>esc</kbd> close</span></div></div></dialog><script type="module" src="/dev-notes/_astro/SearchModal.astro_astro_type_script_index_0_lang.BYwNxLU4.js"></script></body></html><script type="module" src="/dev-notes/_astro/PostLayout.astro_astro_type_script_index_0_lang.lZoNHs99.js"></script>

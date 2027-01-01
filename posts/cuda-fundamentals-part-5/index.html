@@ -1,0 +1,759 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><script>
+  addEventListener('error', (e) => {
+    const el = e.target;
+    const file = el instanceof HTMLScriptElement ? el.src : el instanceof HTMLLinkElement && el.rel === 'stylesheet' ? el.href : '';
+    // Only while the page is still opening, so it never interrupts someone writing in the editor.
+    if (!file.includes('/_astro/') || document.readyState === 'complete') return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('staleReload')) < 60000) return;
+      sessionStorage.setItem('staleReload', String(Date.now()));
+    } catch { return; }
+    location.reload();
+  }, true);
+</script><meta name="viewport" content="width=device-width, initial-scale=1"><title>CUDA Fundamentals, Part 5: Shared Memory, Bank Conflicts and Warp Shuffles · Rev&#39;s Notes</title><meta name="description" content="Shared memory is the fast memory you manage yourself: why it has 32 banks, and how one padding column removes a 32-way conflict. Then warp shuffles, which skip memory entirely."><meta name="author" content="Revanth"><meta name="generator" content="Astro v7.4.13"><link rel="canonical" href="https://pv0504.github.io/dev-notes/posts/cuda-fundamentals-part-5/"><link rel="icon" href="/dev-notes/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Rev's Notes" href="/dev-notes/rss.xml"><link rel="sitemap" href="/dev-notes/sitemap-index.xml"><meta property="og:type" content="article"><meta property="og:title" content="CUDA Fundamentals, Part 5: Shared Memory, Bank Conflicts and Warp Shuffles"><meta property="og:description" content="Shared memory is the fast memory you manage yourself: why it has 32 banks, and how one padding column removes a 32-way conflict. Then warp shuffles, which skip memory entirely."><meta property="og:site_name" content="Rev's Notes"><meta property="og:url" content="https://pv0504.github.io/dev-notes/posts/cuda-fundamentals-part-5/"><meta property="article:published_time" content="2026-12-25T00:00:00.000Z"><meta property="article:tag" content="cuda"><meta property="article:tag" content="gpu"><meta property="article:tag" content="memory"><meta property="article:tag" content="warp"><meta name="twitter:card" content="summary"><meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)"><script>
+  (() => {
+    const { dataset } = document.documentElement;
+    dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    dataset.font = localStorage.getItem('font') || 'calibri';
+    dataset.codeFont = localStorage.getItem('codeFont') || 'consolas';
+    dataset.textSize = localStorage.getItem('textSize') || 'medium';
+  })();
+</script><script async src="https://gc.zgo.at/count.js" data-goatcounter="https://revanth-devnotes.goatcounter.com/count"></script><link rel="stylesheet" href="/dev-notes/_astro/katex.min.BKSu-ocF.css"><link rel="stylesheet" href="/dev-notes/_astro/prose.Cem801ep.css"><link rel="stylesheet" href="/dev-notes/_astro/_..6syGAYky.css"><link rel="stylesheet" href="/dev-notes/_astro/ReaderSettings.B5G0yaSI.css"><style>.row[data-astro-cid-sbmovh4h]{border-bottom:1px solid var(--border);grid-template-columns:7.5rem minmax(0,1fr);gap:1.5rem;padding:1.35rem 0;display:grid;position:relative}.date[data-astro-cid-sbmovh4h]{color:var(--faint);font-variant-numeric:tabular-nums;padding-top:.2rem;font-size:.82rem}.title[data-astro-cid-sbmovh4h]{letter-spacing:-.01em;margin:0;font-size:1.15rem;font-weight:600;line-height:1.35}.title[data-astro-cid-sbmovh4h] a[data-astro-cid-sbmovh4h]{transition:color .15s}.row[data-astro-cid-sbmovh4h]:hover .title[data-astro-cid-sbmovh4h] a[data-astro-cid-sbmovh4h]{color:var(--accent-text)}.stretched[data-astro-cid-sbmovh4h]:after{content:"";z-index:1;position:absolute;inset:0}.desc[data-astro-cid-sbmovh4h]{white-space:nowrap;text-overflow:ellipsis;max-width:68ch;color:var(--muted);font-family:var(--font-serif);margin:.3rem 0 .55rem;font-size:1rem;line-height:1.6;overflow:hidden}.title[data-astro-cid-sbmovh4h]+.meta[data-astro-cid-sbmovh4h]{margin-top:.4rem}.cat[data-astro-cid-sbmovh4h]{z-index:2;color:var(--text-2);font-weight:500;position:relative}.cat[data-astro-cid-sbmovh4h]:hover{color:var(--accent-text)}@media (width<=640px){.row[data-astro-cid-sbmovh4h]{grid-template-columns:minmax(0,1fr);gap:.25rem}}
+</style><link rel="stylesheet" href="/dev-notes/_astro/BaseLayout.Cexo-WHA.css"><script type="module" src="/dev-notes/_astro/page.B3sWyS9n.js"></script></head><body><a href="#main" class="skip-link">Skip to content</a><div class="shell"><aside class="sidebar" id="sidebar" data-sidebar data-astro-cid-wv7whodv><div class="profile" data-astro-cid-wv7whodv><button class="avatar" type="button" popovertarget="profile-card" aria-haspopup="dialog" aria-label="About Revanth" data-profile-trigger data-fallback="/dev-notes/about/" data-astro-cid-wv7whodv><img src="/dev-notes/passport.jpg" alt="" width="112" height="112" data-astro-cid-wv7whodv></button><a href="/dev-notes/" class="site-title" data-astro-cid-wv7whodv>Rev&#39;s Notes</a><p class="tagline" data-astro-cid-wv7whodv>Notes to my future self.</p></div><nav class="nav" aria-label="Primary" data-astro-cid-wv7whodv><a href="/dev-notes/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg><span data-astro-cid-wv7whodv>Home</span></a><a href="/dev-notes/categories/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span data-astro-cid-wv7whodv>Subjects</span></a><a href="/dev-notes/articles/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg><span data-astro-cid-wv7whodv>Articles</span></a><a href="/dev-notes/tags/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span data-astro-cid-wv7whodv>Tags</span></a><a href="/dev-notes/about/" class="nav-link" data-astro-cid-wv7whodv><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span data-astro-cid-wv7whodv>About</span></a></nav><div class="bottom" data-astro-cid-wv7whodv><button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle colour theme" data-astro-cid-wv7whodv><svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><span class="divider" aria-hidden="true" data-astro-cid-wv7whodv></span><a href="https://github.com/pv0504" class="icon-btn" aria-label="GitHub" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a><a href="https://www.linkedin.com/in/venkata-revanth-pola-9103a2251" class="icon-btn" aria-label="LinkedIn" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a><a href="mailto:pvrevanth04@gmail.com" class="icon-btn" aria-label="Email" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></a><a href="/dev-notes/rss.xml" class="icon-btn" aria-label="RSS feed" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg></a></div></aside><div class="scrim" data-sidebar-close aria-hidden="true" data-astro-cid-wv7whodv></div><div id="profile-card" class="profile-card" popover role="dialog" aria-labelledby="profile-card-name" data-profile-card data-astro-cid-wv7whodv><div class="pc-head" data-astro-cid-wv7whodv><img src="/dev-notes/passport.jpg" alt="" width="64" height="64" data-astro-cid-wv7whodv><div data-astro-cid-wv7whodv><p class="pc-name" id="profile-card-name" data-astro-cid-wv7whodv>Revanth</p><p class="pc-role" data-astro-cid-wv7whodv>Writes blogs</p></div><button class="pc-close" type="button" popovertarget="profile-card" popovertargetaction="hide" aria-label="Close" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><p class="pc-bio" data-astro-cid-wv7whodv>I write things down here as I learn them, so I can come back to them later.</p><ul class="pc-links" data-astro-cid-wv7whodv><li data-astro-cid-wv7whodv><a href="https://github.com/pv0504" rel="me noopener" target="_blank" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span class="pc-label" data-astro-cid-wv7whodv>GitHub</span><span class="pc-detail" data-astro-cid-wv7whodv>github.com/pv0504</span></a></li><li data-astro-cid-wv7whodv><a href="https://www.linkedin.com/in/venkata-revanth-pola-9103a2251" rel="me noopener" target="_blank" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg><span class="pc-label" data-astro-cid-wv7whodv>LinkedIn</span><span class="pc-detail" data-astro-cid-wv7whodv>Profile</span></a></li><li data-astro-cid-wv7whodv><a href="mailto:pvrevanth04@gmail.com" rel="me noopener" data-astro-cid-wv7whodv><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span class="pc-label" data-astro-cid-wv7whodv>Email</span><span class="pc-detail" data-astro-cid-wv7whodv>pvrevanth04@gmail.com</span></a></li></ul><a class="pc-more" href="/dev-notes/about/" data-astro-cid-wv7whodv>More about me <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><script type="module">document.querySelectorAll(`[data-theme-toggle]`).forEach(e=>e.addEventListener(`click`,()=>{let e=document.documentElement,t=e.dataset.theme===`dark`?`light`:`dark`;e.classList.add(`theme-switching`),e.dataset.theme=t,localStorage.setItem(`theme`,t),requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.remove(`theme-switching`)))}));var e=document.documentElement,t=t=>{e.classList.toggle(`sidebar-open`,t),document.querySelectorAll(`[data-sidebar-toggle]`).forEach(e=>e.setAttribute(`aria-expanded`,String(t)))};document.querySelectorAll(`[data-sidebar-toggle]`).forEach(n=>n.addEventListener(`click`,()=>t(!e.classList.contains(`sidebar-open`)))),document.querySelector(`[data-sidebar-close]`)?.addEventListener(`click`,()=>t(!1)),window.addEventListener(`keydown`,e=>e.key===`Escape`&&t(!1));var n=document.querySelector(`[data-profile-trigger]`),r=document.querySelector(`[data-profile-card]`);if(n&&r){if(!(`popover`in HTMLElement.prototype))n.addEventListener(`click`,()=>location.href=n.dataset.fallback);else{let e=matchMedia(`(min-width: 901px)`),t=()=>{if(!e.matches){r.style.removeProperty(`top`),r.style.removeProperty(`left`);return}let t=n.getBoundingClientRect(),i=r.offsetHeight,a=Math.max(16,Math.min(t.top,window.innerHeight-i-16));r.style.left=`${Math.round(t.right+16)}px`,r.style.top=`${Math.round(a)}px`};r.addEventListener(`beforetoggle`,t=>{if(t.newState!==`open`||!e.matches)return;let i=n.getBoundingClientRect();r.style.left=`${Math.round(i.right+16)}px`,r.style.top=`${Math.round(i.top)}px`}),r.addEventListener(`toggle`,e=>{let r=e.newState===`open`;n.setAttribute(`aria-expanded`,String(r)),r&&t()}),window.addEventListener(`resize`,()=>r.matches(`:popover-open`)&&t())}}</script><div class="main-col"><header class="topbar" data-topbar data-astro-cid-h7lskm3e><div class="bar" data-astro-cid-h7lskm3e><button class="menu-btn" type="button" data-sidebar-toggle aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-astro-cid-h7lskm3e><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><nav class="crumbs" aria-label="Breadcrumb" data-astro-cid-h7lskm3e><a href="/dev-notes/" data-astro-cid-h7lskm3e>Home</a><span class="sep" aria-hidden="true" data-astro-cid-h7lskm3e>›</span><a href="/dev-notes/articles/" data-astro-cid-h7lskm3e>Articles</a><span class="sep" aria-hidden="true" data-astro-cid-h7lskm3e>›</span><span class="current" aria-current="page" data-astro-cid-h7lskm3e>CUDA Fundamentals, Part 5: Shared Memory, Bank Conflicts and Warp Shuffles</span></nav><button class="font-btn" type="button" popovertarget="font-menu" aria-label="Font and text size" title="Font and text size" data-astro-cid-huy2ewu6>Aa</button><div id="font-menu" class="font-menu" popover data-font-menu data-astro-cid-huy2ewu6><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Text</legend><label style="font-family: 'Reader Calibri', sans-serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="calibri" checked data-astro-cid-huy2ewu6>Calibri Light</label><label style="font-family: 'Inter Variable', sans-serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="inter" data-astro-cid-huy2ewu6>Inter</label><label style="font-family: 'Lora Variable', serif" data-astro-cid-huy2ewu6><input type="radio" name="font" value="lora" data-astro-cid-huy2ewu6>Lora</label><label style="font-family: 'Reader Comic', cursive" data-astro-cid-huy2ewu6><input type="radio" name="font" value="comic" data-astro-cid-huy2ewu6>Comic Sans</label></fieldset><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Code</legend><label style="font-family: 'Reader Consolas', 'Reader Inconsolata', monospace" data-astro-cid-huy2ewu6><input type="radio" name="codeFont" value="consolas" checked data-astro-cid-huy2ewu6>Consolas</label><label style="font-family: 'JetBrains Mono Variable', monospace" data-astro-cid-huy2ewu6><input type="radio" name="codeFont" value="jetbrains" data-astro-cid-huy2ewu6>JetBrains Mono</label></fieldset><fieldset data-astro-cid-huy2ewu6><legend data-astro-cid-huy2ewu6>Size</legend><div class="sizes" data-astro-cid-huy2ewu6><label title="Small" style="font-size: 14px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="small" aria-label="Small" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Medium" style="font-size: 17px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="medium" checked aria-label="Medium" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Large" style="font-size: 20px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="large" aria-label="Large" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label><label title="Extra large" style="font-size: 24px" data-astro-cid-huy2ewu6><input type="radio" name="textSize" value="xlarge" aria-label="Extra large" data-astro-cid-huy2ewu6><span aria-hidden="true" data-astro-cid-huy2ewu6>A</span></label></div></fieldset></div><script type="module">var e=document.documentElement,t=document.querySelector(`[data-font-menu]`),n=document.querySelector(`[popovertarget="font-menu"]`);t.querySelectorAll(`input`).forEach(t=>{t.checked=t.value===e.dataset[t.name],t.addEventListener(`change`,()=>{e.dataset[t.name]=t.value,localStorage.setItem(t.name,t.value),r()})});for(let n of[`font`,`codeFont`,`textSize`]){let r=[...t.querySelectorAll(`input[name="${n}"]`)];if(r.some(e=>e.checked))continue;let i=r.find(e=>e.defaultChecked)??r[0];i.checked=!0,e.dataset[n]=i.value,localStorage.removeItem(n)}var r=()=>{let e=n.getBoundingClientRect();t.style.top=`${Math.round(e.bottom+8)}px`,t.style.left=`${Math.max(16,Math.round(e.right-208))}px`};t.addEventListener(`beforetoggle`,r),window.addEventListener(`resize`,()=>t.matches(`:popover-open`)&&t.hidePopover());</script><button class="search-trigger" type="button" data-search-open aria-label="Search articles" data-astro-cid-h7lskm3e><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="label" data-astro-cid-h7lskm3e>Search…</span><kbd class="kbd" data-kbd data-astro-cid-h7lskm3e>Ctrl K</kbd></button></div></header><script type="module">var e=document.querySelector(`[data-topbar]`),t=()=>e.classList.toggle(`scrolled`,window.scrollY>8);t(),window.addEventListener(`scroll`,t,{passive:!0}),/Mac|iPhone|iPad/.test(navigator.platform)&&document.querySelectorAll(`[data-kbd]`).forEach(e=>e.textContent=`⌘ K`);</script><main id="main"><div class="progress" aria-hidden="true" data-astro-cid-ssdmjifj><span data-progress data-astro-cid-ssdmjifj></span></div><article class="post" data-astro-cid-ssdmjifj><header class="post-head container" data-astro-cid-ssdmjifj><nav class="crumbs meta" aria-label="Breadcrumb" data-astro-cid-ssdmjifj><a href="/dev-notes/categories/" data-astro-cid-ssdmjifj>Subjects</a><span class="sep" data-astro-cid-ssdmjifj>/</span><a href="/dev-notes/categories/cuda/" data-astro-cid-ssdmjifj>Cuda</a></nav><h1 class="title" data-astro-cid-ssdmjifj>CUDA Fundamentals, Part 5: Shared Memory, Bank Conflicts and Warp Shuffles</h1><p class="lede" data-astro-cid-ssdmjifj>Shared memory is the fast memory you manage yourself: why it has 32 banks, and how one padding column removes a 32-way conflict. Then warp shuffles, which skip memory entirely.</p><div class="byline" data-astro-cid-ssdmjifj><span class="avatar" aria-hidden="true" data-astro-cid-ssdmjifj>R</span><div class="who" data-astro-cid-ssdmjifj><span class="name" data-astro-cid-ssdmjifj>Revanth</span><span class="meta" data-astro-cid-ssdmjifj><time datetime="2026-12-25T00:00:00.000Z" data-astro-cid-ssdmjifj>25 Dec 2026</time><span class="sep" data-astro-cid-ssdmjifj>·</span><span data-astro-cid-ssdmjifj>26 min read</span></span></div><ul class="tag-list tags" data-astro-cid-ssdmjifj><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/cuda/" data-astro-cid-ssdmjifj>cuda</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/gpu/" data-astro-cid-ssdmjifj>gpu</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/memory/" data-astro-cid-ssdmjifj>memory</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/warp/" data-astro-cid-ssdmjifj>warp</a></li></ul></div></header><div class="container layout" data-astro-cid-ssdmjifj><div class="main" data-astro-cid-ssdmjifj><details class="toc-mobile" data-astro-cid-ssdmjifj><summary data-astro-cid-ssdmjifj><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</summary><nav class="toc" aria-label="Table of contents" data-toc data-astro-cid-7k3pnqyz><p class="toc-title" data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</p><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#shared-memory" data-toc-link="shared-memory" data-astro-cid-7k3pnqyz>Shared memory</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#the-classic-case-matrix-multiplication" data-toc-link="the-classic-case-matrix-multiplication" data-astro-cid-7k3pnqyz>The classic case: matrix multiplication</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#bank-conflicts" data-toc-link="bank-conflicts" data-astro-cid-7k3pnqyz>Bank conflicts</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-is-shared-memory-split-into-banks" data-toc-link="why-is-shared-memory-split-into-banks" data-astro-cid-7k3pnqyz>Why is shared memory split into banks?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-is-a-conflict" data-toc-link="what-is-a-conflict" data-astro-cid-7k3pnqyz>What is a conflict?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-one-padding-column-fix-a-transpose" data-toc-link="why-does-one-padding-column-fix-a-transpose" data-astro-cid-7k3pnqyz>Why does one padding column fix a transpose?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-33-and-not-just-not-a-multiple-of-32" data-toc-link="why-33-and-not-just-not-a-multiple-of-32" data-astro-cid-7k3pnqyz>Why 33, and not just “not a multiple of 32”?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#is-it-a-conflict-if-all-32-lanes-read-the-same-word" data-toc-link="is-it-a-conflict-if-all-32-lanes-read-the-same-word" data-astro-cid-7k3pnqyz>Is it a conflict if all 32 lanes read the same word?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#when-is-copying-to-shared-memory-a-waste" data-toc-link="when-is-copying-to-shared-memory-a-waste" data-astro-cid-7k3pnqyz>When is copying to shared memory a waste?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#measured-on-my-a40" data-toc-link="measured-on-my-a40" data-astro-cid-7k3pnqyz>Measured on my A40</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#bank-stride-sweep" data-toc-link="bank-stride-sweep" data-astro-cid-7k3pnqyz>Bank stride sweep</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#transpose-does-padding-help" data-toc-link="transpose-does-padding-help" data-astro-cid-7k3pnqyz>Transpose: does padding help?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#warp-shuffles" data-toc-link="warp-shuffles" data-astro-cid-7k3pnqyz>Warp shuffles</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#the-four-shuffles" data-toc-link="the-four-shuffles" data-astro-cid-7k3pnqyz>The four shuffles</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#summing-a-warp-in-5-steps" data-toc-link="summing-a-warp-in-5-steps" data-astro-cid-7k3pnqyz>Summing a warp in 5 steps</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#examples-from-the-programming-guide" data-toc-link="examples-from-the-programming-guide" data-astro-cid-7k3pnqyz>Examples from the Programming Guide</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#reducing-a-whole-block-keep-warps-fully-on-or-fully-off" data-toc-link="reducing-a-whole-block-keep-warps-fully-on-or-fully-off" data-astro-cid-7k3pnqyz>Reducing a whole block: keep warps fully on or fully off</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-can-the-gpus-sum-differ-from-the-cpus" data-toc-link="why-can-the-gpus-sum-differ-from-the-cpus" data-astro-cid-7k3pnqyz>Why can the GPU’s sum differ from the CPU’s?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#warp-shuffles-measured-on-my-a40" data-toc-link="warp-shuffles-measured-on-my-a40" data-astro-cid-7k3pnqyz>Warp shuffles: measured on my A40</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#who-holds-the-answer" data-toc-link="who-holds-the-answer" data-astro-cid-7k3pnqyz>Who holds the answer?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-long-does-one-warp-sum-take" data-toc-link="how-long-does-one-warp-sum-take" data-astro-cid-7k3pnqyz>How long does one warp sum take?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#block-reduction-over-64-mb" data-toc-link="block-reduction-over-64-mb" data-astro-cid-7k3pnqyz>Block reduction over 64 MB</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-the-mask-exist" data-toc-link="why-does-the-mask-exist" data-astro-cid-7k3pnqyz>Why does the mask exist?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#can-one-shuffle-pattern-reduce-two-values-at-once" data-toc-link="can-one-shuffle-pattern-reduce-two-values-at-once" data-astro-cid-7k3pnqyz>Can one shuffle pattern reduce two values at once?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-do-i-scan-a-whole-warp-with-shuffles" data-toc-link="how-do-i-scan-a-whole-warp-with-shuffles" data-astro-cid-7k3pnqyz>How do I scan a whole warp with shuffles?</a></li></ol><button type="button" class="top" data-to-top data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg> Back to top</button></nav><script type="module">document.querySelectorAll(`[data-toc]`).forEach(e=>{let t=new Map;e.querySelectorAll(`[data-toc-link]`).forEach(e=>t.set(e.dataset.tocLink,e));let n=[...t.keys()].map(e=>document.getElementById(e)).filter(Boolean),r=()=>{let e=n[0]?.id;for(let t of n)t.getBoundingClientRect().top-120<=0&&(e=t.id);t.forEach((t,n)=>t.classList.toggle(`active`,n===e))};r(),window.addEventListener(`scroll`,r,{passive:!0}),e.querySelector(`[data-to-top]`)?.addEventListener(`click`,()=>window.scrollTo({top:0}))});</script></details><div class="prose" data-prose data-astro-cid-ssdmjifj><p><em>Follows <a href="/dev-notes/posts/cuda-fundamentals-part-4/">Part 4</a>.</em></p>
+<h2 id="shared-memory">Shared memory<a class="heading-anchor" href="#shared-memory" aria-label="Link to this section"></a></h2>
+<p><strong>Shared memory</strong> is a small, fast scratchpad on each SM. Your code fills it, every thread in the block can read it, and it lives until the block finishes.</p>
+<p>It is the same SRAM as L1: each A40 SM has 128 KB, split between the two. A block can use up to 48 KB normally, and up to 99 KB if it asks for it at launch. The difference is who decides what lives there:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Shared memory</th>
+<th>L1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filled by</td>
+<td>your code (<code>tile[t] = a[i]</code>)</td>
+<td>hardware, on global loads</td>
+</tr>
+<tr>
+<td>Visible to</td>
+<td>every thread in the block</td>
+<td>nobody directly: it’s a cache</td>
+</tr>
+<tr>
+<td>Can data disappear?</td>
+<td>no, until the block ends</td>
+<td>yes, evicted any time</td>
+</tr>
+<tr>
+<td>Needs <code>__syncthreads()</code></td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>Shared memory is a scratchpad <strong>you</strong> manage. L1 is a cache that manages <strong>itself</strong>. Use shared memory when you <em>know</em> the data will be reused.</p>
+<h3 id="the-classic-case-matrix-multiplication">The classic case: matrix multiplication<a class="heading-anchor" href="#the-classic-case-matrix-multiplication" aria-label="Link to this section"></a></h3>
+<p><a href="/dev-notes/posts/cuda-fundamentals-part-3/">Part 3</a> walked through it. In short: in the simple version, each thread computing one element of C reads a whole row of A and a whole column of B from global memory. The 16 threads of a block that share a row of C all read the <strong>same</strong> row of A, each on its own.</p>
+<p>Tiling fixes that. A 16 × 16 block computes one 16 × 16 tile of C and walks along A and B one tile at a time:</p>
+<ol>
+<li><strong>Load:</strong> each thread copies one element of the A tile and one of the B tile into shared memory.</li>
+<li><strong>Wait</strong> (<code>__syncthreads()</code>) until the whole tile is there.</li>
+<li><strong>Multiply:</strong> each thread does 16 multiply-adds, reading only shared memory.</li>
+<li><strong>Wait</strong> again, so nobody overwrites a tile another thread is still reading.</li>
+</ol>
+<p><img src="/dev-notes/uploads/cuda-matmul-with-shared.webp" alt="Matrix multiplication with shared memory: a block computes a BLOCK_SIZE × BLOCK_SIZE tile Csub, using a row of tiles from A (blockRow) and a column of tiles from B (blockCol).">
+<em>Image: NVIDIA, CUDA C++ Programming Guide, Figure 9</em></p>
+<p>Each value now comes from global memory once per block instead of 16 times: <strong>16× less traffic</strong>.</p>
+<h2 id="bank-conflicts">Bank conflicts<a class="heading-anchor" href="#bank-conflicts" aria-label="Link to this section"></a></h2>
+<h3 id="why-is-shared-memory-split-into-banks">Why is shared memory split into banks?<a class="heading-anchor" href="#why-is-shared-memory-split-into-banks" aria-label="Link to this section"></a></h3>
+<p>To serve a whole warp at once, shared memory would need 32 independent reads per cycle. One big memory with 32 read ports would be huge and slow. Instead it is <strong>32 small memories (banks)</strong> side by side, each serving one 4-byte word per cycle. When the 32 lanes hit 32 different banks, the warp is served in one cycle: 128 bytes per cycle per SM.</p>
+<p>Consecutive 4-byte words go to consecutive banks:</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>bank</mtext><mo>=</mo><mrow><mo fence="true">(</mo><mfrac><mtext>byte address</mtext><mn>4</mn></mfrac><mo fence="true">)</mo></mrow><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><mn>32</mn></mrow><annotation encoding="application/x-tex">\text{bank} = \left(\frac{\text{byte address}}{4}\right) \bmod 32</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">bank</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.8em;vertical-align:-0.65em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">byte address</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">)</span></span></span><span class="mspace" style="margin-right:0.0556em;"></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin"><span class="mord"><span class="mord mathrm">mod</span></span></span><span class="mspace" style="margin-right:0.0556em;"></span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">32</span></span></span></span></p>
+<p>So <code>float s[]</code>: <code>s[0]</code> is in bank 0, <code>s[1]</code> in bank 1, …, <code>s[31]</code> in bank 31, and <code>s[32]</code> back in bank 0.</p>
+<h3 id="what-is-a-conflict">What is a conflict?<a class="heading-anchor" href="#what-is-a-conflict" aria-label="Link to this section"></a></h3>
+<p>Two lanes asking for <strong>different words in the same bank</strong>. The bank serves them one after another, and the warp waits for the slowest bank.</p>
+<p>Think of 32 checkout tills: 32 customers at 32 tills take one round; all 32 at one till take 32 rounds.</p>
+<p><img src="/dev-notes/uploads/cuda-bank-conflict-rounds.svg" alt="With s[tid], every lane has its own bank: 1 round. With s[tid * 2], two lanes share each bank: 2 rounds. With s[tid * 8], all 8 lanes queue at bank 0: 8 rounds."></p>
+<p><em>Drawn with 8 lanes and 8 banks. A real warp has 32 of each, so there the worst case is a stride of 32, with 32 rounds.</em></p>
+<p>For lane <em>i</em> reading <code>s[i * d]</code> (a stride of <em>d</em> words):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Stride <em>d</em></th>
+<th align="right">Banks hit</th>
+<th align="right">Rounds = gcd(<em>d</em>, 32)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">1</td>
+<td align="right">32</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">16</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td align="right">32</td>
+<td align="right">1</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td align="right">any odd</td>
+<td align="right">32</td>
+<td align="right">1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="why-does-one-padding-column-fix-a-transpose">Why does one padding column fix a transpose?<a class="heading-anchor" href="#why-does-one-padding-column-fix-a-transpose" aria-label="Link to this section"></a></h3>
+<p>Reading a <strong>column</strong> of <code>float tile[32][32]</code>: lane <em>i</em> reads <code>tile[i][c]</code>, at word <code>32i + c</code>. Every lane lands in bank <em>c</em>: 32 rounds.</p>
+<p>Add one unused column:</p>
+<div class="expressive-code"><link rel="stylesheet" href="/dev-notes/_astro/ec.lbuwq.css"><script type="module" src="/dev-notes/_astro/ec.0vx5m.js"></script><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">__shared__ </span><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">tile</span><span style="--0:#ADBAC7;--1:#24292E">[</span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">][</span><span style="--0:#6CB6FF;--1:#005CC5">33</span><span style="--0:#ADBAC7;--1:#24292E">];</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="__shared__ float tile[32][33];"><div></div></button></div></figure></div>
+<p>Now <code>tile[i][c]</code> is at word <code>33i + c</code>, in bank <code>(i + c) mod 32</code>: a different bank for every lane, 1 round. The cost is 32 wasted floats per tile.</p>
+<h3 id="why-33-and-not-just-not-a-multiple-of-32">Why 33, and not just “not a multiple of 32”?<a class="heading-anchor" href="#why-33-and-not-just-not-a-multiple-of-32" aria-label="Link to this section"></a></h3>
+<p>Because 33 ≡ 1 (mod 32). What matters is that the row length shares no factor with 32, so it must be <strong>odd</strong>. A row length that merely isn’t a multiple of 32 can still conflict:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Row length</th>
+<th align="right">gcd with 32</th>
+<th align="right">Banks used</th>
+<th align="right">Rounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">32</td>
+<td align="right">32</td>
+<td align="right">1</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td align="right">33</td>
+<td align="right">1</td>
+<td align="right">32</td>
+<td align="right"><strong>1</strong></td>
+</tr>
+<tr>
+<td align="right">34</td>
+<td align="right">2</td>
+<td align="right">16</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="right">48</td>
+<td align="right">16</td>
+<td align="right">2</td>
+<td align="right">16</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rounds = gcd(row length, 32); banks used = 32 ÷ that. <code>[32][31]</code> would also be conflict-free, but 31 columns can’t hold a 32-wide tile: padding adds columns, it never removes them.</p>
+<h3 id="is-it-a-conflict-if-all-32-lanes-read-the-same-word">Is it a conflict if all 32 lanes read the same word?<a class="heading-anchor" href="#is-it-a-conflict-if-all-32-lanes-read-the-same-word" aria-label="Link to this section"></a></h3>
+<p>No. The bank reads the word once and <strong>broadcasts</strong> it: one round. A conflict needs <em>different</em> words in the <em>same</em> bank.</p>
+<h3 id="when-is-copying-to-shared-memory-a-waste">When is copying to shared memory a waste?<a class="heading-anchor" href="#when-is-copying-to-shared-memory-a-waste" aria-label="Link to this section"></a></h3>
+<p>Shared memory pays off in two cases:</p>
+<ul>
+<li><strong>Reuse:</strong> a value loaded once is read by several threads (matmul tiles).</li>
+<li><strong>Rearranging:</strong> it turns an uncoalesced global pattern into a coalesced one (transpose, below).</li>
+</ul>
+<p>If neither applies, as in vector add or a plain copy, it’s pure overhead: an extra store, a <code>__syncthreads()</code> and an extra load for nothing. Small, incidental reuse is often caught by L1 for free anyway.</p>
+<h2 id="measured-on-my-a40">Measured on my A40<a class="heading-anchor" href="#measured-on-my-a40" aria-label="Link to this section"></a></h2>
+<h3 id="bank-stride-sweep">Bank stride sweep<a class="heading-anchor" href="#bank-stride-sweep" aria-label="Link to this section"></a></h3>
+<p>One warp, one block. Each lane reads <code>s[(lane * stride) % 2048]</code> from shared memory 1,024 times, timed inside the kernel with <code>clock64()</code> (event timing is far too coarse for this):</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">volatile</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">float*</span><span style="--0:#ADBAC7;--1:#24292E"> vs </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> s;</span><span style="--0:#949EA8;--1:#616972">          // force a real load every iteration</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">long</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">long</span><span style="--0:#ADBAC7;--1:#24292E"> start </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">clock64</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> it </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; it </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1024</span><span style="--0:#ADBAC7;--1:#24292E">; </span><span style="--0:#F5776E;--1:#BF3441">++</span><span style="--0:#ADBAC7;--1:#24292E">it) sum </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">vs</span><span style="--0:#ADBAC7;--1:#24292E">[idx];</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">long</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">long</span><span style="--0:#ADBAC7;--1:#24292E"> stop </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">clock64</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">[lane] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> sum;</span><span style="--0:#949EA8;--1:#616972">                 // keep the result, or the loop is deleted</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="volatile float* vs = s;          // force a real load every iterationlong long start = clock64();for (int it = 0; it < 1024; ++it) sum += vs[idx];long long stop = clock64();out[lane] = sum;                 // keep the result, or the loop is deleted"><div></div></button></div></figure></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Stride</th>
+<th align="right">Cycles per read</th>
+<th align="right">Rounds = gcd(stride, 32)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="right">1</td>
+<td align="right">5.6</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">5.6</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">8.6</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="right">16.6</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td align="right">16</td>
+<td align="right">32.6</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td align="right">32</td>
+<td align="right">64.6</td>
+<td align="right">32</td>
+</tr>
+<tr>
+<td align="right">33</td>
+<td align="right">5.6</td>
+<td align="right">1</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>From stride 4 up, each extra round costs about 2 cycles.</strong> Doubling the stride doubles the time, exactly as gcd(stride, 32) predicts.</li>
+<li><strong>Stride 33 costs the same as stride 1.</strong> An odd stride is conflict-free: the padding trick, measured.</li>
+<li><strong>Stride 2 looks free, but isn’t.</strong> Its 2 rounds take about 4 cycles, less than the loop’s own floor of 5.6 cycles (load, add, loop overhead). The conflict is there, hidden under other work. So: cycles ≈ max(5.6, 2 × rounds).</li>
+</ul>
+<p>The “2 cycles per round” is what this one-warp test shows, not an official figure.</p>
+<h3 id="transpose-does-padding-help">Transpose: does padding help?<a class="heading-anchor" href="#transpose-does-padding-help" aria-label="Link to this section"></a></h3>
+<p>Four kernels, 32 × 8 threads per block, each thread handling 4 rows of a 32 × 32 tile:</p>
+<ul>
+<li><strong>copy:</strong> same tile pattern, no transpose. The ceiling.</li>
+<li><strong>naive:</strong> <code>out[x][y] = in[y][x]</code>. Coalesced reads, strided writes.</li>
+<li><strong>shared <code>[32][32]</code>:</strong> read a tile coalesced, write it out coalesced, transposing inside shared memory. Reading a tile column is a 32-way conflict.</li>
+<li><strong>shared <code>[32][33]</code>:</strong> the same with one padding column.</li>
+</ul>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">template </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;int</span><span style="--0:#ADBAC7;--1:#24292E"> PAD</span><span style="--0:#F5776E;--1:#BF3441">></span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">__global__ </span><span style="--0:#F5776E;--1:#BF3441">void</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">transposeShared</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">float*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">const</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">float*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">in</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">n</span><span style="--0:#ADBAC7;--1:#24292E">) {</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">__shared__ </span><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">tile</span><span style="--0:#ADBAC7;--1:#24292E">[</span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">][</span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> PAD];</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> x </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> blockIdx.x </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> threadIdx.x;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> y </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> blockIdx.y </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> threadIdx.y;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">6</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> j </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; j </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">; j </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">8</span><span style="--0:#ADBAC7;--1:#24292E">)</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">7</div></div><div class="code"><span class="indent">        </span><span style="--0:#F69D50;--1:#AE4B07">tile</span><span style="--0:#ADBAC7;--1:#24292E">[threadIdx.y </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> j][threadIdx.x] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">in</span><span style="--0:#ADBAC7;--1:#24292E">[(y </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> j) </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> n </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> x];</span><span style="--0:#949EA8;--1:#616972">   // row: no conflict</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">8</div></div><div class="code"><span class="indent">    </span><span style="--0:#DCBDFB;--1:#6F42C1">__syncthreads</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">9</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">x </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> blockIdx.y </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> threadIdx.x;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">10</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">y </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> blockIdx.x </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> threadIdx.y;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">11</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> j </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; j </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">; j </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">8</span><span style="--0:#ADBAC7;--1:#24292E">)</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">12</div></div><div class="code"><span class="indent">        </span><span style="--0:#F69D50;--1:#AE4B07">out</span><span style="--0:#ADBAC7;--1:#24292E">[(y </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> j) </span><span style="--0:#F5776E;--1:#BF3441">*</span><span style="--0:#ADBAC7;--1:#24292E"> n </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> x] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">tile</span><span style="--0:#ADBAC7;--1:#24292E">[threadIdx.x][threadIdx.y </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> j];</span><span style="--0:#949EA8;--1:#616972">  // column: conflicts unless PAD</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">13</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="template <int PAD>__global__ void transposeShared(float* out, const float* in, int n) {    __shared__ float tile[32][32 + PAD];    int x = blockIdx.x * 32 + threadIdx.x;    int y = blockIdx.y * 32 + threadIdx.y;    for (int j = 0; j < 32; j += 8)        tile[threadIdx.y + j][threadIdx.x] = in[(y + j) * n + x];   // row: no conflict    __syncthreads();    x = blockIdx.y * 32 + threadIdx.x;    y = blockIdx.x * 32 + threadIdx.y;    for (int j = 0; j < 32; j += 8)        out[(y + j) * n + x] = tile[threadIdx.x][threadIdx.y + j];  // column: conflicts unless PAD}"><div></div></button></div></figure></div>
+<p>I ran it at two sizes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th align="right">4096 × 4096 (64 MB)</th>
+<th align="right">512 × 512 (1 MB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>copy</td>
+<td align="right">553 GB/s</td>
+<td align="right">797 GB/s</td>
+</tr>
+<tr>
+<td>naive</td>
+<td align="right">247</td>
+<td align="right">195</td>
+</tr>
+<tr>
+<td>shared <code>[32][32]</code></td>
+<td align="right">531</td>
+<td align="right">441</td>
+</tr>
+<tr>
+<td>shared <code>[32][33]</code></td>
+<td align="right">535</td>
+<td align="right"><strong>794</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Naive → shared is the big win at both sizes.</strong> Naive writes down columns, so each warp’s store touches 32 different sectors. Through shared memory, both the global read and the global write are coalesced.</p>
+<p><strong>At 4096, padding does nothing (531 → 535).</strong> The matrices are far bigger than L2, so every warp spends most of its time waiting for DRAM. A few dozen cycles of bank conflict overlap with that wait while other warps run. The conflict costs time, but it isn’t the bottleneck.</p>
+<p><strong>At 512, padding is worth 1.8× (441 → 794).</strong> 1 MB matrices fit in the 6 MB L2, so global memory gets cheap (copy hits 797 GB/s, above the 567 GB/s DRAM ceiling). Now the bank conflict is on the critical path, and removing it brings the shared kernel level with copy.</p>
+<aside class="callout callout-important" role="note">
+<p class="callout-title">Important</p>
+<p>The same kernel, the same conflict. What changed is what limits the kernel. Fix the bottleneck you actually have: measure first.</p>
+</aside>
+<aside class="callout callout-warning" role="note">
+<p class="callout-title">Timing tiny kernels</p>
+<p>At 512 × 512 each kernel runs for 3–11 µs, close to the launch overhead. My first run timed one launch per event pair and got rounded, noisy numbers. Timing 100 back-to-back launches per event pair and dividing by 100 fixed it.</p>
+</aside>
+<h2 id="warp-shuffles">Warp shuffles<a class="heading-anchor" href="#warp-shuffles" aria-label="Link to this section"></a></h2>
+<p>To pass a value from one thread to another, the usual route is shared memory: write, <code>__syncthreads()</code>, read.</p>
+<p>Inside a warp there is a shortcut. A <strong>shuffle</strong> lets a lane read another lane’s <strong>register</strong> directly:</p>
+<ul>
+<li>one instruction for the whole warp</li>
+<li>no shared memory, so no bank conflicts</li>
+<li>no barrier</li>
+</ul>
+<p>The <strong>lane ID</strong> is a thread’s position inside its warp: <code>threadIdx.x % 32</code> for a 1D block. For 2D blocks, flatten first: <code>(threadIdx.y * blockDim.x + threadIdx.x) % 32</code>.</p>
+<h3 id="the-four-shuffles">The four shuffles<a class="heading-anchor" href="#the-four-shuffles" aria-label="Link to this section"></a></h3>
+<p>Every shuffle has the same shape:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">T result </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_X_sync</span><span style="--0:#ADBAC7;--1:#24292E">(mask, var, n);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="T result = __shfl_X_sync(mask, var, n);"><div></div></button></div></figure></div>
+<p>Each lane hands in its own <code>var</code>, and gets back <code>var</code> <strong>from some other lane</strong>. The four variants differ only in which lane that is:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Shuffle</th>
+<th>Lane L reads from</th>
+<th>If there is no such lane</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__shfl_up_sync(mask, v, d)</code></td>
+<td>L − d (lower ID)</td>
+<td>keeps its own value</td>
+</tr>
+<tr>
+<td><code>__shfl_down_sync(mask, v, d)</code></td>
+<td>L + d (higher ID)</td>
+<td>keeps its own value</td>
+</tr>
+<tr>
+<td><code>__shfl_xor_sync(mask, v, m)</code></td>
+<td>L ^ m (bitwise XOR)</td>
+<td>always exists (with full <code>width</code>)</td>
+</tr>
+<tr>
+<td><code>__shfl_sync(mask, v, src)</code></td>
+<td>lane <code>src</code></td>
+<td>always exists</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="/dev-notes/uploads/cuda-shuffle-variants.svg" alt="Four panels on 8 lanes. up by 1: each lane gets its left neighbour&#x27;s value, lane 0 keeps its own. down by 1: each lane gets its right neighbour&#x27;s value, the last lane keeps its own. xor 1: neighbouring lanes swap. shfl from lane 2: every lane gets lane 2&#x27;s value."></p>
+<p>What each one is good for:</p>
+<ul>
+<li><strong>up:</strong> running totals (prefix sums), where each lane needs what came before it.</li>
+<li><strong>down:</strong> reducing to lane 0.</li>
+<li><strong>xor:</strong> reducing so that <strong>every</strong> lane gets the answer.</li>
+<li><strong>shfl:</strong> broadcasting one lane’s value to all lanes.</li>
+</ul>
+<p>The <strong>mask</strong> says which lanes take part. <code>0xffffffff</code> means all 32. Every lane in the mask must actually reach the call.</p>
+<h4 id="how-does-xor-pick-a-partner">How does XOR pick a partner?<a class="heading-anchor" href="#how-does-xor-pick-a-partner" aria-label="Link to this section"></a></h4>
+<p><code>L ^ m</code> flips the bits of the lane ID where <code>m</code> has a 1. With <code>m</code> a power of two, it flips exactly one bit:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">lane 5 = 00101</span></div></div><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">m = 2  = 00010</span></div></div><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">5 ^ 2  = 00111 = 7     and   7 ^ 2 = 5</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="lane 5 = 00101m = 2  = 000105 ^ 2  = 00111 = 7     and   7 ^ 2 = 5"><div></div></button></div></figure></div>
+<p>So lanes always pair up and swap: 5 ↔ 7. Doing it twice gets you back where you started.</p>
+<h4 id="the-full-signatures">The full signatures<a class="heading-anchor" href="#the-full-signatures" aria-label="Link to this section"></a></h4>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">T </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_sync</span><span style="--0:#ADBAC7;--1:#24292E">     (</span><span style="--0:#F5776E;--1:#BF3441">unsigned</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">mask</span><span style="--0:#ADBAC7;--1:#24292E">, T </span><span style="--0:#F69D50;--1:#AE4B07">var</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">srcLane</span><span style="--0:#ADBAC7;--1:#24292E">,        </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> width </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> warpSize);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">T </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_up_sync</span><span style="--0:#ADBAC7;--1:#24292E">  (</span><span style="--0:#F5776E;--1:#BF3441">unsigned</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">mask</span><span style="--0:#ADBAC7;--1:#24292E">, T </span><span style="--0:#F69D50;--1:#AE4B07">var</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">unsigned</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">delta</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> width </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> warpSize);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">T </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_down_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">unsigned</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">mask</span><span style="--0:#ADBAC7;--1:#24292E">, T </span><span style="--0:#F69D50;--1:#AE4B07">var</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">unsigned</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">delta</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> width </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> warpSize);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">T </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_xor_sync</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">unsigned</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">mask</span><span style="--0:#ADBAC7;--1:#24292E">, T </span><span style="--0:#F69D50;--1:#AE4B07">var</span><span style="--0:#ADBAC7;--1:#24292E">, </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">laneMask</span><span style="--0:#ADBAC7;--1:#24292E">,       </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> width </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> warpSize);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="T __shfl_sync     (unsigned mask, T var, int srcLane,        int width = warpSize);T __shfl_up_sync  (unsigned mask, T var, unsigned int delta, int width = warpSize);T __shfl_down_sync(unsigned mask, T var, unsigned int delta, int width = warpSize);T __shfl_xor_sync (unsigned mask, T var, int laneMask,       int width = warpSize);"><div></div></button></div></figure></div>
+<ul>
+<li><strong><code>T</code></strong> is <code>int</code>, <code>unsigned</code>, <code>long</code>, <code>long long</code> (and their unsigned versions), <code>float</code> or <code>double</code>. With <code>cuda_fp16.h</code> or <code>cuda_bf16.h</code> included, also <code>__half</code>, <code>__half2</code>, <code>__nv_bfloat16</code> and <code>__nv_bfloat162</code>.</li>
+<li><strong>4 or 8 bytes per lane</strong> per call. A <code>float4</code> takes four shuffles, one per component.</li>
+<li><strong>Compute capability 5.0 and newer.</strong> The old versions without <code>_sync</code> (<code>__shfl</code>, <code>__shfl_down</code>, …) were deprecated in CUDA 9 and don’t exist at all for compute capability 7.0 and newer.</li>
+</ul>
+<h4 id="what-does-width-do">What does <code>width</code> do?<a class="heading-anchor" href="#what-does-width-do" aria-label="Link to this section"></a></h4>
+<p><code>width</code> splits the warp into independent groups of <code>width</code> lanes: 1, 2, 4, 8, 16 or 32. Each group behaves like a small warp whose lanes are numbered from 0.</p>
+<p>With <code>width = 8</code>, lanes 0–7, 8–15, 16–23 and 24–31 are four separate groups:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Shuffle</th>
+<th>Out of range within the group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>__shfl_sync</code></td>
+<td><code>srcLane</code> wraps around: it’s taken modulo <code>width</code></td>
+</tr>
+<tr>
+<td><code>__shfl_up_sync</code></td>
+<td>no wrap: the first <code>delta</code> lanes of each group keep their value</td>
+</tr>
+<tr>
+<td><code>__shfl_down_sync</code></td>
+<td>no wrap: the last <code>delta</code> lanes of each group keep their value</td>
+</tr>
+<tr>
+<td><code>__shfl_xor_sync</code></td>
+<td>reading an earlier group works; reading a later group returns your own value</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use it when each group of 8 or 16 lanes works on a different item, for example one row each.</p>
+<h4 id="the-rules">The rules<a class="heading-anchor" href="#the-rules" aria-label="Link to this section"></a></h4>
+<ul>
+<li><strong>Mask:</strong> each calling lane must have its own bit set, and every lane named in the mask (that hasn’t exited) must call the <strong>same</strong> shuffle with the <strong>same</strong> mask. Otherwise the result is undefined.</li>
+<li><strong>Inactive source:</strong> reading from a lane that isn’t taking part returns an undefined value.</li>
+<li><strong>No memory barrier:</strong> a shuffle moves registers only. It says nothing about the order of reads and writes to memory, so it doesn’t replace <code>__syncwarp()</code> or <code>__syncthreads()</code> around shared memory.</li>
+</ul>
+<h3 id="summing-a-warp-in-5-steps">Summing a warp in 5 steps<a class="heading-anchor" href="#summing-a-warp-in-5-steps" aria-label="Link to this section"></a></h3>
+<p>Adding 32 values one after another takes 31 steps. With shuffles, the number of values combined doubles every step, so it takes log₂ 32 = <strong>5</strong>.</p>
+<h4 id="method-1-xor-the-butterfly">Method 1: XOR, the butterfly<a class="heading-anchor" href="#method-1-xor-the-butterfly" aria-label="Link to this section"></a></h4>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> i </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">*=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">2</span><span style="--0:#ADBAC7;--1:#24292E">)</span><span style="--0:#949EA8;--1:#616972">            // 1, 2, 4, 8, 16</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">value </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_xor_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, value, i);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="for (int i = 1; i < 32; i *= 2)            // 1, 2, 4, 8, 16    value += __shfl_xor_sync(0xffffffff, value, i);"><div></div></button></div></figure></div>
+<p>Each step, every lane adds its partner <code>lane ^ i</code>. The partner distance doubles each time, so the crossings get wider:</p>
+<p><img src="/dev-notes/uploads/cuda-shuffle-xor-reduce.svg" alt="XOR reduction on 8 lanes, steps i = 1, 2, 4. Each lane adds the value of lane XOR i; the crossings get wider each step. After 3 steps every lane holds the total."></p>
+<p>Partners add the same two numbers, so both end up equal. After the last step, <strong>every lane holds the total</strong>.</p>
+<h4 id="method-2-down-the-funnel">Method 2: down, the funnel<a class="heading-anchor" href="#method-2-down-the-funnel" aria-label="Link to this section"></a></h4>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> i </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">16</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">></span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">/=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">2</span><span style="--0:#ADBAC7;--1:#24292E">)</span><span style="--0:#949EA8;--1:#616972">            // 16, 8, 4, 2, 1</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">value </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_down_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, value, i);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="for (int i = 16; i > 0; i /= 2)            // 16, 8, 4, 2, 1    value += __shfl_down_sync(0xffffffff, value, i);"><div></div></button></div></figure></div>
+<p>The top half hands its values to the bottom half, then the top half of that hands down again, and so on:</p>
+<p><img src="/dev-notes/uploads/cuda-shuffle-down-reduce.svg" alt="Down-shuffle reduction on 8 lanes, steps i = 4, 2, 1. The tree feeding lane 0 is highlighted; lane 0 ends with the total. The other lanes&#x27; results are never used, and lanes with no source above them add their own value."></p>
+<p>Only <strong>lane 0</strong> ends with the total. Lanes near the top have no lane <code>L + i</code> to read from, so they get their own value back and add it to itself. Their results are wrong, but nobody reads them.</p>
+<h4 id="which-one">Which one?<a class="heading-anchor" href="#which-one" aria-label="Link to this section"></a></h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>XOR</th>
+<th>Down</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Steps</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Who has the total</td>
+<td>every lane</td>
+<td>lane 0 only</td>
+</tr>
+<tr>
+<td>Use when</td>
+<td>every lane needs it next</td>
+<td>one lane writes it out</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a max instead of a sum, replace <code>+=</code> with <code>value = fmaxf(value, ...)</code>.</p>
+<aside class="callout callout-warning" role="note">
+<p class="callout-title">Two ways to get garbage</p>
+<ul>
+<li>A shuffle inside an <code>if</code> that only some lanes enter, with a mask that says all 32. The missing lanes never arrive.</li>
+<li>With <code>down</code>, reading the result from any lane other than 0.</li>
+</ul>
+</aside>
+<h3 id="examples-from-the-programming-guide">Examples from the Programming Guide<a class="heading-anchor" href="#examples-from-the-programming-guide" aria-label="Link to this section"></a></h3>
+<p>The guide gives three short examples. Together with the down reduction above, they cover all four shuffles. <code>laneId = threadIdx.x &#x26; 0x1f</code> is the same as <code>threadIdx.x % 32</code>: 0x1f is 31, so <code>&#x26; 31</code> keeps the last 5 bits.</p>
+<h4 id="1-broadcast-__shfl_sync">1. Broadcast: <code>__shfl_sync</code><a class="heading-anchor" href="#1-broadcast-__shfl_sync" aria-label="Link to this section"></a></h4>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> value;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> (laneId </span><span style="--0:#F5776E;--1:#BF3441">==</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">) value </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> arg;</span><span style="--0:#949EA8;--1:#616972">               // only lane 0 sets it</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">value </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, value, </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">);</span><span style="--0:#949EA8;--1:#616972">  // everyone reads lane 0</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="int value;if (laneId == 0) value = arg;               // only lane 0 sets itvalue = __shfl_sync(0xffffffff, value, 0);  // everyone reads lane 0"><div></div></button></div></figure></div>
+<p>The other lanes’ <code>value</code> is never set, and that’s fine: nobody reads it. After the shuffle, all 32 lanes hold <code>arg</code>. Typical use: one lane computes or loads something, and the whole warp needs it.</p>
+<h4 id="2-running-totals-in-groups-of-8-__shfl_up_sync-with-width--8">2. Running totals in groups of 8: <code>__shfl_up_sync</code> with <code>width = 8</code><a class="heading-anchor" href="#2-running-totals-in-groups-of-8-__shfl_up_sync-with-width--8" aria-label="Link to this section"></a></h4>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> value </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">31</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">-</span><span style="--0:#ADBAC7;--1:#24292E"> laneId;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> i </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">4</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">*=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">2</span><span style="--0:#ADBAC7;--1:#24292E">) {</span><span style="--0:#949EA8;--1:#616972">                 // 1, 2, 4</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> n </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_up_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, value, i, </span><span style="--0:#6CB6FF;--1:#005CC5">8</span><span style="--0:#ADBAC7;--1:#24292E">);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> ((laneId </span><span style="--0:#F5776E;--1:#BF3441">&#x26;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">7</span><span style="--0:#ADBAC7;--1:#24292E">) </span><span style="--0:#F5776E;--1:#BF3441">>=</span><span style="--0:#ADBAC7;--1:#24292E"> i) value </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> n;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="int value = 31 - laneId;for (int i = 1; i <= 4; i *= 2) {                 // 1, 2, 4    int n = __shfl_up_sync(0xffffffff, value, i, 8);    if ((laneId &#x26; 7) >= i) value += n;}"><div></div></button></div></figure></div>
+<p>Each lane ends with the sum of itself and every lane before it <strong>in its group of 8</strong> (an <em>inclusive scan</em>). For lanes 0–7, starting at 31 … 24:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lane</th>
+<th align="right">0</th>
+<th align="right">1</th>
+<th align="right">2</th>
+<th align="right">3</th>
+<th align="right">4</th>
+<th align="right">5</th>
+<th align="right">6</th>
+<th align="right">7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>start</td>
+<td align="right">31</td>
+<td align="right">30</td>
+<td align="right">29</td>
+<td align="right">28</td>
+<td align="right">27</td>
+<td align="right">26</td>
+<td align="right">25</td>
+<td align="right">24</td>
+</tr>
+<tr>
+<td>final</td>
+<td align="right">31</td>
+<td align="right">61</td>
+<td align="right">90</td>
+<td align="right">118</td>
+<td align="right">145</td>
+<td align="right">171</td>
+<td align="right">196</td>
+<td align="right">220</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two details:</p>
+<ul>
+<li><strong>The shuffle runs in every lane, and only the add is conditional.</strong> All 32 lanes are named in the mask, so all 32 must call it. Putting the shuffle inside the <code>if</code> would break the mask rule.</li>
+<li><strong>Why the <code>if</code> at all?</strong> The first <code>i</code> lanes of each group have no lane <code>i</code> places below them, so they get their own value back. Adding it would double-count. <code>laneId &#x26; 7</code> is the position inside the group of 8.</li>
+</ul>
+<h4 id="3-warp-sum-__shfl_xor_sync">3. Warp sum: <code>__shfl_xor_sync</code><a class="heading-anchor" href="#3-warp-sum-__shfl_xor_sync" aria-label="Link to this section"></a></h4>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> value </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">31</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">-</span><span style="--0:#ADBAC7;--1:#24292E"> laneId;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> i </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">16</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">>=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">; i </span><span style="--0:#F5776E;--1:#BF3441">/=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">2</span><span style="--0:#ADBAC7;--1:#24292E">)</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">value </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_xor_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, value, i, </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="int value = 31 - laneId;for (int i = 16; i >= 1; i /= 2)    value += __shfl_xor_sync(0xffffffff, value, i, 32);"><div></div></button></div></figure></div>
+<p>Every lane ends with 0 + 1 + … + 31 = <strong>496</strong>. This runs the offsets 16, 8, 4, 2, 1, the reverse of the butterfly above. For XOR the order doesn’t matter: each step flips a different bit of the lane ID, and all five bits get flipped either way.</p>
+<h3 id="reducing-a-whole-block-keep-warps-fully-on-or-fully-off">Reducing a whole block: keep warps fully on or fully off<a class="heading-anchor" href="#reducing-a-whole-block-keep-warps-fully-on-or-fully-off" aria-label="Link to this section"></a></h3>
+<p>Shuffles only reach 32 lanes. To sum a whole block, say 256 values, the classic way goes through shared memory:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">__shared__ </span><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[</span><span style="--0:#6CB6FF;--1:#005CC5">256</span><span style="--0:#ADBAC7;--1:#24292E">];</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[tid] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> x;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#DCBDFB;--1:#6F42C1">__syncthreads</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code">
+</div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> d </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">128</span><span style="--0:#ADBAC7;--1:#24292E">; d </span><span style="--0:#F5776E;--1:#BF3441">></span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; d </span><span style="--0:#F5776E;--1:#BF3441">/=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">2</span><span style="--0:#ADBAC7;--1:#24292E">) {</span><span style="--0:#949EA8;--1:#616972">      // 128, 64, 32, … 1</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">6</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> (tid </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> d) </span><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[tid] </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[tid </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> d];</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">7</div></div><div class="code"><span class="indent">    </span><span style="--0:#DCBDFB;--1:#6F42C1">__syncthreads</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">8</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">9</div></div><div class="code"><span style="--0:#949EA8;--1:#616972">// s[0] holds the total</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="__shared__ float s[256];s[tid] = x;__syncthreads();for (int d = 128; d > 0; d /= 2) {      // 128, 64, 32, … 1    if (tid < d) s[tid] += s[tid + d];    __syncthreads();}// s[0] holds the total"><div></div></button></div></figure></div>
+<p><img src="/dev-notes/uploads/cuda-block-reduction-giles.webp" alt="Tree reduction on 16 values: in each step the second half is added pairwise to the first half by the leading threads, until one value is left."></p>
+<p><em>Figure: Mike Giles, <a href="https://people.maths.ox.ac.uk/gilesm/cuda/lecs/lec4.pdf" target="_blank" rel="noopener noreferrer">CUDA Lecture 4</a>, p. 14.</em></p>
+<p>Each phase halves what’s left: 128 additions, then 64, 32 … 1. So <strong>not every thread can be busy</strong>. In the last phase, 1 thread works and 255 wait. That’s unavoidable. What you control is <strong>how the idle threads are spread across warps</strong>.</p>
+<h4 id="why-it-matters">Why it matters<a class="heading-anchor" href="#why-it-matters" aria-label="Link to this section"></a></h4>
+<p>A warp issues one instruction for all 32 lanes (<a href="/dev-notes/posts/cuda-fundamentals-part-2/">Part 2</a>). Lanes that fail the <code>if</code> are switched off, but they still sit in that instruction:</p>
+<ul>
+<li>a warp with <strong>1</strong> active lane costs the same as one with 32</li>
+<li>a warp with <strong>0</strong> active lanes skips the instruction and costs (almost) nothing</li>
+</ul>
+<p>So you want idle threads <strong>packed into whole idle warps</strong>, not sprinkled across all of them.</p>
+<h4 id="spread-out-vs-packed">Spread out vs packed<a class="heading-anchor" href="#spread-out-vs-packed" aria-label="Link to this section"></a></h4>
+<p><strong>Spread out:</strong> <code>if (tid % (2*d) == 0) s[tid] += s[tid + d];</code> with d = 1, 2, 4 …</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Working threads</th>
+<th>Warps that run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0, 2, 4 … (128)</td>
+<td>all 8, each half idle</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0, 4, 8 … (64)</td>
+<td>all 8, each ¾ idle</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0, 8, 16 … (32)</td>
+<td>all 8, each ⅞ idle</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Packed:</strong> <code>if (tid &#x3C; d)</code>, as in the code above.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>d</th>
+<th>Working threads</th>
+<th>Warps that run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>128</td>
+<td>0–127</td>
+<td>warps 0–3, full. Warps 4–7 skip.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>64</td>
+<td>0–63</td>
+<td>warps 0–1, full</td>
+</tr>
+<tr>
+<td>3</td>
+<td>32</td>
+<td>0–31</td>
+<td>warp 0, full</td>
+</tr>
+</tbody>
+</table></div>
+<p>Same additions, far fewer warp-instructions. Neither version has bank conflicts, because the 32 lanes of a warp always stay within 32 neighbouring words. They do appear if you pack the threads but leave the values spread out: <a href="/dev-notes/posts/cuda-optimisations-part-1/#version-2-pack-the-threads">CUDA Optimisations, Part 1</a> shows that version.</p>
+<h4 id="the-last-32-switch-to-shuffles">The last 32: switch to shuffles<a class="heading-anchor" href="#the-last-32-switch-to-shuffles" aria-label="Link to this section"></a></h4>
+<p>Once <code>d</code> drops below 32, only part of warp 0 is working, and every remaining phase still pays for a <code>__syncthreads()</code>. That’s exactly the job shuffles do well. Reduce in shared memory until 32 values are left, then let warp 0 finish with the 5-step shuffle tree: no barriers, no shared memory.</p>
+<h3 id="why-can-the-gpus-sum-differ-from-the-cpus">Why can the GPU’s sum differ from the CPU’s?<a class="heading-anchor" href="#why-can-the-gpus-sum-differ-from-the-cpus" aria-label="Link to this section"></a></h3>
+<p>In maths, <code>(a + b) + c = a + (b + c)</code>. In floating point, <strong>every addition rounds</strong> to the nearest number a float can hold, so the grouping changes which roundings happen.</p>
+<p>A float keeps about 7 significant digits. Near 100,000,000 the gap between neighbouring floats is <strong>8</strong>, so adding 1 gets rounded away:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">float</span><span style="--0:#ADBAC7;--1:#24292E"> big </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#F5776E;--1:#BF3441">e</span><span style="--0:#6CB6FF;--1:#005CC5">8</span><span style="--0:#F5776E;--1:#BF3441">f</span><span style="--0:#ADBAC7;--1:#24292E">, one </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1.0</span><span style="--0:#F5776E;--1:#BF3441">f</span><span style="--0:#ADBAC7;--1:#24292E">;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code">
+</div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">(big </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> one) </span><span style="--0:#F5776E;--1:#BF3441">-</span><span style="--0:#ADBAC7;--1:#24292E"> big</span><span style="--0:#949EA8;--1:#616972">   // 0: 1e8 + 1 rounds back to 1e8</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">(big </span><span style="--0:#F5776E;--1:#BF3441">-</span><span style="--0:#ADBAC7;--1:#24292E"> big) </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> one</span><span style="--0:#949EA8;--1:#616972">   // 1: exact</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="float big = 1e8f, one = 1.0f;(big + one) - big   // 0: 1e8 + 1 rounds back to 1e8(big - big) + one   // 1: exact"><div></div></button></div></figure></div>
+<p>Same three numbers, different grouping, different answers.</p>
+<p>Another one: add <code>1.0f</code> to a running total in a loop. At 16,777,216 (2²⁴), <code>total + 1</code> rounds back to <code>total</code>. A float can’t hold 16,777,217, so the sum <strong>stops growing</strong>.</p>
+<p>A reduction changes the grouping:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">CPU loop:      ((((a0 + a1) + a2) + a3) + ...)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">shuffle tree:  ((a0 + a1) + (a2 + a3)) + ...</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="CPU loop:      ((((a0 + a1) + a2) + a3) + ...)shuffle tree:  ((a0 + a1) + (a2 + a3)) + ..."><div></div></button></div></figure></div>
+<p>So the last digits can differ, and neither result is a bug. What follows from that:</p>
+<ul>
+<li><strong>Test with a tolerance, not <code>==</code></strong>, for example <code>fabs(gpu - cpu) &#x3C;= 1e-5f * fabs(cpu)</code>.</li>
+<li><strong>The tree is usually more accurate.</strong> A loop keeps adding small values to a growing total, which is the 2²⁴ problem. A tree adds numbers of similar size, so rounding error grows with log₂ N rather than N.</li>
+<li><strong>A fixed order gives the same answer every run.</strong> A shuffle tree always adds in the same order. <code>atomicAdd</code> from many blocks adds in whatever order they finish, so the last bits can change between runs.</li>
+</ul>
+<h2 id="warp-shuffles-measured-on-my-a40">Warp shuffles: measured on my A40<a class="heading-anchor" href="#warp-shuffles-measured-on-my-a40" aria-label="Link to this section"></a></h2>
+<p>GPU idle, everything checked against a CPU result (integers, so the checks are exact).</p>
+<h3 id="who-holds-the-answer">Who holds the answer?<a class="heading-anchor" href="#who-holds-the-answer" aria-label="Link to this section"></a></h3>
+<p>32 values summing to −9, reduced with <code>down</code>:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#adbac7;--1:#24292e">lanes 0..7:  -9  8  2  19  13  7  24  18</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="lanes 0..7:  -9  8  2  19  13  7  24  18"><div></div></button></div></figure></div>
+<p>Lane 0 has the total; the rest are partial sums. The XOR version passed with the total on all 32 lanes.</p>
+<h3 id="how-long-does-one-warp-sum-take">How long does one warp sum take?<a class="heading-anchor" href="#how-long-does-one-warp-sum-take" aria-label="Link to this section"></a></h3>
+<p>One warp, 1,000 reductions in a row, each one’s input depending on the last result, timed with <code>clock64()</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th align="right">Cycles per reduction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shuffle XOR</td>
+<td align="right">150</td>
+</tr>
+<tr>
+<td>Shuffle down + broadcast lane 0</td>
+<td align="right">180</td>
+</tr>
+<tr>
+<td>Shared memory (store, 5 × add + <code>__syncwarp()</code>, load)</td>
+<td align="right">245</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>XOR: about 30 cycles per step.</strong> Each of the 5 steps waits for the previous shuffle’s result, so this is the latency of a shuffle plus an add, 5 times over.</li>
+<li><strong>Down + broadcast: exactly one step more.</strong> To give every lane the answer, down needs a sixth shuffle (<code>__shfl_sync(mask, v, 0)</code>): 150 + 30 = 180. XOR gets it for free.</li>
+<li><strong>Shared memory: 1.6× slower.</strong> Each step reads two values from shared memory, adds and writes back, instead of one register-to-register shuffle.</li>
+</ul>
+<p>The 30 cycles per step is what this one-warp test shows, not an official figure.</p>
+<h3 id="block-reduction-over-64-mb">Block reduction over 64 MB<a class="heading-anchor" href="#block-reduction-over-64-mb" aria-label="Link to this section"></a></h3>
+<p>One sum per block of 256 threads, over 2²⁴ ints:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#949EA8;--1:#616972">// Shared tree: 8 steps, each with a block barrier</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[t] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">in</span><span style="--0:#ADBAC7;--1:#24292E">[i];  </span><span style="--0:#DCBDFB;--1:#6F42C1">__syncthreads</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> o </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">128</span><span style="--0:#ADBAC7;--1:#24292E">; o </span><span style="--0:#F5776E;--1:#BF3441">></span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; o </span><span style="--0:#F5776E;--1:#BF3441">>>=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">) {</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> (t </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> o) </span><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[t] </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">s</span><span style="--0:#ADBAC7;--1:#24292E">[t </span><span style="--0:#F5776E;--1:#BF3441">+</span><span style="--0:#ADBAC7;--1:#24292E"> o];</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span class="indent">    </span><span style="--0:#DCBDFB;--1:#6F42C1">__syncthreads</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">6</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">7</div></div><div class="code">
+</div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">8</div></div><div class="code"><span style="--0:#949EA8;--1:#616972">// Shuffles: warp sums, ONE barrier, warp 0 finishes</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">9</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">v </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">warpSumDown</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F69D50;--1:#AE4B07">in</span><span style="--0:#ADBAC7;--1:#24292E">[i]);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">10</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> (lane </span><span style="--0:#F5776E;--1:#BF3441">==</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">) </span><span style="--0:#F69D50;--1:#AE4B07">warpSums</span><span style="--0:#ADBAC7;--1:#24292E">[warp] </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> v;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">11</div></div><div class="code"><span style="--0:#DCBDFB;--1:#6F42C1">__syncthreads</span><span style="--0:#ADBAC7;--1:#24292E">();</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">12</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> (warp </span><span style="--0:#F5776E;--1:#BF3441">==</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">) v </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">warpSumDown</span><span style="--0:#ADBAC7;--1:#24292E">(lane </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">8</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F5776E;--1:#BF3441">?</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">warpSums</span><span style="--0:#ADBAC7;--1:#24292E">[lane] </span><span style="--0:#F5776E;--1:#BF3441">:</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">);</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="// Shared tree: 8 steps, each with a block barriers[t] = in[i];  __syncthreads();for (int o = 128; o > 0; o >>= 1) {    if (t < o) s[t] += s[t + o];    __syncthreads();}// Shuffles: warp sums, ONE barrier, warp 0 finishesv = warpSumDown(in[i]);if (lane == 0) warpSums[warp] = v;__syncthreads();if (warp == 0) v = warpSumDown(lane < 8 ? warpSums[lane] : 0);"><div></div></button></div></figure></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th align="right">Time</th>
+<th align="right">Bandwidth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared tree</td>
+<td align="right">220 µs</td>
+<td align="right">304 GB/s</td>
+</tr>
+<tr>
+<td>Warp shuffle</td>
+<td align="right">120 µs</td>
+<td align="right"><strong>560 GB/s</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>I expected these to be equal. Both read the same 64 MB once, and in the big transpose above the shared-memory details didn’t matter. But the shuffle version is <strong>1.8× faster</strong>, and it reaches the A40’s ~567 GB/s copy ceiling. Why?</p>
+<p>The memory traffic is the same. What differs is <strong>what each block does after its one load</strong>:</p>
+<ul>
+<li><strong>Shared tree:</strong> 8 rounds, each ending in <code>__syncthreads()</code>. The active threads halve every round, so for the last 5 rounds only one warp works while the other seven wait at the barrier.</li>
+<li><strong>Shuffle:</strong> 5 register steps per warp, one barrier, then 5 more steps in warp 0.</li>
+</ul>
+<p>Each block loads its 1 KB right at the start, then spends the rest of its life reducing. An SM holds at most 6 such blocks (1,536 threads ÷ 256), so while they reduce, no new loads are issued. From <a href="/dev-notes/posts/cuda-fundamentals-part-3/">Part 3</a>’s Little’s law, the GPU needs hundreds of KB in flight all the time. The long tail of the shared tree keeps blocks busy with no loads in flight. The short tail of the shuffle version lets the next blocks start loading sooner.</p>
+<p>So the shuffle didn’t save memory traffic. It <strong>shortened the time between loads</strong>, which kept more bytes in flight.</p>
+<aside class="callout callout-note" role="note">
+<p class="callout-title">Note</p>
+<p>That’s my explanation, not something I’ve isolated. A test: make each thread load several elements before reducing. Then the tail matters less, and the shared tree should move toward the ceiling too.</p>
+</aside>
+<h3 id="why-does-the-mask-exist">Why does the mask exist?<a class="heading-anchor" href="#why-does-the-mask-exist" aria-label="Link to this section"></a></h3>
+<p>Since Volta, the lanes of a warp can be at different points in the code. The mask names the lanes that must meet at this shuffle, and the hardware waits for them. Without it, a lane could read a partner’s register before the partner has computed it.</p>
+<p>The safe pattern when only some lanes have data: let <strong>all</strong> lanes call the shuffle, and give the idle ones a neutral value (0 for a sum, the smallest value for a max), as the block reduction does with <code>lane &#x3C; 8 ? warpSums[lane] : 0</code>.</p>
+<h3 id="can-one-shuffle-pattern-reduce-two-values-at-once">Can one shuffle pattern reduce two values at once?<a class="heading-anchor" href="#can-one-shuffle-pattern-reduce-two-values-at-once" aria-label="Link to this section"></a></h3>
+<p>Yes. Run the same 5 steps and shuffle both values at every step:</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> o </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">16</span><span style="--0:#ADBAC7;--1:#24292E">; o </span><span style="--0:#F5776E;--1:#BF3441">></span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">0</span><span style="--0:#ADBAC7;--1:#24292E">; o </span><span style="--0:#F5776E;--1:#BF3441">>>=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">) {</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">sum   </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_xor_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, sum, o);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">sumsq </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_xor_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, sumsq, o);</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="for (int o = 16; o > 0; o >>= 1) {    sum   += __shfl_xor_sync(0xffffffff, sum, o);    sumsq += __shfl_xor_sync(0xffffffff, sumsq, o);}"><div></div></button></div></figure></div>
+<p>That’s twice the shuffle instructions, but the two are <strong>independent</strong>: the second doesn’t wait for the first. While one is on its way, the other can issue. So two reductions should cost much less than two separate loops of 5 dependent steps each. (My measurement above is the dependent case: about 30 cycles per step.)</p>
+<p>When it’s useful:</p>
+<ul>
+<li><strong>Mean and variance</strong> (LayerNorm): sum and sum of squares, together.</li>
+<li><strong>Softmax</strong>: the max and the sum of exponentials. In the one-pass (“online”) version they are combined as a pair: <code>m = max(m1, m2)</code>, <code>l = l1·e^(m1−m) + l2·e^(m2−m)</code>. Still one pattern, two values per step.</li>
+<li><strong>Argmax</strong>: a value and its index travel together, so the winner’s index comes along.</li>
+<li><strong>Several dot products</strong> at once, such as one query against several keys.</li>
+</ul>
+<p>If two values are 16 bits each (<code>half2</code>), they fit in one 32-bit register and need only <strong>one</strong> shuffle per step.</p>
+<h3 id="how-do-i-scan-a-whole-warp-with-shuffles">How do I scan a whole warp with shuffles?<a class="heading-anchor" href="#how-do-i-scan-a-whole-warp-with-shuffles" aria-label="Link to this section"></a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Shuffle</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reduction</td>
+<td><code>__shfl_down_sync</code></td>
+<td>One lane gets the total</td>
+</tr>
+<tr>
+<td>Reduction</td>
+<td><code>__shfl_xor_sync</code></td>
+<td>Every lane gets the total</td>
+</tr>
+<tr>
+<td>Inclusive scan</td>
+<td><code>__shfl_up_sync</code></td>
+<td>Every lane gets its prefix sum</td>
+</tr>
+</tbody>
+</table></div>
+<p>It’s the group-of-8 example above, stretched to all 32 lanes: <code>__shfl_up_sync</code> with offsets 1, 2, 4, 8, 16.</p>
+<div class="expressive-code"><figure class="frame"><figcaption class="header"></figcaption><pre data-language="c"><code><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">1</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">__device__ </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">warpInclusiveScan</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#F69D50;--1:#AE4B07">v</span><span style="--0:#ADBAC7;--1:#24292E">) {</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">2</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> lane </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> threadIdx.x </span><span style="--0:#F5776E;--1:#BF3441">%</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">3</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">for</span><span style="--0:#ADBAC7;--1:#24292E"> (</span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> o </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">; o </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">32</span><span style="--0:#ADBAC7;--1:#24292E">; o </span><span style="--0:#F5776E;--1:#BF3441">&#x3C;&#x3C;=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#6CB6FF;--1:#005CC5">1</span><span style="--0:#ADBAC7;--1:#24292E">) {</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">4</div></div><div class="code"><span class="indent">        </span><span style="--0:#F5776E;--1:#BF3441">int</span><span style="--0:#ADBAC7;--1:#24292E"> up </span><span style="--0:#F5776E;--1:#BF3441">=</span><span style="--0:#ADBAC7;--1:#24292E"> </span><span style="--0:#DCBDFB;--1:#6F42C1">__shfl_up_sync</span><span style="--0:#ADBAC7;--1:#24292E">(</span><span style="--0:#F5776E;--1:#BF3441">0x</span><span style="--0:#6CB6FF;--1:#005CC5">ffffffff</span><span style="--0:#ADBAC7;--1:#24292E">, v, o);</span><span style="--0:#949EA8;--1:#616972">   // every lane calls it</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">5</div></div><div class="code"><span class="indent">        </span><span style="--0:#F5776E;--1:#BF3441">if</span><span style="--0:#ADBAC7;--1:#24292E"> (lane </span><span style="--0:#F5776E;--1:#BF3441">>=</span><span style="--0:#ADBAC7;--1:#24292E"> o) v </span><span style="--0:#F5776E;--1:#BF3441">+=</span><span style="--0:#ADBAC7;--1:#24292E"> up;</span><span style="--0:#949EA8;--1:#616972">                       // only the add is conditional</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">6</div></div><div class="code"><span class="indent"><span style="--0:#ADBAC7;--1:#24292E">    </span></span><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">7</div></div><div class="code"><span class="indent">    </span><span style="--0:#F5776E;--1:#BF3441">return</span><span style="--0:#ADBAC7;--1:#24292E"> v;</span></div></div><div class="ec-line"><div class="gutter"><div class="ln" aria-hidden="true">8</div></div><div class="code"><span style="--0:#ADBAC7;--1:#24292E">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="__device__ int warpInclusiveScan(int v) {    int lane = threadIdx.x % 32;    for (int o = 1; o < 32; o <<= 1) {        int up = __shfl_up_sync(0xffffffff, v, o);   // every lane calls it        if (lane >= o) v += up;                       // only the add is conditional    }    return v;}"><div></div></button></div></figure></div>
+<p>With every lane starting at 1, each step doubles how far back a lane has summed:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>After offset</th>
+<th align="right">Lane 0</th>
+<th align="right">Lane 1</th>
+<th align="right">Lane 2</th>
+<th align="right">Lane 3</th>
+<th align="right">Lane 7</th>
+<th align="right">Lane 31</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>start</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>1</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">2</td>
+<td align="right">2</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>2</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">3</td>
+<td align="right">4</td>
+<td align="right">4</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td>4</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">3</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>8, 16</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">3</td>
+<td align="right">4</td>
+<td align="right">8</td>
+<td align="right">32</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lane <em>i</em> ends with <em>i</em> + 1. Still 5 steps. The last lane holds the warp total, so a scan gives you the reduction for free.</p>
+<p>For an <strong>exclusive</strong> scan (the sum of lanes <em>before</em> <em>i</em>), subtract your own starting value at the end.</p>
+<p>Where it’s used: turning per-thread counts into write positions (stream compaction, radix sort), and finding where each sequence starts in a batch of different-length sequences.</p>
+<p><strong>References</strong></p>
+<ul>
+<li>NVIDIA, <a href="https://docs.nvidia.com/cuda/pdf/CUDA_C_Best_Practices_Guide.pdf" target="_blank" rel="noopener noreferrer">CUDA C++ Best Practices Guide</a>: Shared Memory</li>
+<li>NVIDIA, <a href="https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf" target="_blank" rel="noopener noreferrer">CUDA C++ Programming Guide</a>: Shared Memory, Warp Shuffle Functions</li>
+<li>Mike Giles, <a href="https://people.maths.ox.ac.uk/gilesm/cuda/" target="_blank" rel="noopener noreferrer">Oxford CUDA course</a>, lectures 2 and 3; <a href="https://people.maths.ox.ac.uk/gilesm/cuda/lecs/lec4.pdf" target="_blank" rel="noopener noreferrer">lecture 4</a> for warp shuffles</li>
+<li>NVIDIA, <a href="https://developer.download.nvidia.com/assets/cuda/files/reduction.pdf" target="_blank" rel="noopener noreferrer">Optimizing Parallel Reduction in CUDA</a></li>
+</ul></div><footer class="post-foot" data-astro-cid-ssdmjifj><div class="foot-row" data-astro-cid-ssdmjifj><ul class="tag-list" data-astro-cid-ssdmjifj><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/cuda/" data-astro-cid-ssdmjifj>cuda</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/gpu/" data-astro-cid-ssdmjifj>gpu</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/memory/" data-astro-cid-ssdmjifj>memory</a></li><li data-astro-cid-ssdmjifj><a class="tag" href="/dev-notes/tags/warp/" data-astro-cid-ssdmjifj>warp</a></li></ul></div><nav class="pager" aria-label="More articles" data-astro-cid-ssdmjifj><a href="/dev-notes/posts/cuda-fundamentals-part-4/" class="pg prev" data-astro-cid-ssdmjifj><span class="meta" data-astro-cid-ssdmjifj><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg> Older</span><span class="pg-title" data-astro-cid-ssdmjifj>CUDA Fundamentals, Part 4: Coalescing</span></a><a href="/dev-notes/posts/cuda-fundamentals-part-6/" class="pg next" data-astro-cid-ssdmjifj><span class="meta" data-astro-cid-ssdmjifj>Newer <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="pg-title" data-astro-cid-ssdmjifj>CUDA Fundamentals, Part 6: Registers, Occupancy and Latency Hiding</span></a></nav></footer><section class="comments" aria-labelledby="comments-title" data-astro-cid-nuen6n26><div class="bar" data-astro-cid-nuen6n26><h2 id="comments-title" data-astro-cid-nuen6n26>Have a question or a correction?</h2><button type="button" aria-expanded="false" aria-controls="comments" data-comments-toggle data-astro-cid-nuen6n26><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span data-astro-cid-nuen6n26>Show comments</span></button></div><div class="giscus" id="comments" data-repo="pv0504/dev-notes" data-repo-id="R_kgDOWkfnjw" data-category="Announcements" data-category-id="DIC_kwDOWkfnj84DO0zC" data-term="posts/cuda-fundamentals-part-5" hidden data-astro-cid-nuen6n26></div><noscript><p class="hint" data-astro-cid-nuen6n26>Comments need JavaScript.</p></noscript></section><script type="module">var e=`https://giscus.app`,t=document.querySelector(`.giscus`),n=document.querySelector(`[data-comments-toggle]`),r=()=>document.documentElement.dataset.theme===`light`?`light`:`transparent_dark`;if(t&&n){let i=!1,a=()=>{i=!0;let n=document.createElement(`script`);n.src=`${e}/client.js`,n.async=!0,n.crossOrigin=`anonymous`,Object.assign(n.dataset,t.dataset,{mapping:`specific`,strict:`1`,reactionsEnabled:`0`,inputPosition:`top`,theme:r(),lang:`en`}),t.after(n)},o=e=>{t.hidden=!e,n.setAttribute(`aria-expanded`,String(e)),n.querySelector(`span`).textContent=e?`Hide comments`:`Show comments`,e&&!i&&a()};n.addEventListener(`click`,()=>o(!!t.hidden)),(new URLSearchParams(location.search).has(`giscus`)||location.hash===`#comments`)&&(o(!0),t.scrollIntoView({block:`center`}));let s=()=>t.querySelector(`iframe`)?.contentWindow?.postMessage({giscus:{setConfig:{theme:r()}}},e);new MutationObserver(s).observe(document.documentElement,{attributes:!0,attributeFilter:[`data-theme`]});let c=t=>{t.origin===e&&(removeEventListener(`message`,c),s())};addEventListener(`message`,c)}</script></div><aside class="side" data-astro-cid-ssdmjifj><div class="sticky" data-astro-cid-ssdmjifj><nav class="toc" aria-label="Table of contents" data-toc data-astro-cid-7k3pnqyz><p class="toc-title" data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> On this page</p><ol data-astro-cid-7k3pnqyz><li class="d2" data-astro-cid-7k3pnqyz><a href="#shared-memory" data-toc-link="shared-memory" data-astro-cid-7k3pnqyz>Shared memory</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#the-classic-case-matrix-multiplication" data-toc-link="the-classic-case-matrix-multiplication" data-astro-cid-7k3pnqyz>The classic case: matrix multiplication</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#bank-conflicts" data-toc-link="bank-conflicts" data-astro-cid-7k3pnqyz>Bank conflicts</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-is-shared-memory-split-into-banks" data-toc-link="why-is-shared-memory-split-into-banks" data-astro-cid-7k3pnqyz>Why is shared memory split into banks?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#what-is-a-conflict" data-toc-link="what-is-a-conflict" data-astro-cid-7k3pnqyz>What is a conflict?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-one-padding-column-fix-a-transpose" data-toc-link="why-does-one-padding-column-fix-a-transpose" data-astro-cid-7k3pnqyz>Why does one padding column fix a transpose?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-33-and-not-just-not-a-multiple-of-32" data-toc-link="why-33-and-not-just-not-a-multiple-of-32" data-astro-cid-7k3pnqyz>Why 33, and not just “not a multiple of 32”?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#is-it-a-conflict-if-all-32-lanes-read-the-same-word" data-toc-link="is-it-a-conflict-if-all-32-lanes-read-the-same-word" data-astro-cid-7k3pnqyz>Is it a conflict if all 32 lanes read the same word?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#when-is-copying-to-shared-memory-a-waste" data-toc-link="when-is-copying-to-shared-memory-a-waste" data-astro-cid-7k3pnqyz>When is copying to shared memory a waste?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#measured-on-my-a40" data-toc-link="measured-on-my-a40" data-astro-cid-7k3pnqyz>Measured on my A40</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#bank-stride-sweep" data-toc-link="bank-stride-sweep" data-astro-cid-7k3pnqyz>Bank stride sweep</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#transpose-does-padding-help" data-toc-link="transpose-does-padding-help" data-astro-cid-7k3pnqyz>Transpose: does padding help?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#warp-shuffles" data-toc-link="warp-shuffles" data-astro-cid-7k3pnqyz>Warp shuffles</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#the-four-shuffles" data-toc-link="the-four-shuffles" data-astro-cid-7k3pnqyz>The four shuffles</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#summing-a-warp-in-5-steps" data-toc-link="summing-a-warp-in-5-steps" data-astro-cid-7k3pnqyz>Summing a warp in 5 steps</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#examples-from-the-programming-guide" data-toc-link="examples-from-the-programming-guide" data-astro-cid-7k3pnqyz>Examples from the Programming Guide</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#reducing-a-whole-block-keep-warps-fully-on-or-fully-off" data-toc-link="reducing-a-whole-block-keep-warps-fully-on-or-fully-off" data-astro-cid-7k3pnqyz>Reducing a whole block: keep warps fully on or fully off</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-can-the-gpus-sum-differ-from-the-cpus" data-toc-link="why-can-the-gpus-sum-differ-from-the-cpus" data-astro-cid-7k3pnqyz>Why can the GPU’s sum differ from the CPU’s?</a></li><li class="d2" data-astro-cid-7k3pnqyz><a href="#warp-shuffles-measured-on-my-a40" data-toc-link="warp-shuffles-measured-on-my-a40" data-astro-cid-7k3pnqyz>Warp shuffles: measured on my A40</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#who-holds-the-answer" data-toc-link="who-holds-the-answer" data-astro-cid-7k3pnqyz>Who holds the answer?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-long-does-one-warp-sum-take" data-toc-link="how-long-does-one-warp-sum-take" data-astro-cid-7k3pnqyz>How long does one warp sum take?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#block-reduction-over-64-mb" data-toc-link="block-reduction-over-64-mb" data-astro-cid-7k3pnqyz>Block reduction over 64 MB</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#why-does-the-mask-exist" data-toc-link="why-does-the-mask-exist" data-astro-cid-7k3pnqyz>Why does the mask exist?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#can-one-shuffle-pattern-reduce-two-values-at-once" data-toc-link="can-one-shuffle-pattern-reduce-two-values-at-once" data-astro-cid-7k3pnqyz>Can one shuffle pattern reduce two values at once?</a></li><li class="d3" data-astro-cid-7k3pnqyz><a href="#how-do-i-scan-a-whole-warp-with-shuffles" data-toc-link="how-do-i-scan-a-whole-warp-with-shuffles" data-astro-cid-7k3pnqyz>How do I scan a whole warp with shuffles?</a></li></ol><button type="button" class="top" data-to-top data-astro-cid-7k3pnqyz><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg> Back to top</button></nav></div></aside></div><section class="container related" data-astro-cid-ssdmjifj><div class="section-head" data-astro-cid-ssdmjifj><h2 class="section-title" data-astro-cid-ssdmjifj>Keep reading</h2></div><div class="post-grid" data-astro-cid-ssdmjifj><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 7: pinned memory, streams and cuda graphs a kernel launch returns before the kernel has run. what asynchronous means in cuda, why fast copies need pinned memory, how streams overlap work, and when a cuda graph saves launch time. cuda gpu memory pinned-memory streams cuda-graphs cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-29T00:00:00.000Z" data-astro-cid-sbmovh4h>29 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-7/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 7: Pinned Memory, Streams and CUDA Graphs</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>20 min read</span></div></div></article><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 4: coalescing how a warp's 32 reads become memory transactions, and why ecc on gddr makes wasted ones cost more. cuda gpu memory cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-22T00:00:00.000Z" data-astro-cid-sbmovh4h>22 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-4/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 4: Coalescing</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>18 min read</span></div></div></article><article class="row" data-filter-item data-category="Cuda" data-text="cuda fundamentals, part 3: the memory hierarchy an a40 can do 37 trillion operations a second. vector add gets 0.16% of that. where does the rest go? cuda gpu memory cuda" data-astro-cid-sbmovh4h><time class="date" datetime="2026-12-21T00:00:00.000Z" data-astro-cid-sbmovh4h>21 Dec 2026</time><div class="body" data-astro-cid-sbmovh4h><h3 class="title" data-astro-cid-sbmovh4h><a href="/dev-notes/posts/cuda-fundamentals-part-3/" class="stretched" data-astro-cid-sbmovh4h>CUDA Fundamentals, Part 3: The Memory Hierarchy</a></h3><div class="meta" data-astro-cid-sbmovh4h><a class="cat" href="/dev-notes/categories/cuda/" data-astro-cid-sbmovh4h>Cuda</a><span class="sep" data-astro-cid-sbmovh4h>·</span><span data-astro-cid-sbmovh4h>23 min read</span></div></div></article></div></section></article><dialog class="zoom" data-zoom aria-label="Enlarged image" data-astro-cid-s6z7hqy5><button type="button" class="close" data-astro-cid-s6z7hqy5>Close</button><img alt="" data-astro-cid-s6z7hqy5></dialog><script type="module">var e=document.querySelector(`[data-zoom]`),t=e.querySelector(`img`),n=null;function r(){if(!n)return;let e=n.naturalWidth||n.clientWidth,r=n.naturalHeight||n.clientHeight;if(!e||!r)return;let i=innerHeight*.9/r,a=Math.min(innerWidth*.95/e,i),o=/\.svg($|\?)/i.test(n.currentSrc)?1/0:Math.max(1,n.clientWidth/e);a=Math.min(a,o),a*e<n.clientWidth*1.15&&(a=Math.max(a,Math.min(1,i))),t.style.width=`${Math.round(e*a)}px`,t.style.height=`${Math.round(r*a)}px`}function i(i){n=i,t.src=i.currentSrc||i.src,t.alt=i.alt,r(),e.showModal(),e.scrollTo(0,0),document.documentElement.classList.add(`no-scroll`)}for(let e of document.querySelectorAll(`[data-prose] img`))e.closest(`a`)||(e.classList.add(`zoomable`),e.tabIndex=0,e.setAttribute(`role`,`button`),e.setAttribute(`aria-haspopup`,`dialog`),e.addEventListener(`click`,()=>i(e)),e.addEventListener(`keydown`,t=>{(t.key===`Enter`||t.key===` `)&&(t.preventDefault(),i(e))}));e.addEventListener(`click`,()=>e.close()),e.addEventListener(`close`,()=>document.documentElement.classList.remove(`no-scroll`)),addEventListener(`resize`,()=>e.open&&r());</script></main><footer class="site-footer" data-astro-cid-jo6i4kqk><div class="container inner" data-astro-cid-jo6i4kqk><span data-astro-cid-jo6i4kqk>&copy; 2027 Revanth</span><span class="links" data-astro-cid-jo6i4kqk><a href="/dev-notes/rss.xml" data-astro-cid-jo6i4kqk>RSS</a><a href="/dev-notes/sitemap-index.xml" data-astro-cid-jo6i4kqk>Sitemap</a></span></div></footer></div></div><dialog class="search" data-search data-index="/dev-notes/search.json" aria-label="Search articles" data-astro-cid-etsyzymg><div class="panel" data-astro-cid-etsyzymg><div class="field" data-astro-cid-etsyzymg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search articles, subjects, tags…" autocomplete="off" spellcheck="false" data-search-input aria-controls="search-results" data-astro-cid-etsyzymg><button type="button" class="esc" data-search-close aria-label="Close search" data-astro-cid-etsyzymg>Esc</button></div><div class="body" data-astro-cid-etsyzymg><p class="hint" data-search-hint data-astro-cid-etsyzymg>Recent articles</p><ul id="search-results" class="results" role="listbox" data-search-results data-astro-cid-etsyzymg></ul></div><div class="foot" data-astro-cid-etsyzymg><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>↑</kbd><kbd data-astro-cid-etsyzymg>↓</kbd> navigate</span><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>↵</kbd> open</span><span data-astro-cid-etsyzymg><kbd data-astro-cid-etsyzymg>esc</kbd> close</span></div></div></dialog><script type="module" src="/dev-notes/_astro/SearchModal.astro_astro_type_script_index_0_lang.BYwNxLU4.js"></script></body></html><script type="module" src="/dev-notes/_astro/PostLayout.astro_astro_type_script_index_0_lang.lZoNHs99.js"></script>
